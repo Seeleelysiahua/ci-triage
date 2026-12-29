@@ -1,0 +1,13 @@
+2026-06-10T11:20:00.0000000Z ##[group]OpenTofu Validate
+2026-06-10T11:20:00.0100000Z ##[command]tofu validate
+2026-06-10T11:20:00.1000000Z OpenTofu v1.7.2
+2026-06-10T11:20:00.2000000Z 
+2026-06-10T11:20:00.2100000Z Error: Unsupported argument
+2026-06-10T11:20:00.2200000Z 
+2026-06-10T11:20:00.2300000Z   on main.tf line 42, in resource "aws_instance" "web":
+2026-06-10T11:20:00.2400000Z   42:   invalid_arg = true
+2026-06-10T11:20:00.2500000Z 
+2026-06-10T11:20:00.2600000Z An argument named "invalid_arg" is not expected here.
+2026-06-10T11:20:00.2700000Z 
+2026-06-10T11:20:00.2800000Z Error: Invalid value for input variable on env/prod/variables.tf line 19, in variable "instance_type": must be a valid EC2 type
+2026-06-10T11:20:00.3000000Z ##[endgroup]
