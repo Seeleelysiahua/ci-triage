@@ -23,14 +23,21 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - `cargo` (`rustc error[E0xxx]` compiler diagnostics and modern/classic `cargo test` panics)
   - `ruff` / `eslint` (Ruff concise & full diagnostics, ESLint stylish & compact errors — warnings ignored)
   - `docker build` (BuildKit `#N ERROR:` stage failures, exit codes, and `Dockerfile:line` snippets)
+  - `dotnet` (`dotnet build`/MSBuild Roslyn compiler errors and `dotnet test` xUnit/NUnit/MSTest failures)
   - `gradle` / `maven` (Kotlin/Java compiler errors, Gradle JUnit & Maven Surefire failures)
+  - `terraform` / `opentofu` (box-drawn `╷`/`│ Error:`/`╵` and classic `.tf`/`.hcl` diagnostics)
+  - `swift` / `xcodebuild` (`swift build`/`swiftc` compiler errors, XCTest & Swift Testing failures)
+  - `custom` rules (`[[custom_rules]]` in `.ci-triage.toml` for proprietary/internal build tools)
   - `generic` fallback (CMake, GCC/Clang, Make, shell exit codes — with zero false positives on passing logs)
+- **Zero-Dependency Configuration & Custom Rules** (`.ci-triage.toml` / `[tool.ci-triage]`):
+  - Powered by Python 3.11+ stdlib `tomllib`. Set project defaults (`format`, `max_failures`, `context`, `threshold`), suppress known noisy/flaky failures via `ignore_patterns`, and define regex-based `[[custom_rules]]` without writing Python.
 - **Duration Regression Diffing & Multi-Run Trends** (`ci-triage diff`, `ci-triage trend`):
   - Aligns GitHub Actions groups, `gh run view --log` steps, Docker BuildKit steps, `pytest --durations`, Jest/Vitest, Go, Cargo, and **JUnit XML** reports (`xml.etree.ElementTree`, zero dependencies) — resilient to step reordering.
   - Reports both **Top N Regressions** and **Top Improvements (speedups)**, highlights **Added** and **Removed** steps/tests, and tracks creeping multi-run slowdowns with Unicode sparklines (`▁▂▄█`).
-- **Live GitHub Actions Integration** (`ci-triage gha`):
+- **Live GitHub Actions Integration** (`ci-triage gha`) & **Reusable Composite Action** (`action.yml`):
   - `ci-triage gha analyze <RUN_ID>` and `ci-triage gha diff <BASE_ID> <CURR_ID>` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
-- **CI-Native Output Formats**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`), and collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`.
+  - Drop `uses: Seeleelysiahua/ci-triage@v0.3.0` directly into any workflow to post collapsible job summaries or export SARIF/HTML/JSON reports.
+- **CI-Native Output Formats**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`), collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`, **SARIF 2.1.0** (`--format sarif` for GitHub Code Scanning), and self-contained interactive **HTML5** (`--format html` for `analyze` and `diff`).
 
 ---
 
@@ -204,18 +211,64 @@ ci-triage gha analyze 1234567890 -R owner/repo
 ci-triage gha diff 1234567800 1234567890 -R owner/repo --threshold 20%,2s
 ```
 
-### 6. GitHub Actions Job Summary / PR Comment Integration
+### 6. Reusable GitHub Action, SARIF Code Scanning & HTML Reports
+
+Use the built-in Composite GitHub Action (`action.yml`) directly in your workflows:
 
 ```yaml
-- name: Run tests and triage failures
+- name: Run tests and capture log
   run: |
     set -o pipefail
     pytest -vv 2>&1 | tee test.log
   continue-on-error: true
 
-- name: Post CI triage summary
+- name: Triage CI failures and post Job Summary
   if: always()
-  run: ci-triage analyze test.log --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+  id: triage
+  uses: Seeleelysiahua/ci-triage@v0.3.0
+  with:
+    mode: analyze
+    log-file: test.log
+    format: sarif          # markdown | text | json | sarif | html
+    post-summary: "true"   # appends Markdown summary to $GITHUB_STEP_SUMMARY
+    fail-on-error: "false"
+
+- name: Upload SARIF to GitHub Code Scanning
+  if: always() && steps.triage.outputs.status == 'failed'
+  uses: github/codeql-action/upload-sarif@v3
+  with:
+    sarif_file: ${{ steps.triage.outputs.report-file }}
+```
+
+Generate SARIF 2.1.0 or self-contained interactive HTML5 reports locally:
+
+```bash
+ci-triage analyze build.log --format sarif > ci-triage.sarif
+ci-triage analyze build.log --format html > triage-report.html
+ci-triage diff base.log curr.log --threshold 20%,2s --format html > diff-report.html
+```
+
+### 7. Configuration File (`.ci-triage.toml`) & Custom Rules
+
+`ci-triage` auto-discovers `.ci-triage.toml` in the current directory (falling back to `[tool.ci-triage]` in `pyproject.toml`), or accepts `--config <path>`:
+
+```toml
+format = "markdown"
+max_failures = 15
+context = 8
+threshold = "20%,2s"
+
+# Suppress known flaky/noise failures (matched against target, message, or location)
+ignore_patterns = [
+  "FLAKY_NETWORK_TIMEOUT",
+  "deprecated_legacy_test",
+]
+
+# Extract failures from proprietary/internal tools without writing Python
+[[custom_rules]]
+name = "acme-lint"
+pattern = '^ACME_ERR (?P<code>E\d+) (?P<file>[^:]+):(?P<line>\d+): (?P<msg>.+)$'
+error_type = "AcmeLintError"
 ```
 
 ---
@@ -227,10 +280,11 @@ ci-triage gha diff 1234567800 1234567890 -R owner/repo --threshold 20%,2s
 | Option | Default | Description |
 | :--- | :--- | :--- |
 | `FILE` | `stdin` | Path to log file, or omit / pass `-` to read from `stdin`. |
-| `--format {text,json,markdown}` | `text` | Output format (`markdown` produces collapsible `<details>` blocks). |
-| `--framework {auto,pytest,tsc,jest,vitest,go,cargo,ruff,eslint,docker,gradle,maven,generic}` | `auto` | Force a specific parser or auto-detect. |
+| `--format {text,json,markdown,sarif,html}` | `text` | Output format (`markdown` = collapsible `<details>`, `sarif` = SARIF 2.1.0, `html` = self-contained HTML5). |
+| `--framework {auto,pytest,tsc,jest,vitest,go,cargo,ruff,eslint,docker,dotnet,gradle,maven,terraform,swift,custom,generic}` | `auto` | Force a specific parser (or alias like `msbuild`, `tf`, `tofu`, `xcodebuild`) or auto-detect. |
 | `--max-failures N` | `20` | Max unique failures to display (`0` = unlimited). |
 | `--context N` | `8` | Max folded context lines per failure. |
+| `--config PATH` | auto | Path to `.ci-triage.toml` or `pyproject.toml`. |
 | `--no-dedupe` | `false` | Disable grouping identical root causes across multiple test targets. |
 | `--color` / `--no-color` | auto | Force or disable ANSI colors (respects `NO_COLOR`, `FORCE_COLOR`, and TTY). |
 
@@ -238,9 +292,10 @@ ci-triage gha diff 1234567800 1234567890 -R owner/repo --threshold 20%,2s
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| `--format {text,json,markdown}` | `text` | Output format. |
+| `--format {text,json,markdown,html}` | `text` | Output format (`html` includes visual duration regression bars). |
 | `--top N` | `10` | Show Top N worst regressions (`0` = unlimited). |
 | `--threshold SPEC` | `None` | Filter regressions by percentage and/or delta (e.g. `20%`, `2s`, `500ms`, `20%,2s`). |
+| `--config PATH` | auto | Path to `.ci-triage.toml` or `pyproject.toml`. |
 | `--kind {auto,step,test,all}` | `auto` | Filter by CI steps, individual test cases, or both. |
 | `--fail-on-regression` | `false` | Exit with code `1` when regressions match `--threshold`. |
 | `--color` / `--no-color` | auto | Force or disable ANSI colors. |

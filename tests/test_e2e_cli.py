@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.2.0" in proc.stdout
+    assert b"ci-triage 0.3.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -53,6 +53,9 @@ def test_e2e_version_flag() -> None:
         ("docker/docker_buildkit_noisy.log", "docker", 1),
         ("jvm/gradle_kotlin_junit_noisy.log", "gradle", 1),
         ("jvm/maven_surefire_and_compile.log", "maven", 1),
+        ("dotnet/dotnet_test_and_build_noisy_gha.log", "dotnet", 1),
+        ("terraform/terraform_plan_noisy_gha.log", "terraform", 1),
+        ("swift/swift_test_xcodebuild_noisy_gha.log", "swift", 1),
         ("generic/cmake_make_failure_noisy.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
     ],
@@ -132,3 +135,94 @@ def test_e2e_diff_cli_all_formats() -> None:
     p_md = _run_cli(["diff", base, curr, "--threshold", "20%,2s", "--format", "markdown"])
     assert p_md.returncode == 0
     assert b"### CI Duration Diff" in p_md.stdout
+
+    p_html = _run_cli(["diff", base, curr, "--threshold", "20%,2s", "--format", "html"])
+    assert p_html.returncode == 0
+    html_out = p_html.stdout.decode("utf-8")
+    assert html_out.lstrip().startswith("<!DOCTYPE html>")
+    assert "<html" in html_out and "</html>" in html_out
+    assert "Run integration tests" in html_out
+
+
+def test_e2e_analyze_sarif_and_html_formats() -> None:
+    log_path = str(FIXTURES / "pytest" / "gha_multi_failure_noisy.log")
+
+    # SARIF 2.1.0 for failing log
+    p_sarif = _run_cli(["analyze", log_path, "--format", "sarif"])
+    assert p_sarif.returncode == 1
+    sarif = json.loads(p_sarif.stdout.decode("utf-8"))
+    assert sarif["$schema"] == "https://json.schemastore.org/sarif-2.1.0.json"
+    assert sarif["version"] == "2.1.0"
+    assert len(sarif["runs"]) == 1
+    run = sarif["runs"][0]
+    assert run["tool"]["driver"]["name"] == "ci-triage"
+    assert run["tool"]["driver"]["version"] == "0.3.0"
+    assert len(run["tool"]["driver"]["rules"]) >= 1
+    assert len(run["results"]) >= 1
+    first = run["results"][0]
+    assert first["level"] == "error"
+    assert first["locations"][0]["physicalLocation"]["artifactLocation"]["uri"]
+
+    # SARIF 2.1.0 for passing log -> 0 results, exit 0
+    passing_path = str(FIXTURES / "generic" / "passing_ci.log")
+    p_sarif_ok = _run_cli(["analyze", passing_path, "--format", "sarif"])
+    assert p_sarif_ok.returncode == 0
+    sarif_ok = json.loads(p_sarif_ok.stdout.decode("utf-8"))
+    assert sarif_ok["version"] == "2.1.0"
+    assert sarif_ok["runs"][0]["results"] == []
+
+    # HTML5 for analyze
+    p_html = _run_cli(["analyze", log_path, "--format", "html"])
+    assert p_html.returncode == 1
+    html_out = p_html.stdout.decode("utf-8")
+    assert html_out.lstrip().startswith("<!DOCTYPE html>")
+    assert "<html" in html_out and "</html>" in html_out
+    assert "test_tax_rounding" in html_out
+
+
+def test_e2e_config_ignore_patterns_and_custom_rules(tmp_path: Path) -> None:
+    cfg_file = tmp_path / ".ci-triage.toml"
+    cfg_file.write_text(
+        'format = "json"\n'
+        'ignore_patterns = ["FLAKY_NETWORK_TIMEOUT"]\n'
+        "\n"
+        "[[custom_rules]]\n"
+        'name = "acme-lint"\n'
+        'pattern = "^ACME_ERR (?P<code>E\\\\d+) (?P<file>[^:]+):(?P<line>\\\\d+): (?P<msg>.+)$"\n'
+        'error_type = "AcmeError"\n',
+        encoding="utf-8",
+    )
+
+    log_bytes = (
+        "Building workspace...\n"
+        "ACME_ERR E101 src/net.py:12: FLAKY_NETWORK_TIMEOUT while contacting cache\n"
+        "ACME_ERR E204 src/billing.py:88: negative invoice total\n"
+        "    expected >= 0, got -42\n"
+    ).encode("utf-8")
+
+    proc = _run_cli(
+        ["analyze", "-", "--config", str(cfg_file)],
+        stdin_bytes=log_bytes,
+    )
+    assert proc.returncode == 1
+    data = json.loads(proc.stdout.decode("utf-8"))
+    assert data["status"] == "failed"
+    assert "custom:acme-lint" in data["frameworks"]
+    assert data["summary"]["unique_failures"] == 1
+    failure = data["failures"][0]
+    assert failure["error_type"] == "AcmeError"
+    assert failure["error_code"] == "E204"
+    assert failure["location"]["file"] == "src/billing.py"
+    assert failure["location"]["line"] == 88
+    assert "negative invoice total" in failure["message"]
+
+    # When ignore_patterns filters out all custom failures, exit code is 0 (passed)
+    only_ignored = b"ACME_ERR E101 src/net.py:12: FLAKY_NETWORK_TIMEOUT while contacting cache\n"
+    proc_ok = _run_cli(
+        ["analyze", "-", "--config", str(cfg_file)],
+        stdin_bytes=only_ignored,
+    )
+    assert proc_ok.returncode == 0
+    ok_data = json.loads(proc_ok.stdout.decode("utf-8"))
+    assert ok_data["status"] == "passed"
+    assert ok_data["failures"] == []

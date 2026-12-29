@@ -32,21 +32,26 @@ ci-triage analyze [FILE] [OPTIONS]
 - `FILE` *(optional)*: Path to a log file. If omitted or `-`, reads from standard input (`stdin`).
 
 **Options**:
-- `--format {text,json,markdown}` (default: `text`): Output format.
+- `--format {text,json,markdown,sarif,html}` (default: `text`, or `format` from `.ci-triage.toml`): Output format.
   - `text`: Concise, single-screen human-readable terminal report with optional ANSI colors.
   - `json`: Deterministic JSON document with stable schema (`schema_version: "1.0"`).
   - `markdown`: GitHub PR comment-ready Markdown with collapsible `<details>` sections.
-- `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,go,ruff,eslint,gradle,maven,generic}` (default: `auto`): Force a specific parser or auto-detect.
+  - `sarif`: SARIF 2.1.0 JSON (`https://json.schemastore.org/sarif-2.1.0.json`) for GitHub Code Scanning (`github/codeql-action/upload-sarif`) and IDE diagnostics.
+  - `html`: Zero-dependency, self-contained HTML5 report with responsive dark/light theme, client-side search/filter, collapsible folded contexts, and strict HTML escaping.
+- `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,go,ruff,eslint,dotnet,gradle,maven,terraform,swift,custom,generic}` (default: `auto`): Force a specific parser (or alias such as `msbuild`, `csharp`, `xunit`, `nunit`, `tf`, `tofu`, `opentofu`, `xcodebuild`, `xctest`) or auto-detect.
 - `--max-failures N` (default: `20`): Maximum number of unique failure root causes to display (`0` for unlimited).
 - `--context N` (default: `8`): Maximum number of folded context lines to retain per failure.
+- `--config PATH` (default: auto-discover `.ci-triage.toml` or `[tool.ci-triage]` in `pyproject.toml`): Explicit path to TOML configuration file.
 - `--no-dedupe`: Disable grouping of identical root causes across multiple test targets.
-- `--no-color`: Disable ANSI color styling in `text` output (also honored automatically when `NO_COLOR` is set or stdout is not a TTY).
+- `--color` / `--no-color`: Force or disable ANSI color styling in `text` output (honors `NO_COLOR`, `FORCE_COLOR`, and TTY).
 
 **Examples**:
 ```bash
 ci-triage analyze build.log
 cat ci.log | ci-triage analyze --format markdown
-ci-triage analyze test.log --format json --max-failures 5
+ci-triage analyze test.log --format sarif > results.sarif
+ci-triage analyze test.log --format html > report.html
+ci-triage analyze test.log --config .ci-triage.toml
 ```
 
 ---
@@ -64,16 +69,17 @@ ci-triage diff <BASELINE_LOG> <CURRENT_LOG> [OPTIONS]
 - `CURRENT_LOG`: Path to the current log file.
 
 **Options**:
-- `--format {text,json,markdown}` (default: `text`): Output format.
+- `--format {text,json,markdown,html}` (default: `text`, or `format` from `.ci-triage.toml`): Output format.
 - `--top N` (default: `10`): Maximum number of slowest regressions to show (`0` for unlimited).
 - `--threshold SPEC` (default: `None`): Filter regressions by percentage and/or absolute duration delta.
   - Accepted syntax:
     - Percentage: `20%` (slowdown >= 20%)
     - Duration: `2s`, `500ms`, `1.5m` (slowdown >= duration)
     - Combined (OR semantics): `20%,2s` (show if slowdown >= 20% **OR** >= 2s)
+- `--config PATH`: Explicit path to `.ci-triage.toml` or `pyproject.toml` (supplies default `format` / `threshold`).
 - `--kind {auto,step,test,all}` (default: `auto`): Filter timing entries by granularity (`step` = CI groups/stages, `test` = individual test cases/suites).
 - `--fail-on-regression`: Exit with code `1` if one or more regressions match the active threshold (or any positive regression if no threshold is given).
-- `--no-color`: Disable ANSI color styling in `text` output.
+- `--color` / `--no-color`: Force or disable ANSI color styling in `text` output.
 
 **Examples**:
 ```bash
@@ -98,6 +104,7 @@ ci-triage trend <LOG_1> <LOG_2> [LOG_3 ...] [OPTIONS]
 - `--format {text,json,markdown}` (default: `text`)
 - `--top N` (default: `10`): Maximum slowest-trending items to show (`0` for unlimited).
 - `--threshold SPEC` (default: `None`): Filter trending slowdowns (`last` vs `first`) by percentage and/or delta.
+- `--config PATH`: Explicit path to `.ci-triage.toml` or `pyproject.toml`.
 - `--kind {auto,step,test,all}` (default: `auto`)
 - `--fail-on-regression`: Exit with code `1` if one or more items match `--threshold`.
 - `--color` / `--no-color`
@@ -109,8 +116,8 @@ ci-triage trend <LOG_1> <LOG_2> [LOG_3 ...] [OPTIONS]
 Live GitHub Actions triage & diff wrapper backed by the user's authenticated `gh` CLI (zero Python network dependencies).
 
 ```text
-ci-triage gha analyze <RUN_ID> [-R owner/repo] [--format text|json|markdown] [analyze options...]
-ci-triage gha diff <BASELINE_RUN_ID> <CURRENT_RUN_ID> [-R owner/repo] [--threshold SPEC] [diff options...]
+ci-triage gha analyze <RUN_ID> [-R owner/repo] [--format text|json|markdown|sarif|html] [analyze options...]
+ci-triage gha diff <BASELINE_RUN_ID> <CURRENT_RUN_ID> [-R owner/repo] [--format text|json|markdown|html] [--threshold SPEC] [diff options...]
 ```
 
 - `gha analyze`: Fetches failed logs via `gh run view <RUN_ID> --log-failed` (falling back to `--log` if empty) and pipes directly into `analyze_text`.
@@ -158,12 +165,16 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 | :--- | :---: | :--- | :--- |
 | `pytest` | 100 | `test session starts`, `=== FAILURES ===`, `=== ERRORS ===`, `short test summary info`, `FAILED path::test` | Test node ID / collection file, `file:line`, exception type, assertion/error message, folded traceback |
 | `tsc` | 95 | `error TS\d{4}:`, `Found \d+ errors? in \d+ files?` | File & `line:col`, `TSxxxx` code, primary message, elaboration/snippet context |
+| `custom` (`[[custom_rules]]`) | 92 | User-configured regex rules in `.ci-triage.toml` | Named regex groups (`file`, `line`, `col`, `msg`, `code`), custom `error_type`, indented detail context |
 | `jest` / `vitest` | 90 | `FAIL ...`, `● Test Suite › test`, `expect(received)`, `❯ ...`, Vitest `FAIL` summary | Suite & test name, `file:line:col`, matcher/error message, expected/received diff & folded stack |
 | `go` | 88 | `--- FAIL: Test...`, `FAIL\tmodule/pkg`, `\.go:\d+:\d+:` | Test/package name, `file:line(:col)`, assertion/compile/panic message, folded goroutine stack |
 | `cargo` | 85 | `error[E\d{4}]:`, `--> path:line:col`, `test ... FAILED`, `failures:` | Crate/test name, `file:line:col`, Rust error code / panic message, compiler span / panic context |
 | `ruff` / `eslint` | 82 | Ruff rule codes (`F\d{3}`, `E\d{3}`, `I\d{3}`, `B\d{3}`), ESLint stylish `line:col error ... rule`, `✖ N problems` | File & `line:col`, rule ID, lint error message, snippet context (warnings ignored) |
 | `docker` | 80 | `#\d+ ERROR:`, `------\n > [stage ...]`, `process "/bin/sh -c ..." did not complete successfully` | BuildKit stage & command, Dockerfile line (if present), exit code, command stderr tail |
+| `dotnet` (`msbuild`, `csharp`, `xunit`, `nunit`) | 79 | `file(line,col): error CS/MSB/NU...`, `Failed Namespace.Class.Test [dur]`, `[xUnit.net ...] [FAIL]` | Project/test target, `file:line:col`, compiler error code or assertion message, stack trace context |
 | `gradle` / `maven` | 78 | `Execution failed for task`, `* What went wrong:`, `> ... FAILED`, `[ERROR] COMPILATION ERROR`, `Failed to execute goal` | Task/test/file target, `file:line(:col)`, Java/Kotlin compile or JUnit/Surefire failure context |
+| `terraform` (`tf`, `tofu`, `opentofu`) | 76 | Box-drawn `╷`/`│ Error:`/`╵` diagnostics, `on *.tf line N`, classic `Error: ... on *.tf line N` | Resource/block target, `.tf`/`.hcl` `file:line`, diagnostic summary & source snippet |
+| `swift` (`xcodebuild`, `xctest`) | 75 | `file.swift:line:col: error:`, XCTest `file.swift:line: error: -[Suite test] : ...`, Swift Testing `✘ Test ... recorded an issue` | Test case or source target, `file:line(:col)`, compiler/XCTest assertion error & snippet context |
 | `generic` | 10 | Fallback when no specialized parser matches (or finds 0 items despite error signals): `##[error]`, `exit code`, `ERROR:`, `FATAL:`, `Exception`, `make: ***` | Triggering step/command, best-effort `file:line`, error line, deduplicated surrounding context |
 
 **Multi-Framework CI Logs**: When a CI log contains failures from multiple steps/frameworks (e.g., `tsc` fails and `pytest` runs in another step), the analyzer selects the highest-confidence specialized parser(s) that yield failures; if no specialized parser finds failures yet global failure signals exist (e.g., `##[error]Process completed with exit code 1`), it invokes the `generic` fallback. If no failure signals exist anywhere, `status` is `"passed"` and exit code is `0`.
@@ -284,3 +295,37 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 - Summary header + Markdown table of failures (Framework, Target, Location, Error).
 - Collapsible `<details><summary>...</summary> ... </details>` blocks containing fenced code snippets for each failure's folded context.
 - For `diff`: Markdown table of Top N regressions (`Step/Test | Baseline | Current | Delta | Change`) plus collapsible lists of Added and Removed items.
+
+### 6.5 `sarif` Output Format (`v0.3.0`, `analyze` & `gha analyze`)
+
+- Emits valid **SARIF 2.1.0** JSON (`$schema: "https://json.schemastore.org/sarif-2.1.0.json"`, `version: "2.1.0"`).
+- Populates `runs[0].tool.driver` (`name: "ci-triage"`, `version`, deduplicated `rules`) and `runs[0].results` (`ruleId`, `ruleIndex`, `level: "error"`, `message.text`, `locations[].physicalLocation` with normalized URI + `startLine`/`startColumn`, deterministic `partialFingerprints.primaryLocationLineHash`, and `properties` carrying `step`, `command`, `occurrences`, and folded `context`).
+- Directly uploadable via `github/codeql-action/upload-sarif`.
+
+### 6.6 `html` Output Format (`v0.3.0`, `analyze`, `diff`, `gha analyze`, `gha diff`)
+
+- Single-file, zero-dependency HTML5 document with embedded responsive CSS (`prefers-color-scheme: dark|light`) and vanilla JS search/category filter + expand/collapse controls.
+- For `diff`, renders visual regression and improvement duration bars alongside summary cards and added/removed lists.
+- Strictly escapes all log-derived text and attributes with `html.escape(..., quote=True)` to prevent XSS.
+
+---
+
+## 7. Configuration (`.ci-triage.toml`) & Reusable GitHub Action (`v0.3.0`)
+
+### 7.1 Zero-Dependency TOML Configuration (`tomllib`)
+
+Discovery order when `--config` is not passed:
+1. `./.ci-triage.toml`
+2. `[tool.ci-triage]` in `./pyproject.toml`
+3. Built-in defaults
+
+Supported keys:
+- `format` (`text` | `json` | `markdown` | `sarif` | `html`), `max_failures` (int >= 0), `context` (int >= 0), `threshold` (string). CLI flags always override config values.
+- `ignore_patterns`: list of regex strings; any `FailureItem` whose `target`, `message`, or formatted `location` matches any pattern is filtered out before deduplication and exit-code evaluation.
+- `[[custom_rules]]`: array of tables (`name`, `pattern`, optional `error_type`, `file_group`, `line_group`, `col_group`, `message_group`, `code_group`) executed by `CustomRulesParser` (`priority=92`) for proprietary or internal build tools.
+
+### 7.2 Reusable Composite GitHub Action (`action.yml`)
+
+Published at repository root for `uses: Seeleelysiahua/ci-triage@v0.3.0`:
+- **Inputs**: `mode` (`analyze` | `diff`, default `analyze`), `log-file`, `baseline-file`, `current-file`, `format` (default `markdown`), `threshold`, `max-failures`, `config`, `post-summary` (default `true`, appends Markdown to `$GITHUB_STEP_SUMMARY`), `fail-on-error` (default `false`), `python-version` (default `3.12`).
+- **Outputs**: `status` (`passed` | `failed` | `regressed`), `report-file` (path to generated report file in `$RUNNER_TEMP`).
