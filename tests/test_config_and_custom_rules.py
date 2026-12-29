@@ -498,7 +498,7 @@ def test_action_yml_structure_inputs_outputs_and_runs() -> None:
 
     assert parsed["runs"].get("using", {}).get("value") == "composite"
     assert "steps" in parsed["runs"]
-    assert "actions/setup-python@v5" in content
+    assert "actions/setup-python@v6" in content
     assert "GITHUB_STEP_SUMMARY" in content
     assert "GITHUB_OUTPUT" in content
     assert "ci-triage" in content

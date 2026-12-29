@@ -37,9 +37,6 @@ _SHORT_SUMMARY_RE = re.compile(
 _TB_LINE_RE = re.compile(
     r"^(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*\.py):(?P<line>\d+):\s+(?P<exc>[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Failure|Exit))(?::\s*(?P<msg>.*))?$"
 )
-_SUMMARY_FOOTER_RE = re.compile(
-    r"^={3,}[^=]*\b\d+\s+(?:failed|passed|errors?)\b[^=]*\bin\s+\d+(?:\.\d+)?s\b[^=]*={3,}$"
-)
 _SUMMARY_COUNT_RE = re.compile(
     r"\b(?P<count>\d+)\s+(?P<kind>failed|passed|errors?|skipped|xfailed|xpassed)\b"
 )

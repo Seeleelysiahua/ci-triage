@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.3.0" in proc.stdout
+    assert b"ci-triage 0.3.1" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -156,7 +156,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.3.0"
+    assert run["tool"]["driver"]["version"] == "0.3.1"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]

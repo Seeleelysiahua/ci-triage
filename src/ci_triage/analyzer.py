@@ -18,6 +18,10 @@ _EXPLICIT_EXIT_FAIL_RE = re.compile(
     r"(?:Process completed with exit code|Command failed with exit code|exited with (?:code|status)|returned non-zero exit status)\s+[1-9]\d*",
     re.IGNORECASE,
 )
+_MULTI_FRAMEWORK_PARSERS = frozenset({"linter", "jvm", "jest"})
+_SUBFRAMEWORK_ALIASES: dict[str, str] = {
+    "mvn": "maven",
+}
 
 
 def _has_explicit_global_failure(log: CleanedLog) -> bool:
@@ -61,14 +65,18 @@ def analyze_log(
         items = parser.parse(log, max_context=max_context)
         # Scope alias selection (e.g. `--framework ruff` should not emit `eslint` items)
         req_fw = framework.lower()
-        if req_fw in parser.aliases and any(it.framework == req_fw for it in items):
-            items = [it for it in items if it.framework == req_fw]
+        target_fw = _SUBFRAMEWORK_ALIASES.get(req_fw, req_fw)
+        if req_fw in parser.aliases:
+            if parser.name in _MULTI_FRAMEWORK_PARSERS:
+                items = [it for it in items if it.framework == target_fw]
+            elif any(it.framework == target_fw for it in items):
+                items = [it for it in items if it.framework == target_fw]
         raw_failures.extend(items)
         for it in items:
             if it.framework not in matched_frameworks:
                 matched_frameworks.append(it.framework)
         if not matched_frameworks:
-            matched_frameworks.append(req_fw if req_fw in parser.aliases else parser.name)
+            matched_frameworks.append(target_fw if req_fw in parser.aliases else parser.name)
     else:
         candidates = reg.detect_candidates(log)
         for parser, _score in candidates:

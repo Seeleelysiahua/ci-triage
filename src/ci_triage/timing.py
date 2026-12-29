@@ -152,6 +152,7 @@ def extract_timings(log: CleanedLog, *, kind: str = "auto") -> list[TimingItem]:
                     kind="step",
                     duration_ms=dur,
                     source_line=grp.start_line,
+                    is_nested=grp.is_nested,
                 )
             )
 

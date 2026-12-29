@@ -20,10 +20,10 @@ jobs:
 
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Set up Python ${{ matrix.python-version }}
-        uses: actions/setup-python@v5
+        uses: actions/setup-python@v6
         with:
           python-version: ${{ matrix.python-version }}
 
@@ -54,3 +54,101 @@ jobs:
           cat tests/fixtures/pytest/gha_multi_failure_noisy.log | ci-triage analyze --format json > /tmp/triage.json || test $? -eq 1
           python -c 'import json; d = json.load(open("/tmp/triage.json")); assert d["summary"]["unique_failures"] == 3'
           ci-triage diff tests/fixtures/diff/gha_ci_baseline.log tests/fixtures/diff/gha_ci_current.log --threshold 20%,2s --format markdown >> "$GITHUB_STEP_SUMMARY"
+
+  dogfood-action:
+    name: Dogfood Composite GitHub Action
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v6
+
+      - name: Dogfood analyze (markdown + step summary)
+        id: analyze-md
+        uses: ./
+        with:
+          mode: analyze
+          log-file: tests/fixtures/pytest/gha_multi_failure_noisy.log
+          format: markdown
+          post-summary: "true"
+          fail-on-error: "false"
+
+      - name: Validate analyze markdown outputs
+        env:
+          ACTION_STATUS: ${{ steps.analyze-md.outputs.status }}
+          REPORT_FILE: ${{ steps.analyze-md.outputs.report-file }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          assert os.environ["ACTION_STATUS"] == "failed", os.environ["ACTION_STATUS"]
+          report = Path(os.environ["REPORT_FILE"])
+          assert report.is_file(), f"Missing report file: {report}"
+          content = report.read_text(encoding="utf-8")
+          assert "### CI Triage Summary" in content
+          assert "test_tax_rounding" in content
+          print(f"Verified markdown action report: {report} ({len(content)} chars)")
+          PY
+
+      - name: Dogfood analyze (SARIF 2.1.0)
+        id: analyze-sarif
+        uses: ./
+        with:
+          mode: analyze
+          log-file: tests/fixtures/pytest/gha_multi_failure_noisy.log
+          format: sarif
+          post-summary: "false"
+          fail-on-error: "false"
+
+      - name: Validate SARIF 2.1.0 output
+        env:
+          ACTION_STATUS: ${{ steps.analyze-sarif.outputs.status }}
+          REPORT_FILE: ${{ steps.analyze-sarif.outputs.report-file }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          assert os.environ["ACTION_STATUS"] == "failed", os.environ["ACTION_STATUS"]
+          report = Path(os.environ["REPORT_FILE"])
+          assert report.is_file(), f"Missing SARIF file: {report}"
+          sarif = json.loads(report.read_text(encoding="utf-8"))
+          assert sarif["$schema"] == "https://json.schemastore.org/sarif-2.1.0.json"
+          assert sarif["version"] == "2.1.0"
+          assert len(sarif["runs"]) == 1
+          run = sarif["runs"][0]
+          assert run["tool"]["driver"]["name"] == "ci-triage"
+          assert len(run["results"]) > 0, "Expected non-empty SARIF results"
+          print(f"Verified SARIF 2.1.0 report: {report} ({len(run['results'])} results)")
+          PY
+
+      - name: Dogfood diff (duration regression)
+        id: diff-md
+        uses: ./
+        with:
+          mode: diff
+          baseline-file: tests/fixtures/diff/gha_ci_baseline.log
+          current-file: tests/fixtures/diff/gha_ci_current.log
+          threshold: "20%,2s"
+          format: markdown
+          post-summary: "true"
+          fail-on-error: "false"
+
+      - name: Validate diff outputs
+        env:
+          ACTION_STATUS: ${{ steps.diff-md.outputs.status }}
+          REPORT_FILE: ${{ steps.diff-md.outputs.report-file }}
+        run: |
+          python - <<'PY'
+          import os
+          from pathlib import Path
+
+          assert os.environ["ACTION_STATUS"] == "regressed", os.environ["ACTION_STATUS"]
+          report = Path(os.environ["REPORT_FILE"])
+          assert report.is_file(), f"Missing diff report file: {report}"
+          content = report.read_text(encoding="utf-8")
+          assert "### CI Duration Diff" in content
+          assert "Run integration tests" in content
+          print(f"Verified diff action report: {report} ({len(content)} chars)")
+          PY

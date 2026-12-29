@@ -83,12 +83,13 @@ def _index_timings(items: list[TimingItem]) -> dict[tuple[str, str, int], Timing
 
 
 def _compute_total_ms(items: list[TimingItem], *, kind: str) -> float:
-    """Compute total elapsed time without double-counting nested tests inside steps."""
-    if kind in ("step", "test"):
+    """Compute total elapsed time without double-counting nested groups or tests inside steps."""
+    if kind == "test":
         return sum(it.duration_ms for it in items)
-    step_items = [it for it in items if it.kind == "step"]
+    step_items = items if kind == "step" else [it for it in items if it.kind == "step"]
     if step_items:
-        return sum(it.duration_ms for it in step_items)
+        top_level = [it for it in step_items if not it.is_nested]
+        return sum(it.duration_ms for it in (top_level or step_items))
     return sum(it.duration_ms for it in items)
 
 
