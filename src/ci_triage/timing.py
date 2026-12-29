@@ -29,6 +29,11 @@ _CARGO_TEST_TIMING_RE = re.compile(
     r"^test\s+(?P<name>\S+)\s+\.\.\.\s+(?:ok|FAILED)\s+<(?P<val>\d+(?:\.\d+)?)(?P<unit>ms|s)>\s*$"
 )
 
+# Go test verbose timing: "--- PASS: TestOrderCheckout (0.42s)" or "--- FAIL: TestX (1.23s)"
+_GO_TEST_TIMING_RE = re.compile(
+    r"^\s*---\s+(?:PASS|FAIL):\s+(?P<name>\S+)\s+\((?P<val>\d+(?:\.\d+)?)(?P<unit>ms|s)\)\s*$"
+)
+
 # Docker BuildKit step header & DONE duration:
 # "#12 [builder 5/6] RUN pip install ..." paired with "#12 DONE 14.3s"
 _BK_STEP_HDR_RE = re.compile(r"^#(?P<id>\d+)\s+(?P<desc>\[[^\]]+\].+)$")
@@ -169,6 +174,19 @@ def extract_timings(log: CleanedLog, *, kind: str = "auto") -> list[TimingItem]:
                     name=cm.group("name").strip(),
                     kind="test",
                     duration_ms=_to_ms(cm.group("val"), cm.group("unit")),
+                    source_line=ll.raw_line_no,
+                )
+            )
+            continue
+
+        # Go test timing
+        gm = _GO_TEST_TIMING_RE.match(text)
+        if gm:
+            tests.append(
+                TimingItem(
+                    name=gm.group("name").strip(),
+                    kind="test",
+                    duration_ms=_to_ms(gm.group("val"), gm.group("unit")),
                     source_line=ll.raw_line_no,
                 )
             )
