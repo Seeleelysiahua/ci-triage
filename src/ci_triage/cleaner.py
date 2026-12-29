@@ -25,6 +25,10 @@ _ANSI_RE = re.compile(
 _GHA_TS_RE = re.compile(
     r"^(\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})(?:\.(\d+))?Z(?:\s|$)"
 )
+# `gh run view --log` tab-delimited format: "<job>\t<step>\t2026-04-12T10:15:32.1234567Z <text>"
+_GH_CLI_PREFIX_RE = re.compile(
+    r"^(?P<job>[^\t]+)\t(?P<step>[^\t]+)\t(?=\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2})"
+)
 
 # GitHub Actions workflow commands / markers
 _GHA_GROUP_PREFIX = "##[group]"
@@ -186,6 +190,9 @@ def clean_log(
 
     ansi_sub = _ANSI_RE.sub
     ts_match = _GHA_TS_RE.match
+    gh_prefix_match = _GH_CLI_PREFIX_RE.match
+    active_gh_step: LogGroup | None = None
+    active_gh_key: tuple[str, str] | None = None
 
     for idx, line in enumerate(raw_lines, start=1):
         # 1. Resolve \r\n and in-line \r terminal redraws
@@ -199,6 +206,14 @@ def clean_log(
         # 3. Strip ANSI escape codes (fast guard)
         if "\x1b" in line or "\x9b" in line:
             line = ansi_sub("", line)
+
+        # 3b. Handle `gh run view --log` `<job>\t<step>\t<ISO_TS>` prefix
+        gh_step_label: tuple[str, str] | None = None
+        if "\t" in line:
+            gm = gh_prefix_match(line)
+            if gm:
+                gh_step_label = (gm.group("job").strip(), gm.group("step").strip())
+                line = line[gm.end() :]
 
         # 4. Extract GitHub Actions ISO timestamp prefix (fast char guard)
         ts: datetime | None = None
@@ -214,6 +229,28 @@ def clean_log(
                 # Strip ANSI again if ANSI appeared right after timestamp
                 if "\x1b" in line or "\x9b" in line:
                     line = ansi_sub("", line)
+
+        # Track synthetic LogGroup spans from `gh run view --log` step transitions
+        if gh_step_label is not None:
+            if gh_step_label != active_gh_key:
+                if active_gh_step is not None:
+                    active_gh_step.end_line = idx - 1
+                    if active_gh_step.end_time is None:
+                        active_gh_step.end_time = ts or last_ts
+                step_display = f"{gh_step_label[0]} / {gh_step_label[1]}"
+                active_gh_step = LogGroup(
+                    name=step_display,
+                    start_line=idx,
+                    end_line=idx,
+                    start_time=ts or last_ts,
+                    end_time=ts or last_ts,
+                )
+                groups.append(active_gh_step)
+                active_gh_key = gh_step_label
+            elif active_gh_step is not None:
+                active_gh_step.end_line = idx
+                if ts is not None:
+                    active_gh_step.end_time = ts
 
         # 5. Handle GitHub Actions workflow markers
         annotation: str | None = None
@@ -282,7 +319,11 @@ def clean_log(
             prev_blank = False
             line = line.rstrip()
 
-        active_group = group_stack[-1].name if group_stack else None
+        active_group = (
+            group_stack[-1].name
+            if group_stack
+            else (active_gh_step.name if active_gh_step is not None else None)
+        )
         log_line = LogLine(
             raw_line_no=idx,
             text=line,

@@ -160,9 +160,14 @@ def diff_logs(
     regressions_all.sort(
         key=lambda e: (-e.delta_ms, -(e.pct_change if e.pct_change is not None else 0.0), e.name)
     )
-    improved_count = sum(1 for e in matched_entries if e.delta_ms < 0)
+    improvements_all = [entry for entry in matched_entries if entry.delta_ms < 0]
+    improvements_all.sort(
+        key=lambda e: (e.delta_ms, e.pct_change if e.pct_change is not None else 0.0, e.name)
+    )
+    improved_count = len(improvements_all)
 
     display_regressions = regressions_all[:top] if top > 0 else regressions_all
+    display_improvements = improvements_all[:top] if top > 0 else improvements_all
     added.sort(key=lambda a: (-a.duration_ms, a.name))
     removed.sort(key=lambda r: (-r.duration_ms, r.name))
 
@@ -189,6 +194,7 @@ def diff_logs(
         threshold=thresh,
         summary=summary,
         regressions=display_regressions,
+        improvements=display_improvements,
         added=added,
         removed=removed,
     )

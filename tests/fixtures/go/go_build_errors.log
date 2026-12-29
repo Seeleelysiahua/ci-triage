@@ -1,0 +1,7 @@
+##[group]Go build
+##[command]go build ./...
+# github.com/acme/svc/pkg/api
+./pkg/api/handler.go:53:12: undefined: ValidateToken
+./pkg/api/router.go:91:28: cannot use port (variable of type string) as int value in argument to Listen
+##[error]Process completed with exit code 1.
+##[endgroup]

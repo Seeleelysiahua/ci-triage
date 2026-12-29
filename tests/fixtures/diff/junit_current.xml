@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="pytest" tests="4" failures="0" time="7.85">
+    <testcase classname="tests.test_search" name="test_fulltext_index" time="3.400" />
+    <testcase classname="tests.test_export" name="test_csv_stream" time="2.650" />
+    <testcase classname="tests.test_auth" name="test_bcrypt_hash" time="1.150" />
+    <testcase classname="tests.test_search" name="test_vector_search" time="0.650" />
+  </testsuite>
+</testsuites>

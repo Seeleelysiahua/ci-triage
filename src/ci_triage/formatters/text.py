@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ci_triage.models import AnalysisReport, DiffReport
+from ci_triage.models import AnalysisReport, DiffReport, TrendReport
 
 _RESET = "\x1b[0m"
 _BOLD = "\x1b[1m"
@@ -188,6 +188,20 @@ def format_diff_text(report: DiffReport, *, color: bool = False) -> str:
     else:
         lines.append(_style("No regressions matching the active threshold.", _GREEN, enabled=color))
 
+    if report.improvements:
+        shown_imp = report.improvements[:5]
+        lines.append("")
+        lines.append(_style("Top Improvements (fastest speedups):", _BOLD, _GREEN, enabled=color))
+        name_w = min(44, max(16, max(len(i.name) for i in shown_imp)))
+        for idx, item in enumerate(shown_imp, start=1):
+            label = item.name if len(item.name) <= name_w else item.name[: name_w - 1] + "…"
+            delta_s = _style(f"{_fmt_delta_ms(item.delta_ms):>9}", _GREEN, enabled=color)
+            pct_s = _style(f"{_fmt_pct(item.pct_change):>8}", _BOLD, _GREEN, enabled=color)
+            lines.append(
+                f"  {idx:>2}  {item.kind:<4}  {label:<{name_w}}  "
+                f"{_fmt_ms(item.baseline_ms):>8}  {_fmt_ms(item.current_ms):>8}  {delta_s}  {pct_s}"
+            )
+
     if report.added:
         lines.append("")
         lines.append(_style(f"Added ({len(report.added)}):", _BOLD, _CYAN, enabled=color))
@@ -199,5 +213,48 @@ def format_diff_text(report: DiffReport, *, color: bool = False) -> str:
         lines.append(_style(f"Removed ({len(report.removed)}):", _BOLD, _YELLOW, enabled=color))
         for item in report.removed:
             lines.append(f"  - [{item.kind}] {item.name} (was {_fmt_ms(item.duration_ms)})")
+
+    return "\n".join(lines)
+
+
+def format_trend_text(report: TrendReport, *, color: bool = False) -> str:
+    """Render a multi-run TrendReport with Unicode sparklines."""
+    lines: list[str] = []
+    badge = (
+        _style("▲ SLOWDOWN TREND", _BOLD, _RED, enabled=color)
+        if report.entries
+        else _style("✔ STABLE", _BOLD, _GREEN, enabled=color)
+    )
+    lines.append(
+        f"ci-triage trend {badge}  "
+        f"{_style(f'({len(report.sources)} runs)', _DIM, enabled=color)}"
+    )
+    totals_str = " -> ".join(_fmt_ms(t) for t in report.run_totals_ms)
+    lines.append(
+        f"Run Totals: {totals_str} | Tracked: {report.total_tracked} | "
+        f"Slowing: {report.regressed_count}"
+    )
+    lines.append(_style("─" * 80, _DIM, enabled=color))
+
+    if not report.entries:
+        lines.append(_style("No slowing trends matching the active threshold.", _GREEN, enabled=color))
+        return "\n".join(lines)
+
+    name_w = min(38, max(16, max(len(e.name) for e in report.entries)))
+    hdr = (
+        f"  {'#':>2}  {'Step / Test':<{name_w}}  {'First':>8}  {'Median':>8}  "
+        f"{'Last':>8}  {'Delta':>9}  {'Change':>8}  Trend"
+    )
+    lines.append(_style(hdr, _DIM, enabled=color))
+    for idx, e in enumerate(report.entries, start=1):
+        label = e.name if len(e.name) <= name_w else e.name[: name_w - 1] + "…"
+        mono_tag = _style(" [↑]", _YELLOW, enabled=color) if e.monotonic_slowdown else ""
+        delta_s = _style(f"{_fmt_delta_ms(e.delta_ms):>9}", _RED, enabled=color)
+        pct_s = _style(f"{_fmt_pct(e.pct_change):>8}", _BOLD, _RED, enabled=color)
+        lines.append(
+            f"  {idx:>2}  {label:<{name_w}}  {_fmt_ms(e.first_ms):>8}  "
+            f"{_fmt_ms(e.median_ms):>8}  {_fmt_ms(e.last_ms):>8}  "
+            f"{delta_s}  {pct_s}  {e.sparkline}{mono_tag}"
+        )
 
     return "\n".join(lines)
