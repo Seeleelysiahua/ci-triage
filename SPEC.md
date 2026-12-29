@@ -36,7 +36,7 @@ ci-triage analyze [FILE] [OPTIONS]
   - `text`: Concise, single-screen human-readable terminal report with optional ANSI colors.
   - `json`: Deterministic JSON document with stable schema (`schema_version: "1.0"`).
   - `markdown`: GitHub PR comment-ready Markdown with collapsible `<details>` sections.
-- `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,generic}` (default: `auto`): Force a specific parser or auto-detect.
+- `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,go,ruff,eslint,gradle,maven,generic}` (default: `auto`): Force a specific parser or auto-detect.
 - `--max-failures N` (default: `20`): Maximum number of unique failure root causes to display (`0` for unlimited).
 - `--context N` (default: `8`): Maximum number of folded context lines to retain per failure.
 - `--no-dedupe`: Disable grouping of identical root causes across multiple test targets.
@@ -79,8 +79,43 @@ ci-triage diff <BASELINE_LOG> <CURRENT_LOG> [OPTIONS]
 ```bash
 ci-triage diff baseline.log current.log
 ci-triage diff baseline.log current.log --threshold 20%,2s --top 15 --format markdown
-ci-triage diff base.log curr.log --threshold 2s --fail-on-regression
+ci-triage diff junit-base.xml junit-curr.xml --threshold 20% --fail-on-regression
 ```
+
+*(Note: `diff` accepts plain CI logs as well as standard JUnit XML reports such as `pytest --junitxml`, `jest-junit`, Gradle, and Maven Surefire outputs. It reports both Top N regressions and Top improvements/speedups.)*
+
+---
+
+### 2.3 Subcommand: `ci-triage trend` (`v0.2.0`)
+
+Tracks duration trends across 2 or more chronological CI logs or JUnit XML files to expose creeping slowdowns.
+
+```text
+ci-triage trend <LOG_1> <LOG_2> [LOG_3 ...] [OPTIONS]
+```
+
+**Options**:
+- `--format {text,json,markdown}` (default: `text`)
+- `--top N` (default: `10`): Maximum slowest-trending items to show (`0` for unlimited).
+- `--threshold SPEC` (default: `None`): Filter trending slowdowns (`last` vs `first`) by percentage and/or delta.
+- `--kind {auto,step,test,all}` (default: `auto`)
+- `--fail-on-regression`: Exit with code `1` if one or more items match `--threshold`.
+- `--color` / `--no-color`
+
+---
+
+### 2.4 Subcommand: `ci-triage gha` (`v0.2.0`)
+
+Live GitHub Actions triage & diff wrapper backed by the user's authenticated `gh` CLI (zero Python network dependencies).
+
+```text
+ci-triage gha analyze <RUN_ID> [-R owner/repo] [--format text|json|markdown] [analyze options...]
+ci-triage gha diff <BASELINE_RUN_ID> <CURRENT_RUN_ID> [-R owner/repo] [--threshold SPEC] [diff options...]
+```
+
+- `gha analyze`: Fetches failed logs via `gh run view <RUN_ID> --log-failed` (falling back to `--log` if empty) and pipes directly into `analyze_text`.
+- `gha diff`: Fetches logs for both runs via `gh run view <ID> --log` and compares them with `diff_texts`.
+- Exits with code `2` with actionable instructions if `gh` is missing or unauthenticated.
 
 ---
 
@@ -124,8 +159,11 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 | `pytest` | 100 | `test session starts`, `=== FAILURES ===`, `=== ERRORS ===`, `short test summary info`, `FAILED path::test` | Test node ID / collection file, `file:line`, exception type, assertion/error message, folded traceback |
 | `tsc` | 95 | `error TS\d{4}:`, `Found \d+ errors? in \d+ files?` | File & `line:col`, `TSxxxx` code, primary message, elaboration/snippet context |
 | `jest` / `vitest` | 90 | `FAIL ...`, `● Test Suite › test`, `expect(received)`, `❯ ...`, Vitest `FAIL` summary | Suite & test name, `file:line:col`, matcher/error message, expected/received diff & folded stack |
+| `go` | 88 | `--- FAIL: Test...`, `FAIL\tmodule/pkg`, `\.go:\d+:\d+:` | Test/package name, `file:line(:col)`, assertion/compile/panic message, folded goroutine stack |
 | `cargo` | 85 | `error[E\d{4}]:`, `--> path:line:col`, `test ... FAILED`, `failures:` | Crate/test name, `file:line:col`, Rust error code / panic message, compiler span / panic context |
+| `ruff` / `eslint` | 82 | Ruff rule codes (`F\d{3}`, `E\d{3}`, `I\d{3}`, `B\d{3}`), ESLint stylish `line:col error ... rule`, `✖ N problems` | File & `line:col`, rule ID, lint error message, snippet context (warnings ignored) |
 | `docker` | 80 | `#\d+ ERROR:`, `------\n > [stage ...]`, `process "/bin/sh -c ..." did not complete successfully` | BuildKit stage & command, Dockerfile line (if present), exit code, command stderr tail |
+| `gradle` / `maven` | 78 | `Execution failed for task`, `* What went wrong:`, `> ... FAILED`, `[ERROR] COMPILATION ERROR`, `Failed to execute goal` | Task/test/file target, `file:line(:col)`, Java/Kotlin compile or JUnit/Surefire failure context |
 | `generic` | 10 | Fallback when no specialized parser matches (or finds 0 items despite error signals): `##[error]`, `exit code`, `ERROR:`, `FATAL:`, `Exception`, `make: ***` | Triggering step/command, best-effort `file:line`, error line, deduplicated surrounding context |
 
 **Multi-Framework CI Logs**: When a CI log contains failures from multiple steps/frameworks (e.g., `tsc` fails and `pytest` runs in another step), the analyzer selects the highest-confidence specialized parser(s) that yield failures; if no specialized parser finds failures yet global failure signals exist (e.g., `##[error]Process completed with exit code 1`), it invokes the `generic` fallback. If no failure signals exist anywhere, `status` is `"passed"` and exit code is `0`.
