@@ -17,13 +17,13 @@ _RUFF_FULL_HDR_RE = re.compile(
     r"^(?P<code>(?:[A-Z]{1,6}\d{3,4}))\s+(?:\[\*\]\s+)?(?P<msg>.+)$"
 )
 _RUFF_LOC_RE = re.compile(
-    r"^\s*-->\s+(?P<file>[^\s:]+\.pyi?):(?P<line>\d+):(?P<col>\d+)\s*$"
+    r"^\s*-->\s+(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d+):(?P<col>\d+)\s*$"
 )
 _RUFF_FOUND_RE = re.compile(r"^Found\s+\d+\s+errors?\.")
 
-# ESLint stylish file header: "/workspace/src/App.tsx" or "src/components/Form.tsx"
+# ESLint stylish file header: "/workspace/src/App.tsx" or "C:\repo\src\App.tsx"
 _ESLINT_FILE_RE = re.compile(
-    r"^(?P<file>(?:[A-Za-z]:)?(?:/|\.{1,2}/|[A-Za-z0-9_.-]+/)*[^\s]+\.(?:[cm]?[jt]sx?|vue|svelte))\s*$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s]+\.(?:[cm]?[jt]sx?|vue|svelte))\s*$"
 )
 # ESLint stylish diagnostic line: "  42:15  error  'x' is unused  @typescript-eslint/no-unused-vars"
 _ESLINT_DIAG_RE = re.compile(
@@ -31,7 +31,7 @@ _ESLINT_DIAG_RE = re.compile(
 )
 # ESLint compact format: "src/App.tsx: line 42, col 15, Error - 'x' is unused (no-unused-vars)"
 _ESLINT_COMPACT_RE = re.compile(
-    r"^(?P<file>[^\s:][^:]*): line (?P<line>\d+), col (?P<col>\d+), Error - (?P<msg>.+?)(?:\s+\((?P<rule>[^)]+)\))?\s*$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*): line (?P<line>\d+), col (?P<col>\d+), Error - (?P<msg>.+?)(?:\s+\((?P<rule>[^)]+)\))?\s*$"
 )
 _ESLINT_SUMMARY_RE = re.compile(r"^[✖×]\s+\d+\s+problems?\s+\(\d+\s+errors?,\s+\d+\s+warnings?\)")
 

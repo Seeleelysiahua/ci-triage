@@ -15,7 +15,7 @@ _FILE_LOC_ERR_RE = re.compile(
 )
 # CMake error: "CMake Error at CMakeLists.txt:42 (find_package):"
 _CMAKE_ERR_RE = re.compile(
-    r"^CMake Error at (?P<file>[^\s:]+):(?P<line>\d+)(?:\s*\((?P<func>[^)]+)\))?:?\s*(?P<msg>.*)$"
+    r"^CMake Error at (?P<file>(?:[A-Za-z]:)?[^\s:]+):(?P<line>\d+)(?:\s*\((?P<func>[^)]+)\))?:?\s*(?P<msg>.*)$"
 )
 # Make error: "make[2]: *** [CMakeFiles/app.dir/build.make:76: src/a.o] Error 1"
 _MAKE_ERR_RE = re.compile(r"^make(?:\[\d+\])?:\s+\*\*\*\s+\[(?P<target>[^\]]+)\]\s+(?P<msg>.+)$")
@@ -30,12 +30,23 @@ _NONZERO_EXIT_RE = re.compile(
 )
 # Loose file:line extractor for enriching context
 _ANY_FILE_LINE_RE = re.compile(
-    r"(?P<file>(?:[A-Za-z0-9_./-]+)/[A-Za-z0-9_.-]+\.[A-Za-z0-9_+]+):(?P<line>\d+)(?::(?P<col>\d+))?"
+    r"(?<![A-Za-z0-9_./\\-])(?P<file>(?:[A-Za-z]:)?[A-Za-z0-9_./\\-]*[/\\][A-Za-z0-9_.-]+\.[A-Za-z0-9_+]+):(?P<line>\d+)(?::(?P<col>\d+))?"
 )
 # False-positive suppression (e.g., "0 errors", "no errors", "exit code 0")
 _BENIGN_RE = re.compile(
     r"(?:\b0\s+errors?\b|\bno\s+errors?\b|\bexit code\s+0\b|\b0\s+failed\b)",
     re.IGNORECASE,
+)
+_GENERIC_ERR_PREFIXES = (
+    "ERROR",
+    "FATAL",
+    "CRITICAL",
+    "[ERROR",
+    "[FATAL",
+    "[CRITICAL",
+    "fatal:",
+    "panic:",
+    "Unhandled",
 )
 
 
@@ -74,17 +85,45 @@ class GenericParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         for ll in log.lines:
-            text = ll.text.strip()
-            if not text or _BENIGN_RE.search(text):
+            raw = ll.text
+            if not raw:
                 continue
             if ll.annotation == "error":
-                return 0.8
+                text = raw.strip()
+                if text and not _BENIGN_RE.search(text):
+                    return 0.8
+                continue
+
+            low = raw.lower()
+            if not (
+                "error" in low
+                or "fail" in low
+                or "exit" in low
+                or "fatal" in low
+                or "panic" in low
+                or "exception" in low
+                or "critical" in low
+                or "***" in low
+            ):
+                continue
+
+            text = raw.strip()
+            if not text or _BENIGN_RE.search(text):
+                continue
+
             if (
-                _FILE_LOC_ERR_RE.match(text)
-                or _CMAKE_ERR_RE.match(text)
-                or _MAKE_ERR_RE.match(text)
-                or _NONZERO_EXIT_RE.search(text)
-                or _GENERIC_ERR_RE.match(text)
+                (":" in text and "." in text and _FILE_LOC_ERR_RE.match(text))
+                or (text.startswith("CMake Error at ") and _CMAKE_ERR_RE.match(text))
+                or (text.startswith("make") and "***" in text and _MAKE_ERR_RE.match(text))
+                or ("exit" in low and _NONZERO_EXIT_RE.search(text))
+                or (
+                    (
+                        text.startswith(_GENERIC_ERR_PREFIXES)
+                        or "Error:" in text
+                        or "Exception:" in text
+                    )
+                    and _GENERIC_ERR_RE.match(text)
+                )
             ):
                 return 0.6
         return 0.0

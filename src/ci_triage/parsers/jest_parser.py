@@ -10,7 +10,7 @@ from ci_triage.parsers.base import BaseParser
 
 # Jest suite header: "FAIL src/cart.test.ts" or "FAIL src/cart.test.ts (12.34 s)"
 _JEST_FAIL_SUITE_RE = re.compile(
-    r"^\s*FAIL\s+(?P<file>[^\s>][^\s]*\.(?:[cm]?[jt]sx?|spec|test)[^\s]*)(?:\s+\([^)]+\))?\s*$"
+    r"^\s*FAIL\s+(?P<file>[^\s>][^\s]*\.(?:(?:spec|test)\.)?[cm]?[jt]sx?)(?:\s+\([^)]+\))?\s*$"
 )
 # Jest individual failure block: "  ● CartSummary › calculates discount" or "  ● Test suite failed to run"
 _JEST_BULLET_RE = re.compile(r"^\s*●\s+(?P<name>.+?)\s*$")
