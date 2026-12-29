@@ -212,10 +212,8 @@ class ThresholdSpec:
             return False
         if self.min_pct is None and self.min_delta_ms is None:
             return True
-        pct_hit = (
-            self.min_pct is not None
-            and pct_change is not None
-            and pct_change >= self.min_pct
+        pct_hit = self.min_pct is not None and (
+            pct_change is None or pct_change >= self.min_pct
         )
         delta_hit = self.min_delta_ms is not None and delta_ms >= self.min_delta_ms
         return pct_hit or delta_hit
