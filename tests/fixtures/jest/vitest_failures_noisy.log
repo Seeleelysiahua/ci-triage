@@ -1,0 +1,119 @@
+2026-04-15T10:00:00.0000000Z ##[group]Run Vitest suite
+2026-04-15T10:00:00.0080000Z ##[command]pnpm exec vitest run
+2026-04-15T10:00:00.0160000Z  [36mRUN[0m  v2.1.8 /workspace/web
+2026-04-15T10:00:00.0240000Z 
+2026-04-15T10:00:00.0320000Z  [32m✓[0m src/lib/helper_00.spec.ts (6 tests) 15ms
+2026-04-15T10:00:00.0400000Z  [32m✓[0m src/lib/helper_01.spec.ts (6 tests) 16ms
+2026-04-15T10:00:00.0480000Z  [32m✓[0m src/lib/helper_02.spec.ts (6 tests) 17ms
+2026-04-15T10:00:00.0560000Z  [32m✓[0m src/lib/helper_03.spec.ts (6 tests) 18ms
+2026-04-15T10:00:00.0640000Z  [32m✓[0m src/lib/helper_04.spec.ts (6 tests) 19ms
+2026-04-15T10:00:00.0720000Z  [32m✓[0m src/lib/helper_05.spec.ts (6 tests) 20ms
+2026-04-15T10:00:00.0800000Z  [32m✓[0m src/lib/helper_06.spec.ts (6 tests) 21ms
+2026-04-15T10:00:00.0880000Z  [32m✓[0m src/lib/helper_07.spec.ts (6 tests) 22ms
+2026-04-15T10:00:00.0960000Z  [32m✓[0m src/lib/helper_08.spec.ts (6 tests) 23ms
+2026-04-15T10:00:00.1040000Z  [32m✓[0m src/lib/helper_09.spec.ts (6 tests) 24ms
+2026-04-15T10:00:00.1120000Z  [32m✓[0m src/lib/helper_10.spec.ts (6 tests) 25ms
+2026-04-15T10:00:00.1200000Z  [32m✓[0m src/lib/helper_11.spec.ts (6 tests) 26ms
+2026-04-15T10:00:00.1280000Z  [32m✓[0m src/lib/helper_12.spec.ts (6 tests) 27ms
+2026-04-15T10:00:00.1360000Z  [32m✓[0m src/lib/helper_13.spec.ts (6 tests) 28ms
+2026-04-15T10:00:00.1440000Z  [32m✓[0m src/lib/helper_14.spec.ts (6 tests) 29ms
+2026-04-15T10:00:00.1520000Z  [32m✓[0m src/lib/helper_15.spec.ts (6 tests) 30ms
+2026-04-15T10:00:00.1600000Z  [32m✓[0m src/lib/helper_16.spec.ts (6 tests) 31ms
+2026-04-15T10:00:00.1680000Z  [32m✓[0m src/lib/helper_17.spec.ts (6 tests) 32ms
+2026-04-15T10:00:00.1760000Z  [32m✓[0m src/lib/helper_18.spec.ts (6 tests) 33ms
+2026-04-15T10:00:00.1840000Z  [32m✓[0m src/lib/helper_19.spec.ts (6 tests) 34ms
+2026-04-15T10:00:00.1920000Z  [32m✓[0m src/lib/helper_20.spec.ts (6 tests) 35ms
+2026-04-15T10:00:00.2000000Z  [32m✓[0m src/lib/helper_21.spec.ts (6 tests) 36ms
+2026-04-15T10:00:00.2080000Z  [32m✓[0m src/lib/helper_22.spec.ts (6 tests) 37ms
+2026-04-15T10:00:00.2160000Z  [32m✓[0m src/lib/helper_23.spec.ts (6 tests) 38ms
+2026-04-15T10:00:00.2240000Z  [32m✓[0m src/lib/helper_24.spec.ts (6 tests) 39ms
+2026-04-15T10:00:00.2320000Z  [32m✓[0m src/lib/helper_25.spec.ts (6 tests) 40ms
+2026-04-15T10:00:00.2400000Z  [32m✓[0m src/lib/helper_26.spec.ts (6 tests) 41ms
+2026-04-15T10:00:00.2480000Z  [32m✓[0m src/lib/helper_27.spec.ts (6 tests) 42ms
+2026-04-15T10:00:00.2560000Z  [32m✓[0m src/lib/helper_28.spec.ts (6 tests) 43ms
+2026-04-15T10:00:00.2640000Z  [32m✓[0m src/lib/helper_29.spec.ts (6 tests) 44ms
+2026-04-15T10:00:00.2720000Z  [32m✓[0m src/lib/helper_30.spec.ts (6 tests) 45ms
+2026-04-15T10:00:00.2800000Z  [32m✓[0m src/lib/helper_31.spec.ts (6 tests) 46ms
+2026-04-15T10:00:00.2880000Z  [32m✓[0m src/lib/helper_32.spec.ts (6 tests) 47ms
+2026-04-15T10:00:00.2960000Z  [32m✓[0m src/lib/helper_33.spec.ts (6 tests) 48ms
+2026-04-15T10:00:00.3040000Z  [32m✓[0m src/lib/helper_34.spec.ts (6 tests) 49ms
+2026-04-15T10:00:00.3120000Z  [32m✓[0m src/lib/helper_35.spec.ts (6 tests) 50ms
+2026-04-15T10:00:00.3200000Z  [32m✓[0m src/lib/helper_36.spec.ts (6 tests) 51ms
+2026-04-15T10:00:00.3280000Z  [32m✓[0m src/lib/helper_37.spec.ts (6 tests) 52ms
+2026-04-15T10:00:00.3360000Z  [32m✓[0m src/lib/helper_38.spec.ts (6 tests) 53ms
+2026-04-15T10:00:00.3440000Z  [32m✓[0m src/lib/helper_39.spec.ts (6 tests) 54ms
+2026-04-15T10:00:00.3520000Z  [32m✓[0m src/lib/helper_40.spec.ts (6 tests) 55ms
+2026-04-15T10:00:00.3600000Z  [32m✓[0m src/lib/helper_41.spec.ts (6 tests) 56ms
+2026-04-15T10:00:00.3680000Z  [32m✓[0m src/lib/helper_42.spec.ts (6 tests) 57ms
+2026-04-15T10:00:00.3760000Z  [32m✓[0m src/lib/helper_43.spec.ts (6 tests) 58ms
+2026-04-15T10:00:00.3840000Z  [32m✓[0m src/lib/helper_44.spec.ts (6 tests) 59ms
+2026-04-15T10:00:00.3920000Z  [32m✓[0m src/lib/helper_45.spec.ts (6 tests) 60ms
+2026-04-15T10:00:00.4000000Z  [32m✓[0m src/lib/helper_46.spec.ts (6 tests) 61ms
+2026-04-15T10:00:00.4080000Z  [32m✓[0m src/lib/helper_47.spec.ts (6 tests) 62ms
+2026-04-15T10:00:00.4160000Z  [32m✓[0m src/lib/helper_48.spec.ts (6 tests) 63ms
+2026-04-15T10:00:00.4240000Z  [32m✓[0m src/lib/helper_49.spec.ts (6 tests) 64ms
+2026-04-15T10:00:00.4320000Z  [32m✓[0m src/lib/helper_50.spec.ts (6 tests) 65ms
+2026-04-15T10:00:00.4400000Z  [32m✓[0m src/lib/helper_51.spec.ts (6 tests) 66ms
+2026-04-15T10:00:00.4480000Z  [32m✓[0m src/lib/helper_52.spec.ts (6 tests) 67ms
+2026-04-15T10:00:00.4560000Z  [32m✓[0m src/lib/helper_53.spec.ts (6 tests) 68ms
+2026-04-15T10:00:00.4640000Z  [32m✓[0m src/lib/helper_54.spec.ts (6 tests) 69ms
+2026-04-15T10:00:00.4720000Z  [32m✓[0m src/lib/helper_55.spec.ts (6 tests) 70ms
+2026-04-15T10:00:00.4800000Z  [32m✓[0m src/lib/helper_56.spec.ts (6 tests) 71ms
+2026-04-15T10:00:00.4880000Z  [32m✓[0m src/lib/helper_57.spec.ts (6 tests) 72ms
+2026-04-15T10:00:00.4960000Z  [32m✓[0m src/lib/helper_58.spec.ts (6 tests) 73ms
+2026-04-15T10:00:00.5040000Z  [32m✓[0m src/lib/helper_59.spec.ts (6 tests) 74ms
+2026-04-15T10:00:00.5120000Z  [32m✓[0m src/lib/helper_60.spec.ts (6 tests) 75ms
+2026-04-15T10:00:00.5200000Z  [32m✓[0m src/lib/helper_61.spec.ts (6 tests) 76ms
+2026-04-15T10:00:00.5280000Z  [32m✓[0m src/lib/helper_62.spec.ts (6 tests) 77ms
+2026-04-15T10:00:00.5360000Z  [32m✓[0m src/lib/helper_63.spec.ts (6 tests) 78ms
+2026-04-15T10:00:00.5440000Z  [32m✓[0m src/lib/helper_64.spec.ts (6 tests) 79ms
+2026-04-15T10:00:00.5520000Z  [32m✓[0m src/lib/helper_65.spec.ts (6 tests) 80ms
+2026-04-15T10:00:00.5600000Z  [32m✓[0m src/lib/helper_66.spec.ts (6 tests) 81ms
+2026-04-15T10:00:00.5680000Z  [32m✓[0m src/lib/helper_67.spec.ts (6 tests) 82ms
+2026-04-15T10:00:00.5760000Z  [32m✓[0m src/lib/helper_68.spec.ts (6 tests) 83ms
+2026-04-15T10:00:00.5840000Z  [32m✓[0m src/lib/helper_69.spec.ts (6 tests) 84ms
+2026-04-15T10:00:00.5920000Z  [32m✓[0m src/lib/helper_70.spec.ts (6 tests) 85ms
+2026-04-15T10:00:00.6000000Z  [32m✓[0m src/lib/helper_71.spec.ts (6 tests) 86ms
+2026-04-15T10:00:00.6080000Z  [32m✓[0m src/lib/helper_72.spec.ts (6 tests) 87ms
+2026-04-15T10:00:00.6160000Z  [32m✓[0m src/lib/helper_73.spec.ts (6 tests) 88ms
+2026-04-15T10:00:00.6240000Z  [32m✓[0m src/lib/helper_74.spec.ts (6 tests) 89ms
+2026-04-15T10:00:00.6320000Z  [32m✓[0m src/lib/helper_75.spec.ts (6 tests) 90ms
+2026-04-15T10:00:00.6400000Z  [32m✓[0m src/lib/helper_76.spec.ts (6 tests) 91ms
+2026-04-15T10:00:00.6480000Z  [32m✓[0m src/lib/helper_77.spec.ts (6 tests) 92ms
+2026-04-15T10:00:00.6560000Z  [32m✓[0m src/lib/helper_78.spec.ts (6 tests) 93ms
+2026-04-15T10:00:00.6640000Z  [32m✓[0m src/lib/helper_79.spec.ts (6 tests) 94ms
+2026-04-15T10:00:00.6720000Z  [31m❯[0m src/auth/service.test.ts (4 tests | 2 failed) 342ms
+2026-04-15T10:00:00.6800000Z    [31m×[0m AuthService > refreshes expired token 184ms
+2026-04-15T10:00:00.6880000Z    [31m×[0m AuthService > rejects tampered signature 12ms
+2026-04-15T10:00:00.6960000Z 
+2026-04-15T10:00:00.7040000Z [31m⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯[0m
+2026-04-15T10:00:00.7120000Z 
+2026-04-15T10:00:00.7200000Z  [31mFAIL[0m  src/auth/service.test.ts > AuthService > refreshes expired token
+2026-04-15T10:00:00.7280000Z [31mAssertionError: expected 401 to be 200 // Object.is equality[0m
+2026-04-15T10:00:00.7360000Z 
+2026-04-15T10:00:00.7440000Z - Expected
+2026-04-15T10:00:00.7520000Z + Received
+2026-04-15T10:00:00.7600000Z 
+2026-04-15T10:00:00.7680000Z - 200
+2026-04-15T10:00:00.7760000Z + 401
+2026-04-15T10:00:00.7840000Z 
+2026-04-15T10:00:00.7920000Z  ❯ src/auth/service.test.ts:63:22
+2026-04-15T10:00:00.8000000Z      61|   it('refreshes expired token', async () => {
+2026-04-15T10:00:00.8080000Z      62|     const res = await auth.refresh(expired);
+2026-04-15T10:00:00.8160000Z      63|     expect(res.status).toBe(200);
+2026-04-15T10:00:00.8240000Z        |                      ^
+2026-04-15T10:00:00.8320000Z      64|   });
+2026-04-15T10:00:00.8400000Z 
+2026-04-15T10:00:00.8480000Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+2026-04-15T10:00:00.8560000Z  [31mFAIL[0m  src/auth/service.test.ts > AuthService > rejects tampered signature
+2026-04-15T10:00:00.8640000Z [31mError: Signature verification threw unexpected code ERR_CRYPTO_INVALID[0m
+2026-04-15T10:00:00.8720000Z  ❯ AuthService.verify src/auth/service.ts:41:11
+2026-04-15T10:00:00.8800000Z  ❯ src/auth/service.test.ts:78:15
+2026-04-15T10:00:00.8880000Z  ❯ node_modules/@vitest/runner/dist/index.js:146:14
+2026-04-15T10:00:00.8960000Z  ❯ node_modules/@vitest/runner/dist/index.js:533:11
+2026-04-15T10:00:00.9040000Z  ❯ node_modules/@vitest/runner/dist/index.js:750:26
+2026-04-15T10:00:00.9120000Z ⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+2026-04-15T10:00:00.9200000Z  Test Files  1 failed | 80 passed (81)
+2026-04-15T10:00:00.9280000Z       Tests  2 failed | 482 passed (484)
+2026-04-15T10:00:00.9360000Z    Duration  4.28s
+2026-04-15T10:00:00.9440000Z ##[endgroup]

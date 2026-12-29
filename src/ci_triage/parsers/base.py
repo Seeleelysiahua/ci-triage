@@ -15,6 +15,7 @@ class BaseParser(ABC):
     """
 
     name: str = "base"
+    aliases: tuple[str, ...] = ()
     priority: int = 50
     is_fallback: bool = False
 

@@ -10,7 +10,8 @@ from typing import Sequence
 
 from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
-from ci_triage.formatters import format_analysis_report
+from ci_triage.differ import diff_texts, parse_threshold
+from ci_triage.formatters import format_analysis_report, format_diff_report
 
 EXIT_OK = 0
 EXIT_FAILURES_FOUND = 1
@@ -107,6 +108,53 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Disable ANSI color output in text mode.",
     )
 
+    # Subcommand 2: diff
+    diff_p = subparsers.add_parser(
+        "diff",
+        help="Compare step and test-case durations between baseline and current logs.",
+    )
+    diff_p.add_argument(
+        "baseline",
+        help="Path to the baseline log file.",
+    )
+    diff_p.add_argument(
+        "current",
+        help="Path to the current log file.",
+    )
+    diff_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default="text",
+        help="Output format (default: text).",
+    )
+    diff_p.add_argument(
+        "--top",
+        type=int,
+        default=10,
+        help="Maximum slowest regressions to show; 0 for unlimited (default: 10).",
+    )
+    diff_p.add_argument(
+        "--threshold",
+        default=None,
+        help="Filter regressions by pct and/or duration, e.g. '20%%', '2s', or '20%%,2s'.",
+    )
+    diff_p.add_argument(
+        "--kind",
+        choices=("auto", "step", "test", "all"),
+        default="auto",
+        help="Filter timing granularity (default: auto).",
+    )
+    diff_p.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Exit with code 1 if one or more regressions match the active threshold.",
+    )
+    diff_p.add_argument(
+        "--no-color",
+        action="store_true",
+        help="Disable ANSI color output in text mode.",
+    )
+
     return parser
 
 
@@ -144,6 +192,41 @@ def _run_analyze(args: argparse.Namespace) -> int:
     return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
 
 
+def _run_diff(args: argparse.Namespace) -> int:
+    if args.top < 0:
+        print("ci-triage: error: --top must be >= 0", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    try:
+        threshold = parse_threshold(args.threshold)
+    except ValueError as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    try:
+        base_bytes, base_src = _read_input(args.baseline)
+        curr_bytes, curr_src = _read_input(args.current)
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    report = diff_texts(
+        base_bytes,
+        curr_bytes,
+        baseline_source=base_src,
+        current_source=curr_src,
+        threshold=threshold,
+        top=args.top,
+        kind=args.kind,
+    )
+    use_color = _should_use_color(args.no_color)
+    print(format_diff_report(report, fmt=args.format, color=use_color))
+
+    if args.fail_on_regression and report.regressions:
+        return EXIT_FAILURES_FOUND
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning POSIX exit code."""
     parser = _build_parser()
@@ -159,6 +242,8 @@ def main(argv: Sequence[str] | None = None) -> int:
 
     if args.subcommand == "analyze":
         return _run_analyze(args)
+    if args.subcommand == "diff":
+        return _run_diff(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR

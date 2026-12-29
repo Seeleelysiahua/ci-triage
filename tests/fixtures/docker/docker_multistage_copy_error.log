@@ -1,0 +1,20 @@
+##[group]Build web image
+##[command]docker build -f docker/web.Dockerfile --target runtime .
+#1 [internal] load build definition from docker/web.Dockerfile
+#1 DONE 0.0s
+#8 [builder 4/4] RUN pnpm build
+#8 CACHED
+#14 [runtime 3/4] COPY --from=builder /app/dist/bundle.js /srv/www/
+#14 ERROR: failed to calculate checksum of ref moby::99a1b2c3: "/app/dist/bundle.js": not found
+------
+ > [runtime 3/4] COPY --from=builder /app/dist/bundle.js /srv/www/:
+------
+docker/web.Dockerfile:37
+--------------------
+  35 |     FROM nginx:1.27-alpine AS runtime
+  36 |     WORKDIR /srv/www
+  37 | >>> COPY --from=builder /app/dist/bundle.js /srv/www/
+  38 |     EXPOSE 8080
+--------------------
+ERROR: failed to solve: failed to compute cache key: failed to calculate checksum of ref moby::99a1b2c3: "/app/dist/bundle.js": not found
+##[endgroup]

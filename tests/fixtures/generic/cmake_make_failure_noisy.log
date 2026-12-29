@@ -1,0 +1,17 @@
+2026-04-18T09:10:00.1000000Z ##[group]Configure CMake
+2026-04-18T09:10:00.2000000Z ##[command]cmake -B build -DCMAKE_BUILD_TYPE=Release
+2026-04-18T09:10:01.1000000Z -- The CXX compiler identification is GNU 13.2.0
+2026-04-18T09:10:01.4000000Z -- Configuring done (1.2s)
+2026-04-18T09:10:01.6000000Z -- Generating done (0.2s)
+2026-04-18T09:10:01.7000000Z ##[endgroup]
+2026-04-18T09:10:01.8000000Z ##[group]Compile C++ engine
+2026-04-18T09:10:01.9000000Z ##[command]cmake --build build -j4
+2026-04-18T09:10:02.1000000Z [ 12%] Building CXX object CMakeFiles/engine.dir/src/core/lexer.cpp.o
+2026-04-18T09:10:02.9000000Z [ 25%] Building CXX object CMakeFiles/engine.dir/src/core/parser.cpp.o
+2026-04-18T09:10:03.2000000Z [31msrc/core/parser.cpp:142:18: error: 'string_view' is not a member of 'std'[0m
+2026-04-18T09:10:03.2100000Z   142 |     std::string_view token = slice(buf, len);
+2026-04-18T09:10:03.2200000Z       |          ^~~~~~~~~~~
+2026-04-18T09:10:03.2300000Z src/core/parser.cpp:142:18: note: 'std::string_view' is defined in header '<string_view>'
+2026-04-18T09:10:03.4000000Z make[2]: *** [CMakeFiles/engine.dir/build.make:76: CMakeFiles/engine.dir/src/core/parser.cpp.o] Error 1
+2026-04-18T09:10:03.5000000Z ##[error]Process completed with exit code 2.
+2026-04-18T09:10:03.6000000Z ##[endgroup]

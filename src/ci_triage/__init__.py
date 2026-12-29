@@ -6,14 +6,20 @@ __version__ = "0.1.0"
 
 from ci_triage.analyzer import analyze_log, analyze_text
 from ci_triage.cleaner import clean_log
+from ci_triage.differ import diff_logs, diff_texts, parse_threshold
 from ci_triage.models import (
     AnalysisReport,
     AnalysisSummary,
     CleanedLog,
+    DiffEntry,
+    DiffReport,
+    DiffSummary,
     FailureItem,
     Location,
     LogGroup,
     LogLine,
+    ThresholdSpec,
+    TimingItem,
 )
 
 __all__ = [
@@ -21,11 +27,19 @@ __all__ = [
     "AnalysisReport",
     "AnalysisSummary",
     "CleanedLog",
+    "DiffEntry",
+    "DiffReport",
+    "DiffSummary",
     "FailureItem",
     "Location",
     "LogGroup",
     "LogLine",
+    "ThresholdSpec",
+    "TimingItem",
     "analyze_log",
     "analyze_text",
     "clean_log",
+    "diff_logs",
+    "diff_texts",
+    "parse_threshold",
 ]
