@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 from ci_triage.parsers.base import BaseParser
+from ci_triage.parsers.jest_parser import JestParser
 from ci_triage.parsers.pytest_parser import PytestParser
 from ci_triage.parsers.tsc_parser import TscParser
 from ci_triage.registry import ParserRegistry
@@ -13,11 +14,13 @@ def create_default_registry() -> ParserRegistry:
     registry = ParserRegistry()
     registry.register(PytestParser())
     registry.register(TscParser())
+    registry.register(JestParser())
     return registry
 
 
 __all__ = [
     "BaseParser",
+    "JestParser",
     "PytestParser",
     "TscParser",
     "create_default_registry",

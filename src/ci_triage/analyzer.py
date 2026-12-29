@@ -35,15 +35,20 @@ def analyze_log(
             raise ValueError(f"Unknown framework '{framework}'. Available: {available}")
         items = parser.parse(log, max_context=max_context)
         raw_failures.extend(items)
-        matched_frameworks.append(parser.name)
+        for it in items:
+            if it.framework not in matched_frameworks:
+                matched_frameworks.append(it.framework)
+        if not matched_frameworks:
+            matched_frameworks.append(parser.name)
     else:
         candidates = reg.detect_candidates(log)
         for parser, _score in candidates:
             items = parser.parse(log, max_context=max_context)
             if items:
                 raw_failures.extend(items)
-                if parser.name not in matched_frameworks:
-                    matched_frameworks.append(parser.name)
+                for it in items:
+                    if it.framework not in matched_frameworks:
+                        matched_frameworks.append(it.framework)
 
         # If no specialized parser extracted failures, try fallback parser if registered
         if not raw_failures:

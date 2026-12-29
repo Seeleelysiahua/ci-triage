@@ -17,8 +17,14 @@ class ParserRegistry:
         self._parsers[parser.name] = parser
 
     def get(self, name: str) -> BaseParser | None:
-        """Return a registered parser by name (case-insensitive)."""
-        return self._parsers.get(name.lower())
+        """Return a registered parser by canonical name or alias (case-insensitive)."""
+        key = name.lower()
+        if key in self._parsers:
+            return self._parsers[key]
+        for parser in self._parsers.values():
+            if key in parser.aliases:
+                return parser
+        return None
 
     def names(self) -> list[str]:
         """Return all registered parser names ordered by descending priority."""
