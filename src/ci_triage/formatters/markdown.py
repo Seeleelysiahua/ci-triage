@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ci_triage.models import AnalysisReport
+from ci_triage.models import AnalysisReport, DiffReport
 
 
 def _md_escape(text: str) -> str:
@@ -93,3 +93,84 @@ def format_analysis_markdown(report: AnalysisReport) -> str:
         out.append("")
 
     return "\n".join(out).rstrip()
+
+
+def _fmt_ms(ms: float) -> str:
+    abs_ms = abs(ms)
+    sign = "-" if ms < 0 else ""
+    if abs_ms < 1000.0:
+        return f"{sign}{abs_ms:.0f}ms"
+    if abs_ms < 60_000.0:
+        return f"{sign}{abs_ms / 1000.0:.2f}s"
+    mins = int(abs_ms // 60_000)
+    secs = (abs_ms % 60_000) / 1000.0
+    return f"{sign}{mins}m{secs:04.1f}s"
+
+
+def _fmt_pct(pct: float | None) -> str:
+    if pct is None:
+        return "n/a"
+    prefix = "+" if pct > 0 else ""
+    return f"{prefix}{pct:.1f}%"
+
+
+def format_diff_markdown(report: DiffReport) -> str:
+    """Render a DiffReport as GitHub PR comment-ready Markdown."""
+    s = report.summary
+    icon = "⚠️ Regressions Detected" if report.regressions else "✅ No Regressions"
+    delta_prefix = "+" if s.total_delta_ms > 0 else ""
+
+    out: list[str] = [
+        f"### CI Duration Diff — {icon}",
+        "",
+        f"- **Baseline**: `{report.baseline}` → **Current**: `{report.current}`",
+        (
+            f"- **Total Duration**: {_fmt_ms(s.baseline_total_ms)} → {_fmt_ms(s.current_total_ms)} "
+            f"(**{delta_prefix}{_fmt_ms(s.total_delta_ms)}**, {_fmt_pct(s.total_pct_change)})"
+        ),
+        (
+            f"- **Summary**: {s.matched_count} matched · **{s.regressed_count}** regressed · "
+            f"{s.improved_count} improved · +{s.added_count} added · -{s.removed_count} removed"
+        ),
+    ]
+
+    if report.regressions:
+        out.extend(
+            [
+                "",
+                "| # | Kind | Step / Test | Baseline | Current | Delta | Change |",
+                "| :-: | :--- | :--- | ---: | ---: | ---: | ---: |",
+            ]
+        )
+        for idx, r in enumerate(report.regressions, start=1):
+            d_pref = "+" if r.delta_ms > 0 else ""
+            out.append(
+                f"| {idx} | `{r.kind}` | `{_md_escape(r.name)}` | "
+                f"{_fmt_ms(r.baseline_ms)} | {_fmt_ms(r.current_ms)} | "
+                f"**{d_pref}{_fmt_ms(r.delta_ms)}** | **{_fmt_pct(r.pct_change)}** |"
+            )
+    else:
+        out.append("")
+        out.append("No duration regressions matching the active threshold.")
+
+    if report.added:
+        out.append("")
+        out.append("<details>")
+        out.append(f"<summary><strong>Added Steps / Tests ({len(report.added)})</strong></summary>")
+        out.append("")
+        for item in report.added:
+            out.append(f"- `[{item.kind}]` `{item.name}` — {_fmt_ms(item.duration_ms)}")
+        out.append("")
+        out.append("</details>")
+
+    if report.removed:
+        out.append("")
+        out.append("<details>")
+        out.append(f"<summary><strong>Removed Steps / Tests ({len(report.removed)})</strong></summary>")
+        out.append("")
+        for item in report.removed:
+            out.append(f"- `[{item.kind}]` `{item.name}` — was {_fmt_ms(item.duration_ms)}")
+        out.append("")
+        out.append("</details>")
+
+    return "\n".join(out)

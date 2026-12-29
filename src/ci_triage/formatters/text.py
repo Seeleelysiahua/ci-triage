@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from ci_triage.models import AnalysisReport
+from ci_triage.models import AnalysisReport, DiffReport
 
 _RESET = "\x1b[0m"
 _BOLD = "\x1b[1m"
@@ -110,5 +110,93 @@ def format_analysis_text(report: AnalysisReport, *, color: bool = False) -> str:
                 enabled=color,
             )
         )
+
+    return "\n".join(lines)
+
+
+def _fmt_ms(ms: float) -> str:
+    abs_ms = abs(ms)
+    sign = "-" if ms < 0 else ""
+    if abs_ms < 1000.0:
+        return f"{sign}{abs_ms:.0f}ms"
+    if abs_ms < 60_000.0:
+        return f"{sign}{abs_ms / 1000.0:.2f}s"
+    mins = int(abs_ms // 60_000)
+    secs = (abs_ms % 60_000) / 1000.0
+    return f"{sign}{mins}m{secs:04.1f}s"
+
+
+def _fmt_delta_ms(ms: float) -> str:
+    prefix = "+" if ms > 0 else ""
+    return f"{prefix}{_fmt_ms(ms)}"
+
+
+def _fmt_pct(pct: float | None) -> str:
+    if pct is None:
+        return "n/a"
+    prefix = "+" if pct > 0 else ""
+    return f"{prefix}{pct:.1f}%"
+
+
+def format_diff_text(report: DiffReport, *, color: bool = False) -> str:
+    """Render a DiffReport as a concise single-screen terminal comparison."""
+    s = report.summary
+    lines: list[str] = []
+
+    if report.regressions:
+        badge = _style("REGRESSIONS", _BOLD, _RED, enabled=color)
+    else:
+        badge = _style("NO REGRESSIONS", _BOLD, _GREEN, enabled=color)
+
+    lines.append(
+        f"ci-triage diff {badge}  "
+        f"{_style(f'{report.baseline} -> {report.current}', _DIM, enabled=color)}"
+    )
+
+    total_change = f"{_fmt_delta_ms(s.total_delta_ms)} ({_fmt_pct(s.total_pct_change)})"
+    total_style = _RED if s.total_delta_ms > 0 else _GREEN
+    thresh_parts: list[str] = []
+    if report.threshold.min_pct is not None:
+        thresh_parts.append(f">={report.threshold.min_pct:g}%")
+    if report.threshold.min_delta_ms is not None:
+        thresh_parts.append(f">={_fmt_ms(report.threshold.min_delta_ms)}")
+    thresh_str = f" | Threshold: {' or '.join(thresh_parts)}" if thresh_parts else ""
+
+    lines.append(
+        f"Total: {_fmt_ms(s.baseline_total_ms)} -> {_fmt_ms(s.current_total_ms)} "
+        f"{_style(total_change, _BOLD, total_style, enabled=color)} | "
+        f"Matched: {s.matched_count} | Regressed: {s.regressed_count} | "
+        f"Improved: {s.improved_count} | Added: {s.added_count} | Removed: {s.removed_count}"
+        f"{thresh_str}"
+    )
+    lines.append(_style("─" * 76, _DIM, enabled=color))
+
+    if report.regressions:
+        lines.append(_style("Top Regressions (slowest first):", _BOLD, enabled=color))
+        name_w = min(44, max(16, max(len(r.name) for r in report.regressions)))
+        hdr = f"  {'#':>2}  {'Kind':<4}  {'Step / Test':<{name_w}}  {'Base':>8}  {'Curr':>8}  {'Delta':>9}  {'Change':>8}"
+        lines.append(_style(hdr, _DIM, enabled=color))
+        for idx, r in enumerate(report.regressions, start=1):
+            label = r.name if len(r.name) <= name_w else r.name[: name_w - 1] + "…"
+            delta_s = _style(f"{_fmt_delta_ms(r.delta_ms):>9}", _RED, enabled=color)
+            pct_s = _style(f"{_fmt_pct(r.pct_change):>8}", _BOLD, _RED, enabled=color)
+            lines.append(
+                f"  {idx:>2}  {r.kind:<4}  {label:<{name_w}}  "
+                f"{_fmt_ms(r.baseline_ms):>8}  {_fmt_ms(r.current_ms):>8}  {delta_s}  {pct_s}"
+            )
+    else:
+        lines.append(_style("No regressions matching the active threshold.", _GREEN, enabled=color))
+
+    if report.added:
+        lines.append("")
+        lines.append(_style(f"Added ({len(report.added)}):", _BOLD, _CYAN, enabled=color))
+        for item in report.added:
+            lines.append(f"  + [{item.kind}] {item.name} ({_fmt_ms(item.duration_ms)})")
+
+    if report.removed:
+        lines.append("")
+        lines.append(_style(f"Removed ({len(report.removed)}):", _BOLD, _YELLOW, enabled=color))
+        for item in report.removed:
+            lines.append(f"  - [{item.kind}] {item.name} (was {_fmt_ms(item.duration_ms)})")
 
     return "\n".join(lines)
