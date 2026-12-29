@@ -1,0 +1,248 @@
+# `ci-triage` Technical Specification (`SPEC.md`)
+
+> Purely deterministic, zero-LLM, zero-runtime-dependency CLI tool for CI/build log failure root-cause extraction and duration regression comparison.
+
+---
+
+## 1. Overview & Constraints
+
+- **Runtime**: Python 3.11+ (Python standard library only; zero third-party runtime dependencies).
+- **Determinism**: 100% deterministic parsing and diffing; no network calls, no LLM calls, no random behavior.
+- **Performance Target**: End-to-end cleaning + analysis of a 10,000-line noisy log in **< 500 ms** (design target: < 150 ms).
+- **Encoding Safety**: Tolerates malformed UTF-8 bytes (`errors="replace"`), mixed line endings (`\r\n`, `\r`, `\n`), NUL bytes, and truncated logs without crashing.
+- **Entry Point**: `ci-triage` (console script installed via `pyproject.toml`) and `python -m ci_triage`.
+
+---
+
+## 2. CLI Interface
+
+```text
+ci-triage [--version] <command> [options]
+```
+
+### 2.1 Subcommand: `ci-triage analyze`
+
+Extracts failure root causes, locations, and folded minimal context from a CI or local build log.
+
+```text
+ci-triage analyze [FILE] [OPTIONS]
+```
+
+**Arguments**:
+- `FILE` *(optional)*: Path to a log file. If omitted or `-`, reads from standard input (`stdin`).
+
+**Options**:
+- `--format {text,json,markdown}` (default: `text`): Output format.
+  - `text`: Concise, single-screen human-readable terminal report with optional ANSI colors.
+  - `json`: Deterministic JSON document with stable schema (`schema_version: "1.0"`).
+  - `markdown`: GitHub PR comment-ready Markdown with collapsible `<details>` sections.
+- `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,generic}` (default: `auto`): Force a specific parser or auto-detect.
+- `--max-failures N` (default: `20`): Maximum number of unique failure root causes to display (`0` for unlimited).
+- `--context N` (default: `8`): Maximum number of folded context lines to retain per failure.
+- `--no-dedupe`: Disable grouping of identical root causes across multiple test targets.
+- `--no-color`: Disable ANSI color styling in `text` output (also honored automatically when `NO_COLOR` is set or stdout is not a TTY).
+
+**Examples**:
+```bash
+ci-triage analyze build.log
+cat ci.log | ci-triage analyze --format markdown
+ci-triage analyze test.log --format json --max-failures 5
+```
+
+---
+
+### 2.2 Subcommand: `ci-triage diff`
+
+Compares step and test-case durations between a baseline log and a current log to highlight performance regressions.
+
+```text
+ci-triage diff <BASELINE_LOG> <CURRENT_LOG> [OPTIONS]
+```
+
+**Arguments**:
+- `BASELINE_LOG`: Path to the baseline log file.
+- `CURRENT_LOG`: Path to the current log file.
+
+**Options**:
+- `--format {text,json,markdown}` (default: `text`): Output format.
+- `--top N` (default: `10`): Maximum number of slowest regressions to show (`0` for unlimited).
+- `--threshold SPEC` (default: `None`): Filter regressions by percentage and/or absolute duration delta.
+  - Accepted syntax:
+    - Percentage: `20%` (slowdown >= 20%)
+    - Duration: `2s`, `500ms`, `1.5m` (slowdown >= duration)
+    - Combined (OR semantics): `20%,2s` (show if slowdown >= 20% **OR** >= 2s)
+- `--kind {auto,step,test,all}` (default: `auto`): Filter timing entries by granularity (`step` = CI groups/stages, `test` = individual test cases/suites).
+- `--fail-on-regression`: Exit with code `1` if one or more regressions match the active threshold (or any positive regression if no threshold is given).
+- `--no-color`: Disable ANSI color styling in `text` output.
+
+**Examples**:
+```bash
+ci-triage diff baseline.log current.log
+ci-triage diff baseline.log current.log --threshold 20%,2s --top 15 --format markdown
+ci-triage diff base.log curr.log --threshold 2s --fail-on-regression
+```
+
+---
+
+## 3. Exit Codes
+
+| Exit Code | `analyze` Meaning | `diff` Meaning |
+| :---: | :--- | :--- |
+| `0` | Log analyzed cleanly; **no failures detected** (passing build/test). | Comparison completed cleanly (and, if `--fail-on-regression` is set, no regressions exceeded threshold). |
+| `1` | Log analyzed cleanly; **one or more failures detected**. | `--fail-on-regression` was set and **one or more regressions exceeded threshold**. |
+| `2` | CLI usage error, invalid option/threshold syntax, missing/unreadable file, or empty stdin when no file was provided. | CLI usage error, invalid option/threshold syntax, or missing/unreadable file. |
+
+---
+
+## 4. Noise Cleaning Specification
+
+The cleaning engine performs a single-pass deterministic normalization over raw log bytes:
+
+1. **Encoding & Line Normalization**:
+   - Decode bytes as UTF-8 with `errors="replace"`.
+   - Normalize `\r\n` to `\n`.
+   - Resolve in-line carriage-return (`\r`) overwrites by keeping the final overwritten segment (eliminates terminal progress redraws).
+   - Strip NUL bytes (`\x00`).
+2. **ANSI Escape Stripping**:
+   - Remove CSI (`\x1b[...`), OSC (`\x1b]...\x07` / `\x1b]...\x1b\\`), and single-character escape sequences.
+3. **GitHub Actions Metadata Extraction**:
+   - Strip ISO-8601 UTC timestamp prefix (`YYYY-MM-DDTHH:MM:SS(.fffffff)?Z `) while storing parsed timestamp metadata on `LogLine` for duration calculation.
+   - Recognize and track `##[group]<name>` and `##[endgroup]` boundaries as `LogGroup` spans (markers are stripped from cleaned text).
+   - Recognize `##[command]<cmd>`, `##[error]<msg>`, `##[warning]<msg>`, `##[notice]<msg>` annotations, preserving semantic tags and command history.
+4. **Progress Bar & Spinner Filtering**:
+   - Drop noise-only lines matching terminal progress bars (e.g., `[=====>   ] 42%`, `━━━ 12.4/45.0 MB`, npm/pip/cargo/docker download/extracting progress spam, standalone spinner frames).
+   - Collapse runs of 3+ consecutive blank lines into a single blank line.
+
+---
+
+## 5. Supported Frameworks & Detection Strategy
+
+Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(log) -> float` (confidence score `0.0..1.0`), and `parse(log) -> list[FailureItem]`.
+
+| Framework | Priority | Detection Signals | Extracted Root-Cause Fields |
+| :--- | :---: | :--- | :--- |
+| `pytest` | 100 | `test session starts`, `=== FAILURES ===`, `=== ERRORS ===`, `short test summary info`, `FAILED path::test` | Test node ID / collection file, `file:line`, exception type, assertion/error message, folded traceback |
+| `tsc` | 95 | `error TS\d{4}:`, `Found \d+ errors? in \d+ files?` | File & `line:col`, `TSxxxx` code, primary message, elaboration/snippet context |
+| `jest` / `vitest` | 90 | `FAIL ...`, `● Test Suite › test`, `expect(received)`, `❯ ...`, Vitest `FAIL` summary | Suite & test name, `file:line:col`, matcher/error message, expected/received diff & folded stack |
+| `cargo` | 85 | `error[E\d{4}]:`, `--> path:line:col`, `test ... FAILED`, `failures:` | Crate/test name, `file:line:col`, Rust error code / panic message, compiler span / panic context |
+| `docker` | 80 | `#\d+ ERROR:`, `------\n > [stage ...]`, `process "/bin/sh -c ..." did not complete successfully` | BuildKit stage & command, Dockerfile line (if present), exit code, command stderr tail |
+| `generic` | 10 | Fallback when no specialized parser matches (or finds 0 items despite error signals): `##[error]`, `exit code`, `ERROR:`, `FATAL:`, `Exception`, `make: ***` | Triggering step/command, best-effort `file:line`, error line, deduplicated surrounding context |
+
+**Multi-Framework CI Logs**: When a CI log contains failures from multiple steps/frameworks (e.g., `tsc` fails and `pytest` runs in another step), the analyzer selects the highest-confidence specialized parser(s) that yield failures; if no specialized parser finds failures yet global failure signals exist (e.g., `##[error]Process completed with exit code 1`), it invokes the `generic` fallback. If no failure signals exist anywhere, `status` is `"passed"` and exit code is `0`.
+
+---
+
+## 6. Output Format Specifications
+
+### 6.1 `analyze` JSON Schema (`schema_version: "1.0"`)
+
+```json
+{
+  "schema_version": "1.0",
+  "command": "analyze",
+  "status": "failed",
+  "source": "build.log",
+  "frameworks": ["pytest"],
+  "summary": {
+    "raw_lines": 3420,
+    "cleaned_lines": 185,
+    "noise_lines_removed": 3235,
+    "total_failures": 3,
+    "unique_failures": 2,
+    "parse_time_ms": 18.4
+  },
+  "failures": [
+    {
+      "framework": "pytest",
+      "step": "Run unit tests",
+      "command": "pytest -v",
+      "target": "tests/test_billing.py::TestInvoice::test_tax_rounding",
+      "location": {
+        "file": "src/billing/tax.py",
+        "line": 84,
+        "column": null,
+        "function": "calculate_tax"
+      },
+      "error_type": "AssertionError",
+      "error_code": null,
+      "message": "assert Decimal('10.01') == Decimal('10.00')",
+      "occurrences": 2,
+      "related_targets": [
+        "tests/test_billing.py::TestInvoice::test_tax_rounding[eur]"
+      ],
+      "context": [
+        "src/billing/tax.py:84: in calculate_tax",
+        "    return (amount * rate).quantize(Decimal('0.01'))",
+        "... (18 repeated frames folded) ...",
+        "E   AssertionError: assert Decimal('10.01') == Decimal('10.00')"
+      ],
+      "raw_line_start": 3102,
+      "raw_line_end": 3168
+    }
+  ]
+}
+```
+
+### 6.2 `diff` JSON Schema (`schema_version: "1.0"`)
+
+```json
+{
+  "schema_version": "1.0",
+  "command": "diff",
+  "baseline": "baseline.log",
+  "current": "current.log",
+  "threshold": {
+    "min_pct": 20.0,
+    "min_delta_ms": 2000.0
+  },
+  "summary": {
+    "matched_count": 12,
+    "regressed_count": 2,
+    "improved_count": 3,
+    "added_count": 1,
+    "removed_count": 1,
+    "baseline_total_ms": 48200.0,
+    "current_total_ms": 61900.0,
+    "total_delta_ms": 13700.0,
+    "total_pct_change": 28.42
+  },
+  "regressions": [
+    {
+      "name": "Run integration tests",
+      "kind": "step",
+      "baseline_ms": 12400.0,
+      "current_ms": 24800.0,
+      "delta_ms": 12400.0,
+      "pct_change": 100.0
+    }
+  ],
+  "added": [
+    {
+      "name": "Security scan",
+      "kind": "step",
+      "current_ms": 3100.0
+    }
+  ],
+  "removed": [
+    {
+      "name": "Legacy lint",
+      "kind": "step",
+      "baseline_ms": 1800.0
+    }
+  ]
+}
+```
+
+### 6.3 `text` Output Format
+
+- Designed to fit cleanly within a single terminal screen (~25–40 lines for typical failures).
+- Header banner showing status (`FAILED` / `PASSED`), detected framework(s), noise reduction stats (`3,420 -> 185 lines`), and parse latency.
+- Numbered failure blocks showing: `[framework] target`, `Step / Command`, `Location: file:line`, `Error: Type: message`, and indented folded context.
+- ANSI colors enabled only on TTY unless `--no-color` or `NO_COLOR` is set.
+
+### 6.4 `markdown` Output Format
+
+- Ready to paste directly into GitHub Pull Request comments or Job Summaries (`$GITHUB_STEP_SUMMARY`).
+- Summary header + Markdown table of failures (Framework, Target, Location, Error).
+- Collapsible `<details><summary>...</summary> ... </details>` blocks containing fenced code snippets for each failure's folded context.
+- For `diff`: Markdown table of Top N regressions (`Step/Test | Baseline | Current | Delta | Change`) plus collapsible lists of Added and Removed items.

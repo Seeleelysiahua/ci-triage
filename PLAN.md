@@ -1,0 +1,145 @@
+# `ci-triage` Architecture & Implementation Plan (`PLAN.md`)
+
+---
+
+## 1. Architecture Overview
+
+`ci-triage` uses a clean, pipeline-oriented architecture built strictly on the Python 3.11+ standard library:
+
+```text
+Raw Log (File / Stdin Bytes)
+        │
+        ▼
+┌──────────────────────────────┐
+│  1. Cleaning Engine          │  cleaner.py
+│  - UTF-8 safe decode         │  Single-pass normalization:
+│  - ANSI & \r strip           │  Produces CleanedLog(lines, groups,
+│  - GHA timestamps & groups   │  commands, annotations, stats)
+│  - Progress bar filtering    │
+└──────────────┬───────────────┘
+               │
+       ┌───────┴────────────────────────┐
+       ▼                                ▼
+┌─────────────────────────┐    ┌──────────────────────────┐
+│  2A. Analyze Pipeline   │    │  2B. Diff Pipeline       │
+│  analyzer.py            │    │  timing.py + differ.py   │
+│  - ParserRegistry       │    │  - Extract GHA group &   │
+│    (confidence scoring) │    │    test-case durations   │
+│  - Specialized Parsers  │    │  - Normalized alignment  │
+│    (pytest, tsc, jest,  │    │  - Delta & % regression  │
+│     cargo, docker)      │    │  - Threshold filtering   │
+│  - Generic Fallback     │    │  - Added / Removed items │
+│  - Stack Folding &      │    └────────────┬─────────────┘
+│    Root-Cause Dedupe    │                 │
+│    (folding.py)         │                 │
+└───────────┬─────────────┘                 │
+            └───────────────┬───────────────┘
+                            ▼
+             ┌──────────────────────────────┐
+             │  3. Output Formatters        │  formatters/
+             │  - text.py (ANSI / plain)    │
+             │  - json_fmt.py (v1.0 schema) │
+             │  - markdown.py (PR-ready)    │
+             └──────────────────────────────┘
+```
+
+### Key Design Decisions
+
+1. **Single-Pass Metadata-Preserving Cleaner (`cleaner.py`)**:
+   - Strips visual noise (ANSI codes, progress bars, `\r` overwrites, GHA timestamps) while retaining structured metadata (`raw_line_no`, `timestamp`, `group`, `annotation`) on every kept `LogLine`.
+   - Uses cheap character/substring guards (`"\x1b" in line`, `"\r" in line`, `"##[" in line`) before invoking pre-compiled regular expressions, ensuring 10,000-line logs process well under the 500 ms budget.
+
+2. **Extensible Parser Registry (`registry.py`, `parsers/base.py`)**:
+   - New framework parsers only need to subclass `BaseParser`, implement `detect(log) -> float` and `parse(log) -> list[FailureItem]`, and register via `ParserRegistry.register(...)`.
+   - `analyze()` evaluates parsers in priority order, runs high-confidence specialized parsers (allowing multi-framework logs to surface all distinct failures), and falls back to `GenericParser` only when specialized parsers find nothing despite failure indicators.
+
+3. **Deterministic Stack Folding & Deduplication (`folding.py`)**:
+   - **Cycle Folding**: Detects repeated single frames and periodic frame cycles (length 1–4, e.g., recursion or middleware loops) and collapses them to `... (N repeated frames folded) ...`.
+   - **Library Frame Collapsing**: Collapses runs of noisy third-party/runtime frames (`site-packages`, `node_modules`, `/usr/lib/python`, `internal/modules`) while preserving entry frames and user code frames.
+   - **Root-Cause Deduplication**: Merges duplicate failures sharing the same `(framework, location, error_type, normalized_message)`, tracking `occurrences` and `related_targets` so parametrized test storms fit on one screen.
+
+4. **Duration Extraction & Alignment (`timing.py`, `differ.py`)**:
+   - Extracts step durations from GitHub Actions `##[group]` timestamp spans as well as framework-native timings (`pytest` durations, `jest`/`vitest` test timings, `cargo test`, `docker` BuildKit `DONE x.xs`).
+   - Aligns baseline and current entries using normalized keys (handling step reordering and duplicate step names via occurrence indexing), computing absolute (`delta_ms`) and relative (`pct_change`) regressions plus `added` and `removed` entries.
+
+---
+
+## 2. Package Layout
+
+```text
+ci-triage/
+├── SPEC.md
+├── PLAN.md
+├── README.md
+├── pyproject.toml
+├── .github/workflows/ci.yml
+├── src/ci_triage/
+│   ├── __init__.py
+│   ├── __main__.py
+│   ├── cli.py
+│   ├── models.py
+│   ├── cleaner.py
+│   ├── folding.py
+│   ├── registry.py
+│   ├── analyzer.py
+│   ├── timing.py
+│   ├── differ.py
+│   ├── parsers/
+│   │   ├── __init__.py
+│   │   ├── base.py
+│   │   ├── pytest_parser.py
+│   │   ├── tsc_parser.py
+│   │   ├── jest_parser.py
+│   │   ├── cargo_parser.py
+│   │   ├── docker_parser.py
+│   │   └── generic_parser.py
+│   └── formatters/
+│       ├── __init__.py
+│       ├── text.py
+│       ├── json_fmt.py
+│       └── markdown.py
+└── tests/
+    ├── fixtures/
+    │   ├── pytest/
+    │   ├── tsc/
+    │   ├── jest/
+    │   ├── cargo/
+    │   ├── docker/
+    │   ├── generic/
+    │   └── diff/
+    └── test_*.py
+```
+
+---
+
+## 3. Three-Phase Execution Plan
+
+### Phase 1: Project Skeleton, Cleaning Engine & First Parsers (`pytest` + `tsc`)
+- [x] Author `SPEC.md` and `PLAN.md`
+- [x] Scaffold `pyproject.toml` (`ci-triage` console script, zero runtime deps, `pytest` dev extra) and `src/ci_triage/` package structure
+- [x] Implement core data models (`models.py`)
+- [x] Implement high-speed log noise cleaning engine (`cleaner.py`)
+- [x] Implement stack folding, frame collapsing, and failure deduplication (`folding.py`)
+- [x] Implement extensible parser registry (`registry.py`, `parsers/base.py`) and `analyze` orchestration (`analyzer.py`)
+- [x] Implement `pytest` parser (`parsers/pytest_parser.py`) supporting test failures, collection errors, short summary, and deep/recursive tracebacks
+- [x] Implement `tsc` parser (`parsers/tsc_parser.py`) supporting both default `file(line,col)` and `--pretty` `file:line:col` formats, elaboration trees, and global config errors
+- [x] Implement baseline `text`, `json`, and `markdown` formatters and `cli.py` (`analyze` subcommand + exit codes)
+- [x] Build realistic dirty fixtures for `pytest` (2 logs, 3,000+ noise lines, ANSI, GHA timestamps, multi-error & recursive stack), `tsc` (2 logs, 3,000+ noise lines, ANSI, GHA timestamps, pretty & standard formats), plus a clean passing log
+- [x] Write comprehensive unit & CLI tests for cleaner, folding, `pytest`, `tsc`, and `analyze` CLI; install editable package and verify `pytest` passes 100%
+
+### Phase 2: Full Framework Coverage, `diff` Engine & Performance Benchmarks
+- [ ] Implement `jest` / `vitest` parser (`parsers/jest_parser.py`)
+- [ ] Implement `cargo` parser (`parsers/cargo_parser.py`) for `rustc` compiler errors and `cargo test` panics/failures
+- [ ] Implement `docker build` parser (`parsers/docker_parser.py`) for BuildKit stage failures
+- [ ] Implement `generic` fallback parser (`parsers/generic_parser.py`)
+- [ ] Implement duration extraction engine (`timing.py`) and regression diff engine (`differ.py`) with `--threshold`, Top N ranking, and added/removed step tracking
+- [ ] Wire `ci-triage diff` into `cli.py` and extend `text`, `json`, and `markdown` formatters for `diff` reports
+- [ ] Build remaining realistic dirty fixtures: `jest/vitest` (2+), `cargo` (2+), `docker` (2+), `generic` failure (1+), and paired `diff` fixtures (2+ pairs with step reordering, added/removed steps, bottlenecks, GHA timestamps)
+- [ ] Add 10,000-line noisy log performance benchmark test (< 500 ms assertion), malformed UTF-8 / truncated log robustness tests, and full exit-code verification tests; verify `pytest` passes 100%
+
+### Phase 3: Polish, Stdin End-to-End Verification & Open-Source Release Readiness
+- [ ] Polish terminal `text` formatting (layout density, ANSI color hierarchy, `NO_COLOR`/TTY handling) and verify GitHub PR `markdown` + `json` outputs
+- [ ] End-to-end verification of `stdin` piping (`cat ... | ci-triage analyze`), file arguments, and `diff` CLI workflows
+- [ ] Write comprehensive `README.md` with real terminal output examples, Markdown PR comment preview, architecture guide, and extension instructions for adding new parsers
+- [ ] Configure GitHub Actions workflow `.github/workflows/ci.yml` (Python 3.11 / 3.12 / 3.13 matrix, `pytest`, CLI smoke checks)
+- [ ] Run full test suite & performance checks and update final `PLAN.md` checkboxes
