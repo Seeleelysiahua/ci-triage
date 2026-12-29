@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.1.0" in proc.stdout
+    assert b"ci-triage 0.2.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -46,8 +46,13 @@ def test_e2e_version_flag() -> None:
         ("tsc/gha_pretty_noisy.log", "tsc", 1),
         ("jest/jest_gha_multi_failure_noisy.log", "jest", 1),
         ("jest/vitest_failures_noisy.log", "vitest", 1),
+        ("go/go_test_noisy_gha.log", "go", 1),
         ("cargo/cargo_build_noisy.log", "cargo", 1),
+        ("linter/ruff_noisy_gha.log", "ruff", 1),
+        ("linter/eslint_stylish_noisy.log", "eslint", 1),
         ("docker/docker_buildkit_noisy.log", "docker", 1),
+        ("jvm/gradle_kotlin_junit_noisy.log", "gradle", 1),
+        ("jvm/maven_surefire_and_compile.log", "maven", 1),
         ("generic/cmake_make_failure_noisy.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
     ],

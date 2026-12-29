@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 from ci_triage.analyzer import analyze_log, analyze_text
 from ci_triage.cleaner import clean_log
