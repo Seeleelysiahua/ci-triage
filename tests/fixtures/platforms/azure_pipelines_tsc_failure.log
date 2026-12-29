@@ -1,0 +1,32 @@
+2026-04-12T14:20:00.1000000Z ##[section]Starting: Initialize job
+2026-04-12T14:20:00.2500000Z Agent name: 'Azure Pipelines 4'
+2026-04-12T14:20:00.2501000Z Agent machine name: 'fv-az1024-891'
+2026-04-12T14:20:00.2502000Z Current agent version: '3.238.0'
+2026-04-12T14:20:01.3500000Z ##[section]Finishing: Initialize job
+2026-04-12T14:20:01.4000000Z ##[section]Starting: Checkout web-monorepo@main to s
+2026-04-12T14:20:01.5500000Z ##[command]git checkout --progress --force refs/remotes/origin/main
+2026-04-12T14:20:04.2000000Z HEAD is now at 9c441e0 feat(web): update checkout form props
+2026-04-12T14:20:04.4000000Z ##[section]Finishing: Checkout web-monorepo@main to s
+2026-04-12T14:20:04.5000000Z ##[section]Starting: Install Node dependencies
+2026-04-12T14:20:04.6000000Z ##[command]/usr/bin/bash --noprofile --norc /home/vsts/work/_temp/install.sh
+2026-04-12T14:20:05.1000000Z Lockfile is up to date, resolution step is skipped
+2026-04-12T14:20:09.8000000Z Done in 5.2s
+2026-04-12T14:20:10.0000000Z ##[section]Finishing: Install Node dependencies
+2026-04-12T14:20:10.1000000Z ##[section]Starting: TypeScript Typecheck
+2026-04-12T14:20:10.1500000Z ==============================================================================
+2026-04-12T14:20:10.1501000Z Task         : Bash
+2026-04-12T14:20:10.1502000Z Description  : Run a Bash script on macOS, Linux, or Windows
+2026-04-12T14:20:10.1503000Z Version      : 3.238.1
+2026-04-12T14:20:10.1504000Z ==============================================================================
+2026-04-12T14:20:10.2000000Z ##[command]/usr/bin/bash --noprofile --norc /home/vsts/work/_temp/typecheck.sh
+2026-04-12T14:20:10.3000000Z > web-monorepo@0.4.0 typecheck /home/vsts/work/1/s
+2026-04-12T14:20:10.3005000Z > tsc --noEmit
+2026-04-12T14:20:14.1200000Z packages/web/src/components/CheckoutForm.tsx(42,15): error TS2322: Type 'string | undefined' is not assignable to type 'string'.
+2026-04-12T14:20:14.1205000Z   Type 'undefined' is not assignable to type 'string'.
+2026-04-12T14:20:14.2100000Z packages/web/src/api/payments.ts(87,23): error TS2345: Argument of type 'number' is not assignable to parameter of type 'CurrencyCode'.
+2026-04-12T14:20:14.4500000Z ##[warning]TypeScript compiler reported 2 errors
+2026-04-12T14:20:14.5000000Z ##[error]Bash exited with code '2'.
+2026-04-12T14:20:14.6000000Z ##[section]Finishing: TypeScript Typecheck
+2026-04-12T14:20:14.7000000Z ##[section]Starting: Finalize Job
+2026-04-12T14:20:15.1000000Z Cleaning up task key
+2026-04-12T14:20:15.3000000Z ##[section]Finishing: Finalize Job

@@ -1,0 +1,51 @@
+Running with gitlab-runner 16.11.0 (91a27b2a)
+  on docker-auto-scale-04 t2_aBcDe
+[0Ksection_start:1712916000:prepare_executor[0K[0;36mPreparing the "docker" executor[0;m
+Using Docker executor with image python:3.12-slim ...
+Pulling docker image python:3.12-slim ...
+[0Ksection_end:1712916004:prepare_executor[0K
+[0Ksection_start:1712916004:get_sources[collapsed=true][0K[0;36mGetting source from Git repository[0;m
+Fetching changes with git depth set to 20...
+Checking out 8f31c9a2 as detached HEAD (ref is main)...
+[0Ksection_end:1712916009:get_sources[0K
+[0Ksection_start:1712916009:install_deps[collapsed=true][0K[32;1mInstalling Python dependencies[0;m
+$ pip install -e ".[dev]"
+Downloading pytest-8.2.0-py3-none-any.whl (339 kB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 100% 18.4 MB/s
+Successfully installed app-0.4.0 pytest-8.2.0
+[0Ksection_end:1712916021:install_deps[0K
+[0Ksection_start:1712916021.500:step_script[0K[32;1mRunning pytest suite[0;m
+$ pytest -v --tb=short
+============================= test session starts ==============================
+platform linux -- Python 3.12.3, pytest-8.2.0, pluggy-1.5.0
+collected 4 items
+
+tests/test_billing.py::test_subtotal [32mPASSED[0m                              [ 25%]
+tests/test_billing.py::test_apply_coupon [31mFAILED[0m                          [ 50%]
+tests/test_billing.py::test_refund_window [32mPASSED[0m                         [ 75%]
+tests/test_billing.py::test_invoice_currency [31mFAILED[0m                      [100%]
+
+=================================== FAILURES ===================================
+[31;1m______________________________ test_apply_coupon _______________________________[0m
+tests/test_billing.py:42: in test_apply_coupon
+    assert apply_coupon(1000, "SAVE20") == 800
+[1;31mE   AssertionError: assert 850 == 800[0m
+E    +  where 850 = apply_coupon(1000, 'SAVE20')
+--- Captured stdout call ---
+applying coupon SAVE20 to subtotal=1000 -> 850
+[31;1m____________________________ test_invoice_currency _____________________________[0m
+tests/test_billing.py:78: in test_invoice_currency
+    invoice = render_invoice("EUR", 4200)
+src/billing/invoice.py:31: in render_invoice
+    raise ValueError(f"Unsupported currency: {currency}")
+[1;31mE   ValueError: Unsupported currency: EUR[0m
+--- Captured stderr call ---
+WARN billing.invoice: fallback currency table not loaded
+=========================== short test summary info ============================
+[31mFAILED[0m tests/test_billing.py::test_apply_coupon - AssertionError: assert 850 == 800
+[31mFAILED[0m tests/test_billing.py::test_invoice_currency - ValueError: Unsupported currency: EUR
+[31m========================= 2 failed, 2 passed in 1.84s ==========================[0m
+[0Ksection_end:1712916039.250:step_script[0K
+[0Ksection_start:1712916039.250:cleanup_file_variables[collapsed=true][0K[0;36mCleaning up project directory and file based variables[0;m
+[0Ksection_end:1712916040.250:cleanup_file_variables[0K
+[31;1mERROR: Job failed: exit code 1[0;m
