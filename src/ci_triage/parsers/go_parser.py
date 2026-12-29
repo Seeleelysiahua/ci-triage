@@ -15,20 +15,28 @@ _GO_FAIL_RE = re.compile(r"^\s*---\s+FAIL:\s+(?P<test>\S+)\s+\((?P<dur>[^)]+)\)\
 _GO_PASS_RE = re.compile(r"^\s*---\s+(?:PASS|SKIP):\s+(?P<test>\S+)\s+\((?P<dur>[^)]+)\)\s*$")
 # `FAIL\tgithub.com/acme/pkg\t0.412s` or `FAIL\tgithub.com/acme/pkg [build failed]`
 _GO_PKG_FAIL_RE = re.compile(r"^FAIL\t(?P<pkg>\S+)(?:\t|\s+\[)")
+_GO_PKG_HDR_RE = re.compile(r"^#\s+\S+")
+_GO_OK_RE = re.compile(r"^ok\s*\t\S+")
 # Test assertion line: `    order_test.go:84: expected 200, got 500`
 _GO_TEST_LOC_RE = re.compile(
-    r"^\s*(?P<file>[^\s:]+\.go):(?P<line>\d+):\s*(?P<msg>.+)$"
+    r"^\s*(?P<file>(?:[A-Za-z]:)?[^\s:]+\.go):(?P<line>\d+):\s*(?P<msg>.+)$"
 )
 # Go compiler / vet error: `pkg/api/handler.go:53:12: undefined: ValidateToken`
 _GO_COMPILE_ERR_RE = re.compile(
-    r"^(?P<file>(?:\./)?[^\s:]+\.go):(?P<line>\d+):(?P<col>\d+):\s*(?P<msg>.+)$"
+    r"^(?P<file>(?:[A-Za-z]:|\./)?[^\s:]+\.go):(?P<line>\d+):(?P<col>\d+):\s*(?P<msg>.+)$"
 )
 # Panic header & goroutine frame
 _GO_PANIC_RE = re.compile(r"^panic:\s*(?P<msg>.+)$")
 _GO_STACK_FRAME_RE = re.compile(
-    r"^\s*(?P<file>[^\s:]+\.go):(?P<line>\d+)(?:\s+\+0x[0-9a-f]+)?\s*$"
+    r"^\s*(?P<file>(?:[A-Za-z]:)?[^\s:]+\.go):(?P<line>\d+)(?:\s+\+0x[0-9a-f]+)?\s*$"
 )
-_GO_RUNTIME_HINTS = ("/usr/local/go/src/", "runtime/panic.go", "testing/testing.go")
+_GO_RUNTIME_HINTS = (
+    "/usr/local/go/src/",
+    "runtime/panic.go",
+    "runtime\\panic.go",
+    "testing/testing.go",
+    "testing\\testing.go",
+)
 
 
 def _is_go_runtime(path: str) -> bool:
@@ -54,7 +62,7 @@ class GoParser(BaseParser):
                 score = max(score, 0.9)
             elif _GO_RUN_RE.match(text) or _GO_PASS_RE.match(text):
                 score = max(score, 0.75)
-            elif text.startswith("ok\t") and "\t" in text[3:]:
+            elif _GO_OK_RE.match(text):
                 score = max(score, 0.65)
             elif _GO_PANIC_RE.match(text):
                 score = max(score, 0.5)
@@ -80,12 +88,68 @@ class GoParser(BaseParser):
         *,
         max_context: int,
     ) -> list[FailureItem]:
-        items: list[FailureItem] = []
         lines = log.lines
         n = len(lines)
+
+        # Suppress false positives from normal log lines like `main.go:42:10: starting server`
+        # inside passing `go test` runs (no `# pkg` header, `[build failed]`, or `--- FAIL:`).
+        has_test_pass = False
+        has_build_or_fail_signal = False
+        passing_span_indices: set[int] = set()
+        active_test: str | None = None
+        run_line_indices: dict[str, list[int]] = {}
+
+        for idx, ll in enumerate(lines):
+            t = ll.text
+            if (
+                _GO_PKG_HDR_RE.match(t)
+                or "[build failed]" in t
+                or "[setup failed]" in t
+                or _GO_PKG_FAIL_RE.match(t)
+                or t.strip() == "FAIL"
+            ):
+                has_build_or_fail_signal = True
+
+            rm = _GO_RUN_RE.match(t)
+            if rm:
+                active_test = rm.group("test")
+                run_line_indices[active_test] = []
+                continue
+
+            fm = _GO_FAIL_RE.match(t)
+            if fm:
+                has_build_or_fail_signal = True
+                if active_test == fm.group("test"):
+                    active_test = None
+                continue
+
+            pm = _GO_PASS_RE.match(t)
+            if pm:
+                has_test_pass = True
+                tname = pm.group("test")
+                passing_span_indices.update(run_line_indices.pop(tname, ()))
+                if active_test == tname:
+                    active_test = None
+                continue
+
+            if t.strip() == "PASS" or _GO_OK_RE.match(t):
+                has_test_pass = True
+                active_test = None
+                continue
+
+            if active_test is not None:
+                run_line_indices[active_test].append(idx)
+
+        if has_test_pass and not has_build_or_fail_signal:
+            return []
+
+        items: list[FailureItem] = []
         i = 0
 
         while i < n:
+            if i in passing_span_indices:
+                i += 1
+                continue
             ll = lines[i]
             m = _GO_COMPILE_ERR_RE.match(ll.text)
             if not m:

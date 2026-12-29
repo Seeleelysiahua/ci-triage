@@ -5,12 +5,15 @@ from __future__ import annotations
 from ci_triage.parsers.base import BaseParser
 from ci_triage.parsers.cargo_parser import CargoParser
 from ci_triage.parsers.docker_parser import DockerParser
+from ci_triage.parsers.dotnet_parser import DotnetParser
 from ci_triage.parsers.generic_parser import GenericParser
 from ci_triage.parsers.go_parser import GoParser
 from ci_triage.parsers.jest_parser import JestParser
 from ci_triage.parsers.jvm_parser import JvmBuildParser
 from ci_triage.parsers.linter_parser import LinterParser
 from ci_triage.parsers.pytest_parser import PytestParser
+from ci_triage.parsers.swift_parser import SwiftParser
+from ci_triage.parsers.terraform_parser import TerraformParser
 from ci_triage.parsers.tsc_parser import TscParser
 from ci_triage.registry import ParserRegistry
 
@@ -25,7 +28,10 @@ def create_default_registry() -> ParserRegistry:
     registry.register(CargoParser())
     registry.register(LinterParser())
     registry.register(DockerParser())
+    registry.register(DotnetParser())
     registry.register(JvmBuildParser())
+    registry.register(TerraformParser())
+    registry.register(SwiftParser())
     registry.register(GenericParser())
     return registry
 
@@ -34,12 +40,15 @@ __all__ = [
     "BaseParser",
     "CargoParser",
     "DockerParser",
+    "DotnetParser",
     "GenericParser",
     "GoParser",
     "JestParser",
     "JvmBuildParser",
     "LinterParser",
     "PytestParser",
+    "SwiftParser",
+    "TerraformParser",
     "TscParser",
     "create_default_registry",
 ]

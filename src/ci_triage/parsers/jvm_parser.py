@@ -10,14 +10,15 @@ from ci_triage.parsers.base import BaseParser
 
 # Gradle Kotlin compiler errors:
 # "e: file:///workspace/src/Order.kt:64:21 Unresolved reference: Foo"
+# "e: file:///C:/workspace/src/Order.kt:64:21 Unresolved reference: Foo"
 # "e: /workspace/src/Order.kt: (64, 21): Unresolved reference: Foo"
 _KOTLIN_ERR_RE = re.compile(
-    r"^e:\s+(?:file://)?(?P<file>[^\s:]+\.kts?):\s*(?:\((?P<line2>\d+),\s*(?P<col2>\d+)\):|(?P<line>\d+):(?P<col>\d+))\s+(?P<msg>.+)$"
+    r"^e:\s+(?:file://(?:/(?=[A-Za-z]:))?)?(?P<file>(?:[A-Za-z]:)?[^\s:]+\.kts?):\s*(?:\((?P<line2>\d+),\s*(?P<col2>\d+)\):|(?P<line>\d+):(?P<col>\d+))\s+(?P<msg>.+)$"
 )
 # Java compiler error under Gradle:
 # "src/main/java/com/acme/Api.java:42: error: cannot find symbol"
 _JAVAC_ERR_RE = re.compile(
-    r"^(?P<file>[^\s:]+\.java):(?P<line>\d+)(?::(?P<col>\d+))?:\s+error:\s+(?P<msg>.+)$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s:]+\.java):(?P<line>\d+)(?::(?P<col>\d+))?:\s+error:\s+(?P<msg>.+)$"
 )
 # Gradle test failure line:
 # "com.acme.OrderServiceTest > calculatesDiscount() FAILED"
@@ -31,7 +32,7 @@ _GRADLE_WHAT_WRONG_RE = re.compile(r"^\*\s+What went wrong:")
 # Maven compiler error:
 # "[ERROR] /workspace/src/Auth.java:[42,18] cannot find symbol"
 _MAVEN_COMPILE_RE = re.compile(
-    r"^\[ERROR\]\s+(?P<file>[^\s:]+\.(?:java|kt)):?\[(?P<line>\d+),(?P<col>\d+)\]\s+(?P<msg>.+)$"
+    r"^\[ERROR\]\s+(?P<file>(?:[A-Za-z]:)?[^\s:]+\.(?:java|kt)):?\[(?P<line>\d+),(?P<col>\d+)\]\s+(?P<msg>.+)$"
 )
 # Maven Surefire failure/error summary line:
 # "[ERROR]   OrderTest.testTax:48 expected:<10.00> but was:<10.01>"

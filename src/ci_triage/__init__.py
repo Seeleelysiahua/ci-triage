@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 from ci_triage.analyzer import analyze_log, analyze_text
 from ci_triage.cleaner import clean_log
+from ci_triage.config import (
+    CustomRule,
+    TriageConfig,
+    apply_ignore_patterns,
+    load_config,
+)
 from ci_triage.differ import diff_logs, diff_texts, parse_threshold
 from ci_triage.models import (
     AnalysisReport,
@@ -30,6 +36,7 @@ __all__ = [
     "AnalysisReport",
     "AnalysisSummary",
     "CleanedLog",
+    "CustomRule",
     "DiffEntry",
     "DiffReport",
     "DiffSummary",
@@ -41,11 +48,14 @@ __all__ = [
     "TimingItem",
     "TrendEntry",
     "TrendReport",
+    "TriageConfig",
     "analyze_log",
     "analyze_text",
+    "apply_ignore_patterns",
     "clean_log",
     "diff_logs",
     "diff_texts",
+    "load_config",
     "parse_threshold",
     "trend_logs",
     "trend_texts",

@@ -1,7 +1,8 @@
-"""Output formatters for `ci-triage` reports (text, json, markdown)."""
+"""Output formatters for `ci-triage` reports (text, json, markdown, sarif, html)."""
 
 from __future__ import annotations
 
+from ci_triage.formatters.html_fmt import format_analysis_html, format_diff_html
 from ci_triage.formatters.json_fmt import (
     format_analysis_json,
     format_diff_json,
@@ -12,6 +13,7 @@ from ci_triage.formatters.markdown import (
     format_diff_markdown,
     format_trend_markdown,
 )
+from ci_triage.formatters.sarif import format_analysis_sarif
 from ci_triage.formatters.text import (
     format_analysis_text,
     format_diff_text,
@@ -33,6 +35,10 @@ def format_analysis_report(
         return format_analysis_json(report)
     if fmt == "markdown":
         return format_analysis_markdown(report)
+    if fmt == "sarif":
+        return format_analysis_sarif(report)
+    if fmt == "html":
+        return format_analysis_html(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
@@ -49,6 +55,8 @@ def format_diff_report(
         return format_diff_json(report)
     if fmt == "markdown":
         return format_diff_markdown(report)
+    if fmt == "html":
+        return format_diff_html(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
@@ -69,10 +77,13 @@ def format_trend_report(
 
 
 __all__ = [
+    "format_analysis_html",
     "format_analysis_json",
     "format_analysis_markdown",
     "format_analysis_report",
+    "format_analysis_sarif",
     "format_analysis_text",
+    "format_diff_html",
     "format_diff_json",
     "format_diff_markdown",
     "format_diff_report",

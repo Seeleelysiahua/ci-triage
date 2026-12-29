@@ -10,6 +10,7 @@ from typing import Sequence
 
 from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
+from ci_triage.config import TriageConfig, load_config
 from ci_triage.differ import diff_texts, parse_threshold
 from ci_triage.formatters import (
     format_analysis_report,
@@ -86,26 +87,31 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     analyze_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
-        default="text",
-        help="Output format (default: text).",
+        choices=("text", "json", "markdown", "sarif", "html"),
+        default=None,
+        help="Output format (default: text or config default).",
     )
     analyze_p.add_argument(
         "--framework",
         default="auto",
-        help="Force a specific parser (e.g. pytest, tsc) or 'auto' (default: auto).",
+        help="Force a specific parser (e.g. pytest, tsc, dotnet, terraform, swift) or 'auto'.",
     )
     analyze_p.add_argument(
         "--max-failures",
         type=int,
-        default=20,
+        default=None,
         help="Maximum unique failures to display; 0 for unlimited (default: 20).",
     )
     analyze_p.add_argument(
         "--context",
         type=int,
-        default=8,
+        default=None,
         help="Maximum folded context lines per failure (default: 8).",
+    )
+    analyze_p.add_argument(
+        "--config",
+        default=None,
+        help="Path to .ci-triage.toml or pyproject.toml configuration file.",
     )
     analyze_p.add_argument(
         "--no-dedupe",
@@ -138,9 +144,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     diff_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
-        default="text",
-        help="Output format (default: text).",
+        choices=("text", "json", "markdown", "html"),
+        default=None,
+        help="Output format (default: text or config default).",
     )
     diff_p.add_argument(
         "--top",
@@ -152,6 +158,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--threshold",
         default=None,
         help="Filter regressions by pct and/or duration, e.g. '20%%', '2s', or '20%%,2s'.",
+    )
+    diff_p.add_argument(
+        "--config",
+        default=None,
+        help="Path to .ci-triage.toml or pyproject.toml configuration file.",
     )
     diff_p.add_argument(
         "--kind",
@@ -188,8 +199,8 @@ def _build_parser() -> argparse.ArgumentParser:
     trend_p.add_argument(
         "--format",
         choices=("text", "json", "markdown"),
-        default="text",
-        help="Output format (default: text).",
+        default=None,
+        help="Output format (default: text or config default).",
     )
     trend_p.add_argument(
         "--top",
@@ -201,6 +212,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--threshold",
         default=None,
         help="Filter trending slowdowns by pct and/or duration, e.g. '20%%', '2s', or '20%%,2s'.",
+    )
+    trend_p.add_argument(
+        "--config",
+        default=None,
+        help="Path to .ci-triage.toml or pyproject.toml configuration file.",
     )
     trend_p.add_argument(
         "--kind",
@@ -249,9 +265,9 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gha_analyze_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
-        default="text",
-        help="Output format (default: text).",
+        choices=("text", "json", "markdown", "sarif", "html"),
+        default=None,
+        help="Output format (default: text or config default).",
     )
     gha_analyze_p.add_argument(
         "--framework",
@@ -261,15 +277,16 @@ def _build_parser() -> argparse.ArgumentParser:
     gha_analyze_p.add_argument(
         "--max-failures",
         type=int,
-        default=20,
+        default=None,
         help="Maximum unique failures to display; 0 for unlimited (default: 20).",
     )
     gha_analyze_p.add_argument(
         "--context",
         type=int,
-        default=8,
+        default=None,
         help="Maximum folded context lines per failure (default: 8).",
     )
+    gha_analyze_p.add_argument("--config", default=None)
     gha_analyze_p.add_argument(
         "--no-dedupe",
         action="store_true",
@@ -292,12 +309,13 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gha_diff_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
-        default="text",
-        help="Output format (default: text).",
+        choices=("text", "json", "markdown", "html"),
+        default=None,
+        help="Output format (default: text or config default).",
     )
     gha_diff_p.add_argument("--top", type=int, default=10)
     gha_diff_p.add_argument("--threshold", default=None)
+    gha_diff_p.add_argument("--config", default=None)
     gha_diff_p.add_argument(
         "--kind",
         choices=("auto", "step", "test", "all"),
@@ -310,11 +328,37 @@ def _build_parser() -> argparse.ArgumentParser:
     return parser
 
 
+def _resolve_format(
+    cli_fmt: str | None,
+    cfg: TriageConfig,
+    allowed: tuple[str, ...],
+) -> str:
+    if cli_fmt is not None:
+        return cli_fmt
+    if cfg.format is not None and cfg.format in allowed:
+        return cfg.format
+    return "text"
+
+
 def _run_analyze(args: argparse.Namespace) -> int:
-    if args.max_failures < 0:
+    try:
+        cfg = load_config(args.config)
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    max_failures = args.max_failures if args.max_failures is not None else (
+        cfg.max_failures if cfg.max_failures is not None else 20
+    )
+    context = args.context if args.context is not None else (
+        cfg.context if cfg.context is not None else 8
+    )
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "sarif", "html"))
+
+    if max_failures < 0:
         print("ci-triage: error: --max-failures must be >= 0", file=sys.stderr)
         return EXIT_CLI_ERROR
-    if args.context < 0:
+    if context < 0:
         print("ci-triage: error: --context must be >= 0", file=sys.stderr)
         return EXIT_CLI_ERROR
 
@@ -329,16 +373,18 @@ def _run_analyze(args: argparse.Namespace) -> int:
             raw_bytes,
             source=source,
             framework=args.framework,
-            max_failures=args.max_failures,
-            max_context=args.context,
+            max_failures=max_failures,
+            max_context=context,
             dedupe=not args.no_dedupe,
+            ignore_patterns=cfg.ignore_patterns,
+            custom_rules=cfg.custom_rules,
         )
     except ValueError as exc:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
     use_color = _should_use_color(args.no_color, args.color)
-    rendered = format_analysis_report(report, fmt=args.format, color=use_color)
+    rendered = format_analysis_report(report, fmt=fmt, color=use_color)
     print(rendered)
 
     return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
@@ -350,10 +396,14 @@ def _run_diff(args: argparse.Namespace) -> int:
         return EXIT_CLI_ERROR
 
     try:
-        threshold = parse_threshold(args.threshold)
-    except ValueError as exc:
+        cfg = load_config(args.config)
+        thresh_spec = args.threshold if args.threshold is not None else cfg.threshold
+        threshold = parse_threshold(thresh_spec)
+    except (OSError, ValueError) as exc:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
+
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
 
     try:
         base_bytes, base_src = _read_input(args.baseline)
@@ -372,7 +422,7 @@ def _run_diff(args: argparse.Namespace) -> int:
         kind=args.kind,
     )
     use_color = _should_use_color(args.no_color, args.color)
-    print(format_diff_report(report, fmt=args.format, color=use_color))
+    print(format_diff_report(report, fmt=fmt, color=use_color))
 
     if args.fail_on_regression and report.regressions:
         return EXIT_FAILURES_FOUND
@@ -388,10 +438,14 @@ def _run_trend(args: argparse.Namespace) -> int:
         return EXIT_CLI_ERROR
 
     try:
-        threshold = parse_threshold(args.threshold)
-    except ValueError as exc:
+        cfg = load_config(args.config)
+        thresh_spec = args.threshold if args.threshold is not None else cfg.threshold
+        threshold = parse_threshold(thresh_spec)
+    except (OSError, ValueError) as exc:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
+
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
 
     inputs: list[tuple[str, bytes]] = []
     try:
@@ -409,7 +463,7 @@ def _run_trend(args: argparse.Namespace) -> int:
         kind=args.kind,
     )
     use_color = _should_use_color(args.no_color, args.color)
-    print(format_trend_report(report, fmt=args.format, color=use_color))
+    print(format_trend_report(report, fmt=fmt, color=use_color))
 
     if args.fail_on_regression and report.entries:
         return EXIT_FAILURES_FOUND
@@ -418,7 +472,21 @@ def _run_trend(args: argparse.Namespace) -> int:
 
 def _run_gha(args: argparse.Namespace) -> int:
     if args.gha_action == "analyze":
-        if args.max_failures < 0 or args.context < 0:
+        try:
+            cfg = load_config(args.config)
+        except (OSError, ValueError) as exc:
+            print(f"ci-triage: error: {exc}", file=sys.stderr)
+            return EXIT_CLI_ERROR
+
+        max_failures = args.max_failures if args.max_failures is not None else (
+            cfg.max_failures if cfg.max_failures is not None else 20
+        )
+        context = args.context if args.context is not None else (
+            cfg.context if cfg.context is not None else 8
+        )
+        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "sarif", "html"))
+
+        if max_failures < 0 or context < 0:
             print("ci-triage: error: --max-failures and --context must be >= 0", file=sys.stderr)
             return EXIT_CLI_ERROR
         try:
@@ -431,16 +499,18 @@ def _run_gha(args: argparse.Namespace) -> int:
                 raw_bytes,
                 source=source,
                 framework=args.framework,
-                max_failures=args.max_failures,
-                max_context=args.context,
+                max_failures=max_failures,
+                max_context=context,
                 dedupe=not args.no_dedupe,
+                ignore_patterns=cfg.ignore_patterns,
+                custom_rules=cfg.custom_rules,
             )
         except (GhCliError, ValueError) as exc:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
         use_color = _should_use_color(args.no_color, args.color)
-        print(format_analysis_report(report, fmt=args.format, color=use_color))
+        print(format_analysis_report(report, fmt=fmt, color=use_color))
         return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
 
     if args.gha_action == "diff":
@@ -448,7 +518,9 @@ def _run_gha(args: argparse.Namespace) -> int:
             print("ci-triage: error: --top must be >= 0", file=sys.stderr)
             return EXIT_CLI_ERROR
         try:
-            threshold = parse_threshold(args.threshold)
+            cfg = load_config(args.config)
+            thresh_spec = args.threshold if args.threshold is not None else cfg.threshold
+            threshold = parse_threshold(thresh_spec)
             base_bytes, base_src = fetch_gha_run_log(
                 args.baseline_run_id,
                 repo=args.repo,
@@ -459,10 +531,11 @@ def _run_gha(args: argparse.Namespace) -> int:
                 repo=args.repo,
                 failed_only=False,
             )
-        except (GhCliError, ValueError) as exc:
+        except (GhCliError, OSError, ValueError) as exc:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
+        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
         report = diff_texts(
             base_bytes,
             curr_bytes,
@@ -473,7 +546,7 @@ def _run_gha(args: argparse.Namespace) -> int:
             kind=args.kind,
         )
         use_color = _should_use_color(args.no_color, args.color)
-        print(format_diff_report(report, fmt=args.format, color=use_color))
+        print(format_diff_report(report, fmt=fmt, color=use_color))
         if args.fail_on_regression and report.regressions:
             return EXIT_FAILURES_FOUND
         return EXIT_OK

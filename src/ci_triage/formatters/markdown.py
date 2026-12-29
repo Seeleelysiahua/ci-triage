@@ -3,8 +3,23 @@
 from __future__ import annotations
 
 import html
+import re
 
 from ci_triage.models import AnalysisReport, DiffReport, TrendReport
+
+_BACKTICK_RUN_RE = re.compile(r"`+")
+
+
+def _code_fence(lines: list[str]) -> str:
+    """Return a backtick fence strictly longer than any backtick run in ``lines``."""
+    max_run = 0
+    for line in lines:
+        if "`" in line:
+            for match in _BACKTICK_RUN_RE.finditer(line):
+                run_len = match.end() - match.start()
+                if run_len > max_run:
+                    max_run = run_len
+    return "`" * max(3, max_run + 1)
 
 
 def _md_escape(text: str) -> str:
@@ -88,10 +103,11 @@ def format_analysis_markdown(report: AnalysisReport) -> str:
             suffix = f" (+{extra} more)" if extra > 0 else ""
             out.append(f"\n**Also affected**: {shown}{suffix}")
         if item.context:
+            fence = _code_fence(item.context)
             out.append("")
-            out.append("```text")
+            out.append(f"{fence}text")
             out.extend(item.context)
-            out.append("```")
+            out.append(fence)
         out.append("")
         out.append("</details>")
         out.append("")

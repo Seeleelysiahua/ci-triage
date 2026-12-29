@@ -1,0 +1,14 @@
+2026-06-10T12:15:00.0000000Z ##[group]Xcodebuild Compile
+2026-06-10T12:15:00.0100000Z ##[command]xcodebuild -scheme App -destination 'platform=macOS' build
+2026-06-10T12:15:01.0000000Z CompileSwiftSources normal arm64 com.apple.xcode.tools.swift.compiler
+2026-06-10T12:15:01.5000000Z Sources/App/Auth.swift:58:14: error: cannot find 'refreshToken' in scope
+2026-06-10T12:15:01.5010000Z     let t = refreshToken(for: user)
+2026-06-10T12:15:01.5020000Z             ^~~~~~~~~~~~
+2026-06-10T12:15:01.5030000Z Sources/App/Auth.swift:12:6: note: did you mean 'refreshTokens'?
+2026-06-10T12:15:01.5040000Z ##[error]Sources/App/Auth.swift:58:14: error: cannot find 'refreshToken' in scope
+2026-06-10T12:15:01.7000000Z Sources/App/NetworkClient.swift:103:22: error: value of type 'URLResponse' has no member 'statusCode'
+2026-06-10T12:15:01.7010000Z     guard response.statusCode == 200 else { return }
+2026-06-10T12:15:01.7020000Z           ~~~~~~~~ ^~~~~~~~~~
+2026-06-10T12:15:01.8500000Z Sources/App/Bootstrap.swift:4:8: fatal error: no such module 'Vapor'
+2026-06-10T12:15:02.0000000Z ** BUILD FAILED **
+2026-06-10T12:15:02.0100000Z ##[endgroup]

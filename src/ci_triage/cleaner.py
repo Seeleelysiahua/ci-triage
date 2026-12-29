@@ -51,40 +51,14 @@ _PROGRESS_BAR_RE = re.compile(
     r")"
 )
 
-_PROGRESS_HINTS = (
-    "%",
-    "█",
-    "▓",
-    "▒",
-    "░",
-    "━",
-    "[=",
-    "[-",
-    "[#",
-    "MB/s",
-    "kB/s",
-    "KB/s",
-    "Downloading",
-    "Extracting",
-    "Pulling fs layer",
-    "Verifying Checksum",
-    "Download complete",
-    "Pull complete",
-    "Already exists",
-    "Receiving objects",
-    "Compressing objects",
-    "Counting objects",
-    "Writing objects",
-    "⠋",
-    "⠙",
-    "⠹",
-    "⠸",
-    "⠼",
-    "⠴",
-    "⠦",
-    "⠧",
-    "⠇",
-    "⠏",
+# Fast character sets for `_is_progress_noise` pre-guards (avoids O(N) hint loops)
+_SPINNER_CHARS = frozenset("|/-\\⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
+_DOWNLOAD_FIRST_CHARS = frozenset("DEUFRCW")
+_SPINNER_LINE_RE = re.compile(
+    r"^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏|/\\\-]\s*(?:Installing|Downloading|Fetching|Building|Resolving|Compiling|Loading|Waiting|Preparing)?\.{0,3}$"
+)
+_DOCKER_LAYER_RE = re.compile(
+    r"^[0-9a-f]{12}:\s*(?:Pulling fs layer|Waiting|Downloading|Extracting|Verifying Checksum|Download complete|Pull complete|Already exists)\b"
 )
 
 
@@ -121,13 +95,22 @@ def _is_progress_noise(text: str) -> bool:
     stripped = text.strip()
     if not stripped:
         return False
-    # Standalone single spinner character
-    if len(stripped) == 1 and stripped in "|/-\\⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏":
-        return True
-    # Fast substring pre-check before regex
-    for hint in _PROGRESS_HINTS:
-        if hint in stripped:
-            return bool(_PROGRESS_BAR_RE.search(stripped))
+    ch = stripped[0]
+    # Spinner lines (both Braille and ASCII `| Installing...`, `/ Building...`, etc.)
+    if ch in _SPINNER_CHARS:
+        if len(stripped) == 1:
+            return True
+        if _SPINNER_LINE_RE.match(stripped):
+            return True
+    # Docker pull layer status lines (`<12-hex>: Pulling fs layer`)
+    if len(stripped) > 13 and stripped[12] == ":":
+        if _DOCKER_LAYER_RE.match(stripped):
+            return True
+    # Progress bars & download counters always contain `%`, `/s`, or `<size>B / <total>`
+    if "%" in stripped or "/s" in stripped:
+        return bool(_PROGRESS_BAR_RE.search(stripped))
+    if ch in _DOWNLOAD_FIRST_CHARS and "B" in stripped and "/" in stripped:
+        return bool(_PROGRESS_BAR_RE.search(stripped))
     return False
 
 
@@ -280,10 +263,17 @@ def clean_log(
                 continue
             if line.startswith(_GHA_CMD_PREFIX):
                 cmd_text = line[len(_GHA_CMD_PREFIX) :].strip()
-                active_group_name = group_stack[-1].name if group_stack else None
+                active_group_name = (
+                    group_stack[-1].name
+                    if group_stack
+                    else (active_gh_step.name if active_gh_step is not None else None)
+                )
                 commands.append((idx, cmd_text, active_group_name))
-                if group_stack and group_stack[-1].command is None:
-                    group_stack[-1].command = cmd_text
+                if group_stack:
+                    if group_stack[-1].command is None:
+                        group_stack[-1].command = cmd_text
+                elif active_gh_step is not None and active_gh_step.command is None:
+                    active_gh_step.command = cmd_text
                 line = cmd_text
                 annotation = "command"
             elif line.startswith(_GHA_ERR_PREFIX):

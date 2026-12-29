@@ -17,7 +17,7 @@ _TSC_STANDARD_RE = re.compile(
 # Pretty format (`tsc --pretty`):
 # src/api/client.ts:87:23 - error TS2345: Argument of type 'number' is not assignable...
 _TSC_PRETTY_RE = re.compile(
-    r"^(?P<file>[^\s:][^:]*?):(?P<line>\d+):(?P<col>\d+)\s+-\s+error\s+(?P<code>TS\d+):\s+(?P<msg>.+)$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*?):(?P<line>\d+):(?P<col>\d+)\s+-\s+error\s+(?P<code>TS\d+):\s+(?P<msg>.+)$"
 )
 
 # Global / tsconfig error without file location:
@@ -30,7 +30,7 @@ _TSC_FOUND_RE = re.compile(r"^Found\s+\d+\s+errors?\s+in\s+")
 # Pretty-mode numbered source snippet or squiggle underline
 _PRETTY_CODE_LINE_RE = re.compile(r"^\s*\d+\s+.*$")
 _PRETTY_UNDERLINE_RE = re.compile(r"^\s*~+\s*$")
-_PRETTY_RELATED_LOC_RE = re.compile(r"^\s+[^\s:]+:\d+:\d+\s*$")
+_PRETTY_RELATED_LOC_RE = re.compile(r"^\s+(?:[A-Za-z]:)?[^\s:]+:\d+:\d+\s*$")
 
 # Lines that clearly terminate a tsc error continuation block
 _STOP_PREFIXES = (

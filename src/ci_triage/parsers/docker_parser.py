@@ -18,7 +18,7 @@ _BK_STEP_ERR_RE = re.compile(r"^#(?P<id>\d+)\s+ERROR:\s+(?P<msg>.+)$")
 _BK_SUMMARY_STAGE_RE = re.compile(r"^\s*>\s+(?P<desc>\[[^\]]+\].+?):?\s*$")
 # Dockerfile line indicator: "Dockerfile:24" or "docker/api.Dockerfile:18"
 _DOCKERFILE_LOC_RE = re.compile(
-    r"^(?P<file>[^\s:]*Dockerfile[^\s:]*):(?P<line>\d+)\s*$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s:]*Dockerfile[^\s:]*):(?P<line>\d+)\s*$"
 )
 # BuildKit final solve error: "ERROR: failed to solve: ..."
 _BK_SOLVE_ERR_RE = re.compile(r"^ERROR:\s+failed to solve:\s+(?P<msg>.+)$")

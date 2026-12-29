@@ -27,9 +27,15 @@ Raw Log (File / Stdin Bytes)
 │    (confidence scoring) │    │    test-case durations   │
 │  - Specialized Parsers  │    │  - Normalized alignment  │
 │    (pytest, tsc, jest,  │    │  - Delta & % regression  │
-│     cargo, docker)      │    │  - Threshold filtering   │
-│  - Generic Fallback     │    │  - Added / Removed items │
-│  - Stack Folding &      │    └────────────┬─────────────┘
+│     go, cargo, ruff,    │    │  - Threshold filtering   │
+│     eslint, docker,     │    │  - Added / Removed items │
+│     dotnet, gradle,     │    └────────────┬─────────────┘
+│     maven, terraform,   │                 │
+│     swift, custom)      │                 │
+│  - Generic Fallback     │                 │
+│  - Config Ignore Filter │                 │
+│    (.ci-triage.toml)    │                 │
+│  - Stack Folding &      │                 │
 │    Root-Cause Dedupe    │                 │
 │    (folding.py)         │                 │
 └───────────┬─────────────┘                 │
@@ -40,6 +46,8 @@ Raw Log (File / Stdin Bytes)
              │  - text.py (ANSI / plain)    │
              │  - json_fmt.py (v1.0 schema) │
              │  - markdown.py (PR-ready)    │
+             │  - sarif.py (SARIF 2.1.0)    │
+             │  - html_fmt.py (HTML5)       │
              └──────────────────────────────┘
 ```
 
@@ -71,12 +79,16 @@ ci-triage/
 ├── SPEC.md
 ├── PLAN.md
 ├── README.md
+├── action.yml
 ├── pyproject.toml
-├── .github/workflows/ci.yml
+├── .github/workflows/
+│   ├── ci.yml
+│   └── release.yml
 ├── src/ci_triage/
 │   ├── __init__.py
 │   ├── __main__.py
 │   ├── cli.py
+│   ├── config.py
 │   ├── models.py
 │   ├── cleaner.py
 │   ├── folding.py
@@ -84,27 +96,44 @@ ci-triage/
 │   ├── analyzer.py
 │   ├── timing.py
 │   ├── differ.py
+│   ├── trend.py
+│   ├── gha.py
 │   ├── parsers/
 │   │   ├── __init__.py
 │   │   ├── base.py
 │   │   ├── pytest_parser.py
 │   │   ├── tsc_parser.py
+│   │   ├── custom_parser.py
 │   │   ├── jest_parser.py
+│   │   ├── go_parser.py
 │   │   ├── cargo_parser.py
+│   │   ├── linter_parser.py
 │   │   ├── docker_parser.py
+│   │   ├── dotnet_parser.py
+│   │   ├── jvm_parser.py
+│   │   ├── terraform_parser.py
+│   │   ├── swift_parser.py
 │   │   └── generic_parser.py
 │   └── formatters/
 │       ├── __init__.py
 │       ├── text.py
 │       ├── json_fmt.py
-│       └── markdown.py
+│       ├── markdown.py
+│       ├── sarif.py
+│       └── html_fmt.py
 └── tests/
     ├── fixtures/
     │   ├── pytest/
     │   ├── tsc/
     │   ├── jest/
+    │   ├── go/
     │   ├── cargo/
+    │   ├── linter/
     │   ├── docker/
+    │   ├── dotnet/
+    │   ├── jvm/
+    │   ├── terraform/
+    │   ├── swift/
     │   ├── generic/
     │   └── diff/
     └── test_*.py
@@ -154,3 +183,11 @@ ci-triage/
 - [x] Add `ci-triage trend <LOG_1> <LOG_2> [...]` multi-run duration trend subcommand with sparklines and formatters
 - [x] Add `ci-triage gha` subcommand (`gha analyze` & `gha diff`) delegating to authenticated `gh` CLI with full offline unit tests
 - [x] Add automated `.github/workflows/release.yml` workflow, bump version to `0.2.0`, modernize `pyproject.toml` keywords, update `README.md`, verify live CI, and release `v0.2.0`
+
+### v0.3.0 Swarm Milestone: Enterprise Parsers, SARIF/HTML Reporting, Config & Custom Rules, Composite Action & Security Hardening
+- [x] Add `dotnet` (`msbuild`, `csharp`, `xunit`, `nunit`), `terraform` (`tf`, `tofu`, `opentofu`), and `swift` (`xcodebuild`, `xctest`) parsers with realistic 3,000+ line noisy GHA fixtures and unit tests
+- [x] Add SARIF 2.1.0 formatter (`--format sarif`) for GitHub Code Scanning (`upload-sarif`) and zero-dependency self-contained HTML5 formatter (`--format html`) for `analyze` and `diff`
+- [x] Add zero-dependency TOML config loader (`src/ci_triage/config.py`, `tomllib`) supporting `.ci-triage.toml` & `[tool.ci-triage]`, `ignore_patterns`, `[[custom_rules]]` (`CustomRulesParser`), and `--config` CLI integration
+- [x] Add reusable Composite GitHub Action (`action.yml`) for `uses: Seeleelysiahua/ci-triage@v0.3.0` supporting `analyze` and `diff` modes, `$GITHUB_STEP_SUMMARY`, and report outputs
+- [x] Complete Pass 1 security/performance hardening across parsers and core engine (eliminate exponential/polynomial ReDoS risks, Windows `C:\...` path support, passing-log false-positive suppression, nested JUnit `<testsuite>` extraction, zero-baseline regression detection, dynamic Markdown code fences, `gh` CLI timeout & flag-injection guards)
+- [x] Modernize `pyproject.toml` to PEP 639 (`license = "MIT"`, `license-files = ["LICENSE"]`, `setuptools>=77.0`), bump version to `0.3.0`, expand `tests/test_e2e_cli.py`, and update `SPEC.md`, `PLAN.md`, and `README.md`

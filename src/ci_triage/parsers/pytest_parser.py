@@ -38,8 +38,30 @@ _TB_LINE_RE = re.compile(
     r"^(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*\.py):(?P<line>\d+):\s+(?P<exc>[A-Za-z_][A-Za-z0-9_.]*(?:Error|Exception|Failure|Exit))(?::\s*(?P<msg>.*))?$"
 )
 _SUMMARY_FOOTER_RE = re.compile(
-    r"^={3,}.*\b\d+\s+(?:failed|passed|errors?)\b.*\bin\s+\d+(?:\.\d+)?s\b.*={3,}$"
+    r"^={3,}[^=]*\b\d+\s+(?:failed|passed|errors?)\b[^=]*\bin\s+\d+(?:\.\d+)?s\b[^=]*={3,}$"
 )
+_SUMMARY_COUNT_RE = re.compile(
+    r"\b(?P<count>\d+)\s+(?P<kind>failed|passed|errors?|skipped|xfailed|xpassed)\b"
+)
+_SUMMARY_TIME_RE = re.compile(r"\bin\s+\d+(?:\.\d+)?s\b")
+
+
+def _parse_summary_footer(text: str) -> dict[str, int] | None:
+    """Linear-time parser for pytest summary footer lines like `=== 5 passed in 0.12s ===`."""
+    if not (text.startswith("===") and text.endswith("===")):
+        return None
+    inner = text.strip("=")
+    if not inner or "=" in inner:
+        return None
+    if not _SUMMARY_TIME_RE.search(inner):
+        return None
+    counts: dict[str, int] = {}
+    for m in _SUMMARY_COUNT_RE.finditer(inner):
+        kind = m.group("kind")
+        if kind == "error":
+            kind = "errors"
+        counts[kind] = counts.get(kind, 0) + int(m.group("count"))
+    return counts if counts else None
 _LIBRARY_PATH_HINTS = (
     "site-packages",
     "dist-packages",
@@ -207,7 +229,7 @@ class PytestParser(BaseParser):
                 return 1.0
             elif _SHORT_SUMMARY_RE.match(text) and "::" in text:
                 score = max(score, 0.9)
-            elif _SUMMARY_FOOTER_RE.match(text):
+            elif text.startswith("===") and text.endswith("===") and _parse_summary_footer(text) is not None:
                 score = max(score, 0.75)
             elif text.startswith("ERROR collecting ") and ".py" in text:
                 score = max(score, 0.9)
@@ -339,28 +361,41 @@ class PytestParser(BaseParser):
             return failures
 
         # Final fallback: --tb=line style or bare FAILED lines outside short summary
+        # Skip --tb=line fallback if summary footer(s) indicate 0 failures and 0 errors (all passed)
+        has_footer = False
+        any_footer_failed = False
         for ll in lines:
-            m_line = _TB_LINE_RE.match(ll.text)
-            if m_line:
-                fpath = m_line.group("file")
-                lineno = int(m_line.group("line"))
-                exc = m_line.group("exc")
-                msg = (m_line.group("msg") or "").strip() or exc
-                failures.append(
-                    FailureItem(
-                        framework=self.name,
-                        target=f"{fpath}:{lineno}",
-                        message=msg,
-                        location=Location(file=fpath, line=lineno),
-                        error_type=exc,
-                        step=log.step_for_line(ll.raw_line_no),
-                        command=log.command_for_line(ll.raw_line_no),
-                        context=[ll.text],
-                        raw_line_start=ll.raw_line_no,
-                        raw_line_end=ll.raw_line_no,
+            counts = _parse_summary_footer(ll.text)
+            if counts is not None:
+                has_footer = True
+                if counts.get("failed", 0) > 0 or counts.get("errors", 0) > 0:
+                    any_footer_failed = True
+                    break
+        all_passed = has_footer and not any_footer_failed
+
+        for ll in lines:
+            if not all_passed:
+                m_line = _TB_LINE_RE.match(ll.text)
+                if m_line:
+                    fpath = m_line.group("file")
+                    lineno = int(m_line.group("line"))
+                    exc = m_line.group("exc")
+                    msg = (m_line.group("msg") or "").strip() or exc
+                    failures.append(
+                        FailureItem(
+                            framework=self.name,
+                            target=f"{fpath}:{lineno}",
+                            message=msg,
+                            location=Location(file=fpath, line=lineno),
+                            error_type=exc,
+                            step=log.step_for_line(ll.raw_line_no),
+                            command=log.command_for_line(ll.raw_line_no),
+                            context=[ll.text],
+                            raw_line_start=ll.raw_line_no,
+                            raw_line_end=ll.raw_line_no,
+                        )
                     )
-                )
-                continue
+                    continue
             sm = _SHORT_SUMMARY_RE.match(ll.text)
             if sm and "::" in sm.group("node"):
                 node = sm.group("node")

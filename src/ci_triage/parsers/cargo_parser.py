@@ -12,7 +12,7 @@ from ci_triage.parsers.base import BaseParser
 _RUSTC_ERR_RE = re.compile(r"^error(?:\[(?P<code>E\d{4})\])?:\s+(?P<msg>.+)$")
 # rustc location pointer: "  --> src/main.rs:84:19"
 _RUSTC_LOC_RE = re.compile(
-    r"^\s*-->\s+(?P<file>[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+)\s*$"
+    r"^\s*-->\s+(?P<file>(?:[A-Za-z]:)?[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+)\s*$"
 )
 # rustc diagnostic span continuation
 _RUSTC_SPAN_RE = re.compile(r"^\s*(?:\d*\s*\||= note:|= help:|help:|note:|\.\.\.)")
@@ -25,11 +25,11 @@ _CARGO_WRAPPER_ERR_RE = re.compile(
 _CARGO_TEST_HDR_RE = re.compile(r"^-{4}\s+(?P<test>\S+)\s+stdout\s+-{4}$")
 # Rust 1.73+ panic format: "thread 'foo' panicked at src/lib.rs:51:9:"
 _PANIC_NEW_RE = re.compile(
-    r"^thread '[^']+' panicked at (?P<file>[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+):?\s*(?P<msg>.*)$"
+    r"^thread '[^']+' panicked at (?P<file>(?:[A-Za-z]:)?[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+):?\s*(?P<msg>.*)$"
 )
 # Classic Rust panic format: "thread 'foo' panicked at 'msg', src/lib.rs:51:9"
 _PANIC_OLD_RE = re.compile(
-    r"^thread '[^']+' panicked at '(?P<msg>.*?)',\s*(?P<file>[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+)\s*$"
+    r"^thread '[^']+' panicked at '(?P<msg>.*?)',\s*(?P<file>(?:[A-Za-z]:)?[^:\s][^:]*):(?P<line>\d+):(?P<col>\d+)\s*$"
 )
 # Cargo test summary line: "test engine::tests::test_x ... FAILED"
 _CARGO_TEST_FAIL_LINE_RE = re.compile(r"^test\s+(?P<test>\S+)\s+\.\.\.\s+FAILED$")
