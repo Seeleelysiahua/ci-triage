@@ -1,0 +1,14 @@
+##[group]Run ESLint
+##[command]pnpm exec eslint src/
+
+[1m/workspace/src/components/Checkout.tsx[0m
+  42:15  [31merror[0m    'userId' is assigned a value but never used    @typescript-eslint/no-unused-vars
+  58:9   [33mwarning[0m  Unexpected console statement                     no-console
+  77:22  [31merror[0m    Promises must be awaited                       @typescript-eslint/no-floating-promises
+
+[1m/workspace/src/utils/format.ts[0m
+  12:5   [31merror[0m    'total' is never reassigned. Use 'const'       prefer-const
+
+[31m✖ 4 problems (3 errors, 1 warning)[0m
+##[error]Process completed with exit code 1.
+##[endgroup]
