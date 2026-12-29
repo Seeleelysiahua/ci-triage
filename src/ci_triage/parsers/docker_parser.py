@@ -153,12 +153,15 @@ class DockerParser(BaseParser):
                     loc = dockerfile_loc
 
                 ctx_raw: list[str] = []
+                tail_budget = max(3, max_context - 3) if max_context > 0 else 8
                 if sid in step_output and step_output[sid]:
-                    ctx_raw.extend(step_output[sid][-max(max_context, 8) :])
+                    ctx_raw.extend(step_output[sid][-tail_budget:])
                 elif summary_stage_ctx and (len(step_errors) == 1 or summary_stage_desc == stage):
-                    ctx_raw.extend(summary_stage_ctx[-max(max_context, 8) :])
+                    ctx_raw.extend(summary_stage_ctx[-tail_budget:])
                 if loc is not None and dockerfile_snippet:
-                    ctx_raw.extend(dockerfile_snippet)
+                    # Keep the highlighted `>>>` instruction line (plus immediate neighbor) to stay concise
+                    hi = [ln for ln in dockerfile_snippet if ">>>" in ln]
+                    ctx_raw.extend(hi if hi else dockerfile_snippet[:2])
                 ctx_raw.append(ll.text)
 
                 failures.append(

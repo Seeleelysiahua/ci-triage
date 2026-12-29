@@ -18,11 +18,15 @@ EXIT_FAILURES_FOUND = 1
 EXIT_CLI_ERROR = 2
 
 
-def _should_use_color(no_color_flag: bool) -> bool:
+def _should_use_color(no_color_flag: bool, force_color_flag: bool = False) -> bool:
     if no_color_flag:
         return False
+    if force_color_flag:
+        return True
     if os.environ.get("NO_COLOR") is not None:
         return False
+    if os.environ.get("FORCE_COLOR") not in (None, "", "0"):
+        return True
     return hasattr(sys.stdout, "isatty") and sys.stdout.isatty()
 
 
@@ -103,6 +107,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Disable root-cause grouping across multiple targets.",
     )
     analyze_p.add_argument(
+        "--color",
+        action="store_true",
+        help="Force ANSI color output in text mode even when piped.",
+    )
+    analyze_p.add_argument(
         "--no-color",
         action="store_true",
         help="Disable ANSI color output in text mode.",
@@ -150,6 +159,11 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Exit with code 1 if one or more regressions match the active threshold.",
     )
     diff_p.add_argument(
+        "--color",
+        action="store_true",
+        help="Force ANSI color output in text mode even when piped.",
+    )
+    diff_p.add_argument(
         "--no-color",
         action="store_true",
         help="Disable ANSI color output in text mode.",
@@ -185,7 +199,7 @@ def _run_analyze(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    use_color = _should_use_color(args.no_color)
+    use_color = _should_use_color(args.no_color, args.color)
     rendered = format_analysis_report(report, fmt=args.format, color=use_color)
     print(rendered)
 
@@ -219,7 +233,7 @@ def _run_diff(args: argparse.Namespace) -> int:
         top=args.top,
         kind=args.kind,
     )
-    use_color = _should_use_color(args.no_color)
+    use_color = _should_use_color(args.no_color, args.color)
     print(format_diff_report(report, fmt=args.format, color=use_color))
 
     if args.fail_on_regression and report.regressions:

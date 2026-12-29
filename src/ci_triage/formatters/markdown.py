@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import html
+
 from ci_triage.models import AnalysisReport, DiffReport
 
 
@@ -56,16 +58,18 @@ def format_analysis_markdown(report: AnalysisReport) -> str:
     out.append("")
     for idx, item in enumerate(report.failures, start=1):
         loc_str = item.location.format() if item.location else ""
+        safe_target = html.escape(item.target)
+        safe_loc = html.escape(loc_str)
         loc_suffix = (
-            f" — <code>{loc_str}</code>"
+            f" — <code>{safe_loc}</code>"
             if loc_str and loc_str != item.target
             else ""
         )
         occ_suffix = f" (×{item.occurrences})" if item.occurrences > 1 else ""
         out.append("<details>")
         out.append(
-            f"<summary><strong>#{idx} [{item.framework}]</strong> "
-            f"<code>{item.target}</code>{loc_suffix}{occ_suffix}</summary>"
+            f"<summary><strong>#{idx} [{html.escape(item.framework)}]</strong> "
+            f"<code>{safe_target}</code>{loc_suffix}{occ_suffix}</summary>"
         )
         out.append("")
         if item.step or item.command:

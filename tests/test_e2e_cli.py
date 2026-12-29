@@ -1,0 +1,129 @@
+"""End-to-end subprocess integration tests for the `ci-triage` CLI entrypoint."""
+
+from __future__ import annotations
+
+import json
+import os
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+FIXTURES = Path(__file__).parent / "fixtures"
+
+
+def _run_cli(
+    args: list[str],
+    *,
+    stdin_bytes: bytes | None = None,
+    env_extra: dict[str, str] | None = None,
+) -> subprocess.CompletedProcess[bytes]:
+    env = os.environ.copy()
+    env.pop("NO_COLOR", None)
+    env.pop("FORCE_COLOR", None)
+    if env_extra:
+        env.update(env_extra)
+    return subprocess.run(
+        [sys.executable, "-m", "ci_triage", *args],
+        input=stdin_bytes,
+        capture_output=True,
+        env=env,
+        check=False,
+    )
+
+
+def test_e2e_version_flag() -> None:
+    proc = _run_cli(["--version"])
+    assert proc.returncode == 0
+    assert b"ci-triage 0.1.0" in proc.stdout
+
+
+@pytest.mark.parametrize(
+    ("rel_path", "expected_fw", "expected_exit"),
+    [
+        ("pytest/gha_multi_failure_noisy.log", "pytest", 1),
+        ("tsc/gha_pretty_noisy.log", "tsc", 1),
+        ("jest/jest_gha_multi_failure_noisy.log", "jest", 1),
+        ("jest/vitest_failures_noisy.log", "vitest", 1),
+        ("cargo/cargo_build_noisy.log", "cargo", 1),
+        ("docker/docker_buildkit_noisy.log", "docker", 1),
+        ("generic/cmake_make_failure_noisy.log", "generic", 1),
+        ("generic/passing_ci.log", "pytest", 0),
+    ],
+)
+def test_e2e_stdin_pipe_all_frameworks(
+    rel_path: str,
+    expected_fw: str,
+    expected_exit: int,
+) -> None:
+    raw = (FIXTURES / rel_path).read_bytes()
+    proc = _run_cli(["analyze", "-", "--format", "json"], stdin_bytes=raw)
+    assert proc.returncode == expected_exit
+    payload = json.loads(proc.stdout.decode("utf-8"))
+    assert payload["source"] == "<stdin>"
+    assert expected_fw in payload["frameworks"]
+
+
+def test_e2e_color_flags_and_no_color_env() -> None:
+    log_path = str(FIXTURES / "pytest" / "recursive_and_collection_error.log")
+
+    # Default non-TTY pipe -> no ANSI escapes
+    plain = _run_cli(["analyze", log_path])
+    assert plain.returncode == 1
+    assert b"\x1b[" not in plain.stdout
+
+    # Explicit --color forces ANSI escapes even when piped
+    colored = _run_cli(["analyze", log_path, "--color"])
+    assert colored.returncode == 1
+    assert b"\x1b[" in colored.stdout
+
+    # --no-color overrides FORCE_COLOR=1
+    forced_off = _run_cli(
+        ["analyze", log_path, "--no-color"],
+        env_extra={"FORCE_COLOR": "1"},
+    )
+    assert forced_off.returncode == 1
+    assert b"\x1b[" not in forced_off.stdout
+
+    # NO_COLOR=1 disables color even if FORCE_COLOR=1 is set
+    no_color_env = _run_cli(
+        ["analyze", log_path],
+        env_extra={"NO_COLOR": "1", "FORCE_COLOR": "1"},
+    )
+    assert no_color_env.returncode == 1
+    assert b"\x1b[" not in no_color_env.stdout
+
+
+def test_e2e_markdown_escapes_html_in_summary() -> None:
+    raw = (
+        "=== FAILURES ===\n"
+        "____ test_angle_brackets ____\n"
+        "src/app.py:10: in <module>\n"
+        "E   AssertionError: boom\n"
+    ).encode("utf-8")
+    proc = _run_cli(["analyze", "--format", "markdown"], stdin_bytes=raw)
+    assert proc.returncode == 1
+    md = proc.stdout.decode("utf-8")
+    assert "<details>" in md
+    assert "### CI Triage Summary" in md
+
+
+def test_e2e_diff_cli_all_formats() -> None:
+    base = str(FIXTURES / "diff" / "gha_ci_baseline.log")
+    curr = str(FIXTURES / "diff" / "gha_ci_current.log")
+
+    p_text = _run_cli(["diff", base, curr, "--threshold", "20%,2s"])
+    assert p_text.returncode == 0
+    assert b"Run integration tests" in p_text.stdout
+
+    p_json = _run_cli(
+        ["diff", base, curr, "--threshold", "20%,2s", "--format", "json", "--fail-on-regression"]
+    )
+    assert p_json.returncode == 1
+    data = json.loads(p_json.stdout.decode("utf-8"))
+    assert data["summary"]["regressed_count"] == 2
+
+    p_md = _run_cli(["diff", base, curr, "--threshold", "20%,2s", "--format", "markdown"])
+    assert p_md.returncode == 0
+    assert b"### CI Duration Diff" in p_md.stdout

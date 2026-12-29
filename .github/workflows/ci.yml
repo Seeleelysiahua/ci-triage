@@ -1,0 +1,56 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    name: Python ${{ matrix.python-version }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ["3.11", "3.12", "3.13"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Verify zero runtime dependencies
+        run: |
+          python - <<'PY'
+          import tomllib
+          from pathlib import Path
+
+          data = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))
+          deps = data["project"].get("dependencies", [])
+          assert deps == [], f"Expected zero runtime dependencies, found: {deps}"
+          print("Verified: zero third-party runtime dependencies.")
+          PY
+
+      - name: Install ci-triage and test dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -e ".[dev]"
+
+      - name: Run full pytest suite (including 10k-line performance benchmark)
+        run: pytest -v
+
+      - name: CLI smoke checks (file, stdin pipe, diff, exit codes)
+        run: |
+          ci-triage --version
+          ci-triage analyze tests/fixtures/generic/passing_ci.log
+          cat tests/fixtures/pytest/gha_multi_failure_noisy.log | ci-triage analyze --format json > /tmp/triage.json || test $? -eq 1
+          python -c 'import json; d = json.load(open("/tmp/triage.json")); assert d["summary"]["unique_failures"] == 3'
+          ci-triage diff tests/fixtures/diff/gha_ci_baseline.log tests/fixtures/diff/gha_ci_current.log --threshold 20%,2s --format markdown >> "$GITHUB_STEP_SUMMARY"
