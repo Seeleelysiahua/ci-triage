@@ -128,14 +128,14 @@ ci-triage/
 - [x] Write comprehensive unit & CLI tests for cleaner, folding, `pytest`, `tsc`, and `analyze` CLI; install editable package and verify `pytest` passes 100%
 
 ### Phase 2: Full Framework Coverage, `diff` Engine & Performance Benchmarks
-- [ ] Implement `jest` / `vitest` parser (`parsers/jest_parser.py`)
-- [ ] Implement `cargo` parser (`parsers/cargo_parser.py`) for `rustc` compiler errors and `cargo test` panics/failures
-- [ ] Implement `docker build` parser (`parsers/docker_parser.py`) for BuildKit stage failures
-- [ ] Implement `generic` fallback parser (`parsers/generic_parser.py`)
-- [ ] Implement duration extraction engine (`timing.py`) and regression diff engine (`differ.py`) with `--threshold`, Top N ranking, and added/removed step tracking
-- [ ] Wire `ci-triage diff` into `cli.py` and extend `text`, `json`, and `markdown` formatters for `diff` reports
-- [ ] Build remaining realistic dirty fixtures: `jest/vitest` (2+), `cargo` (2+), `docker` (2+), `generic` failure (1+), and paired `diff` fixtures (2+ pairs with step reordering, added/removed steps, bottlenecks, GHA timestamps)
-- [ ] Add 10,000-line noisy log performance benchmark test (< 500 ms assertion), malformed UTF-8 / truncated log robustness tests, and full exit-code verification tests; verify `pytest` passes 100%
+- [x] Implement `jest` / `vitest` parser (`parsers/jest_parser.py`)
+- [x] Implement `cargo` parser (`parsers/cargo_parser.py`) for `rustc` compiler errors and `cargo test` panics/failures
+- [x] Implement `docker build` parser (`parsers/docker_parser.py`) for BuildKit stage failures
+- [x] Implement `generic` fallback parser (`parsers/generic_parser.py`)
+- [x] Implement duration extraction engine (`timing.py`) and regression diff engine (`differ.py`) with `--threshold`, Top N ranking, and added/removed step tracking
+- [x] Wire `ci-triage diff` into `cli.py` and extend `text`, `json`, and `markdown` formatters for `diff` reports
+- [x] Build remaining realistic dirty fixtures: `jest/vitest` (2+), `cargo` (2+), `docker` (2+), `generic` failure (1+), and paired `diff` fixtures (2+ pairs with step reordering, added/removed steps, bottlenecks, GHA timestamps)
+- [x] Add 10,000-line noisy log performance benchmark test (< 500 ms assertion), malformed UTF-8 / truncated log robustness tests, and full exit-code verification tests; verify `pytest` passes 100%
 
 ### Phase 3: Polish, Stdin End-to-End Verification & Open-Source Release Readiness
 - [ ] Polish terminal `text` formatting (layout density, ANSI color hierarchy, `NO_COLOR`/TTY handling) and verify GitHub PR `markdown` + `json` outputs
