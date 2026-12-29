@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import html
 
-from ci_triage.models import AnalysisReport, DiffReport
+from ci_triage.models import AnalysisReport, DiffReport, TrendReport
 
 
 def _md_escape(text: str) -> str:
@@ -195,5 +195,41 @@ def format_diff_markdown(report: DiffReport) -> str:
             out.append(f"- `[{item.kind}]` `{item.name}` — was {_fmt_ms(item.duration_ms)}")
         out.append("")
         out.append("</details>")
+
+    return "\n".join(out)
+
+
+def format_trend_markdown(report: TrendReport) -> str:
+    """Render a multi-run TrendReport as GitHub-flavored Markdown."""
+    icon = "⚠️ Slowdown Trend Detected" if report.entries else "✅ Stable Trend"
+    totals_str = " → ".join(_fmt_ms(t) for t in report.run_totals_ms)
+
+    out: list[str] = [
+        f"### CI Duration Trend ({len(report.sources)} Runs) — {icon}",
+        "",
+        f"- **Run Totals**: {totals_str}",
+        f"- **Tracked**: {report.total_tracked} · **Slowing**: **{report.regressed_count}**",
+    ]
+
+    if not report.entries:
+        out.append("")
+        out.append("No slowing trends matching the active threshold.")
+        return "\n".join(out)
+
+    out.extend(
+        [
+            "",
+            "| # | Step / Test | First | Median | Last | Delta | Change | Trend |",
+            "| :-: | :--- | ---: | ---: | ---: | ---: | ---: | :---: |",
+        ]
+    )
+    for idx, e in enumerate(report.entries, start=1):
+        d_pref = "+" if e.delta_ms > 0 else ""
+        mono = " ↑" if e.monotonic_slowdown else ""
+        out.append(
+            f"| {idx} | `{_md_escape(e.name)}` | {_fmt_ms(e.first_ms)} | "
+            f"{_fmt_ms(e.median_ms)} | {_fmt_ms(e.last_ms)} | "
+            f"**{d_pref}{_fmt_ms(e.delta_ms)}** | **{_fmt_pct(e.pct_change)}** | `{e.sparkline}`{mono} |"
+        )
 
     return "\n".join(out)

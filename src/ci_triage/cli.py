@@ -11,7 +11,12 @@ from typing import Sequence
 from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
 from ci_triage.differ import diff_texts, parse_threshold
-from ci_triage.formatters import format_analysis_report, format_diff_report
+from ci_triage.formatters import (
+    format_analysis_report,
+    format_diff_report,
+    format_trend_report,
+)
+from ci_triage.trend import trend_texts
 
 EXIT_OK = 0
 EXIT_FAILURES_FOUND = 1
@@ -169,6 +174,55 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Disable ANSI color output in text mode.",
     )
 
+    # Subcommand 3: trend
+    trend_p = subparsers.add_parser(
+        "trend",
+        help="Track multi-run duration trends across 2+ chronological logs or JUnit XML files.",
+    )
+    trend_p.add_argument(
+        "files",
+        nargs="+",
+        help="Two or more chronological log or JUnit XML paths (oldest to newest).",
+    )
+    trend_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default="text",
+        help="Output format (default: text).",
+    )
+    trend_p.add_argument(
+        "--top",
+        type=int,
+        default=10,
+        help="Maximum slowest-trending items to show; 0 for unlimited (default: 10).",
+    )
+    trend_p.add_argument(
+        "--threshold",
+        default=None,
+        help="Filter trending slowdowns by pct and/or duration, e.g. '20%%', '2s', or '20%%,2s'.",
+    )
+    trend_p.add_argument(
+        "--kind",
+        choices=("auto", "step", "test", "all"),
+        default="auto",
+        help="Filter timing granularity (default: auto).",
+    )
+    trend_p.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="Exit with code 1 if one or more slowing trends match the active threshold.",
+    )
+    trend_p.add_argument(
+        "--color",
+        action="store_true",
+        help="Force ANSI color output in text mode even when piped.",
+    )
+    trend_p.add_argument(
+        "--no-color",
+        action="store_true",
+        help="Disable ANSI color output in text mode.",
+    )
+
     return parser
 
 
@@ -241,6 +295,43 @@ def _run_diff(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_trend(args: argparse.Namespace) -> int:
+    if len(args.files) < 2:
+        print("ci-triage: error: trend requires at least 2 log files.", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    if args.top < 0:
+        print("ci-triage: error: --top must be >= 0", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    try:
+        threshold = parse_threshold(args.threshold)
+    except ValueError as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    inputs: list[tuple[str, bytes]] = []
+    try:
+        for fpath in args.files:
+            raw_bytes, src = _read_input(fpath)
+            inputs.append((src, raw_bytes))
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    report = trend_texts(
+        inputs,
+        threshold=threshold,
+        top=args.top,
+        kind=args.kind,
+    )
+    use_color = _should_use_color(args.no_color, args.color)
+    print(format_trend_report(report, fmt=args.format, color=use_color))
+
+    if args.fail_on_regression and report.entries:
+        return EXIT_FAILURES_FOUND
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning POSIX exit code."""
     parser = _build_parser()
@@ -258,6 +349,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_analyze(args)
     if args.subcommand == "diff":
         return _run_diff(args)
+    if args.subcommand == "trend":
+        return _run_trend(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR

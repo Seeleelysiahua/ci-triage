@@ -324,3 +324,61 @@ class DiffReport:
             "added": [a.to_dict("current_ms") for a in self.added],
             "removed": [r.to_dict("baseline_ms") for r in self.removed],
         }
+
+
+@dataclass(slots=True)
+class TrendEntry:
+    """Multi-run duration trend for a single step or test across N runs."""
+
+    name: str
+    kind: str
+    series_ms: list[float | None]
+    first_ms: float
+    median_ms: float
+    last_ms: float
+    delta_ms: float
+    pct_change: float | None
+    sparkline: str
+    monotonic_slowdown: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "kind": self.kind,
+            "series_ms": [round(v, 2) if v is not None else None for v in self.series_ms],
+            "first_ms": round(self.first_ms, 2),
+            "median_ms": round(self.median_ms, 2),
+            "last_ms": round(self.last_ms, 2),
+            "delta_ms": round(self.delta_ms, 2),
+            "pct_change": round(self.pct_change, 2) if self.pct_change is not None else None,
+            "sparkline": self.sparkline,
+            "monotonic_slowdown": self.monotonic_slowdown,
+        }
+
+
+@dataclass
+class TrendReport:
+    """Complete output model for `ci-triage trend`."""
+
+    sources: list[str]
+    threshold: ThresholdSpec
+    run_totals_ms: list[float]
+    entries: list[TrendEntry]
+    total_tracked: int
+    regressed_count: int
+    schema_version: str = "1.0"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "command": "trend",
+            "sources": list(self.sources),
+            "threshold": self.threshold.to_dict(),
+            "summary": {
+                "runs": len(self.sources),
+                "total_tracked": self.total_tracked,
+                "regressed_count": self.regressed_count,
+                "run_totals_ms": [round(v, 2) for v in self.run_totals_ms],
+            },
+            "trends": [e.to_dict() for e in self.entries],
+        }

@@ -20,7 +20,10 @@ from ci_triage.models import (
     LogLine,
     ThresholdSpec,
     TimingItem,
+    TrendEntry,
+    TrendReport,
 )
+from ci_triage.trend import trend_logs, trend_texts
 
 __all__ = [
     "__version__",
@@ -36,10 +39,14 @@ __all__ = [
     "LogLine",
     "ThresholdSpec",
     "TimingItem",
+    "TrendEntry",
+    "TrendReport",
     "analyze_log",
     "analyze_text",
     "clean_log",
     "diff_logs",
     "diff_texts",
     "parse_threshold",
+    "trend_logs",
+    "trend_texts",
 ]
