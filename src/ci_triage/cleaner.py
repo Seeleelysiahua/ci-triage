@@ -246,6 +246,7 @@ def clean_log(
                     end_line=idx,
                     start_time=ts or last_ts,
                     end_time=ts or last_ts,
+                    is_nested=bool(group_stack) or active_gh_step is not None,
                 )
                 group_stack.append(grp)
                 groups.append(grp)

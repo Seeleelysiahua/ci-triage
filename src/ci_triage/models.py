@@ -28,6 +28,7 @@ class LogGroup:
     start_time: datetime | None = None
     end_time: datetime | None = None
     command: str | None = None
+    is_nested: bool = False
 
     @property
     def duration_ms(self) -> float | None:
@@ -198,6 +199,7 @@ class TimingItem:
     kind: str  # "step" | "test"
     duration_ms: float
     source_line: int | None = None
+    is_nested: bool = False
 
 
 @dataclass(slots=True)
