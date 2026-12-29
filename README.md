@@ -1,5 +1,247 @@
-# ci-triage
+# `ci-triage`
 
-Deterministic, zero-dependency CLI tool for CI/build log failure root-cause extraction and duration regression comparison.
+[![CI](https://github.com/Seeleelysiahua/ci-triage/actions/workflows/ci.yml/badge.svg)](https://github.com/Seeleelysiahua/ci-triage/actions/workflows/ci.yml)
+![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-blue.svg)
+![Zero Dependencies](https://img.shields.io/badge/runtime%20deps-0%20(stdlib%20only)-brightgreen.svg)
+![License: MIT](https://img.shields.io/badge/license-MIT-lightgrey.svg)
 
-See [SPEC.md](SPEC.md) for the full technical specification and [PLAN.md](PLAN.md) for implementation milestones.
+**Purely deterministic, zero-LLM, zero-dependency CLI for CI/build log failure root-cause extraction and duration regression comparison.**
+
+Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions timestamps, download progress bars, and repetitive stack traces. Pipe any CI or local build log into `ci-triage` to distill the exact failing command, `file:line`, error message, and folded minimal context onto a single screen in milliseconds — or diff two logs to pinpoint the exact CI steps and test cases that got slower.
+
+---
+
+## Key Features
+
+- **Zero Runtime Dependencies**: Pure Python 3.11+ standard library only. Instant startup, deterministic output, zero external network/LLM calls.
+- **High-Speed Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` progress-bar redraws, extracts GitHub Actions ISO timestamps and `##[group]`/`##[command]`/`##[error]` metadata, and filters download/spinner spam. Processes **10,000+ noisy lines in ~37 ms** (well under 500 ms).
+- **Multi-Framework Root-Cause Extraction** (`ci-triage analyze`):
+  - `pytest` (test failures, collection errors, deep recursive stack folding, parametrized root-cause deduplication)
+  - `tsc` (standard `file(line,col)`, `--pretty` snippets, elaboration trees, global `tsconfig` errors)
+  - `jest` / `vitest` (suite/test failures, compile errors, Node/Vitest stack traces)
+  - `cargo` (`rustc error[E0xxx]` compiler diagnostics and modern/classic `cargo test` panics)
+  - `docker build` (BuildKit `#N ERROR:` stage failures, exit codes, and `Dockerfile:line` snippets)
+  - `generic` fallback (CMake, GCC/Clang, Make, shell exit codes — with zero false positives on passing logs)
+- **Duration Regression Diffing** (`ci-triage diff`):
+  - Aligns GitHub Actions groups, Docker BuildKit steps, `pytest --durations`, Jest/Vitest, and Cargo test timings across runs — resilient to step reordering.
+  - Ranks Top N slowdowns by absolute delta and percentage change, highlights **Added** and **Removed** steps/tests, and supports `--threshold` (`20%`, `2s`, `20%,2s`) and `--fail-on-regression`.
+- **CI-Native Output Formats**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`), and collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`.
+
+---
+
+## Installation
+
+```bash
+git clone https://github.com/Seeleelysiahua/ci-triage.git
+cd ci-triage
+pip install -e .
+```
+
+For development and running the test suite:
+
+```bash
+pip install -e ".[dev]"
+pytest -v
+```
+
+---
+
+## Quickstart & Real Output Examples
+
+### 1. Extract Failure Root Causes from a 3,792-Line Noisy Log (`stdin` pipe)
+
+```bash
+cat tests/fixtures/pytest/gha_multi_failure_noisy.log | ci-triage analyze
+```
+
+Actual output:
+
+```text
+ci-triage ✖ FAILED  [pytest]  <stdin>
+Lines: 3,792 -> 1,986 cleaned (1,806 noise removed) | Failures: 3 unique (6 total) | 15.7 ms
+────────────────────────────────────────────────────────────────────────
+#1 [pytest] tests/test_billing.py::TestInvoice::test_tax_rounding
+   Step: Run unit tests | Cmd: pytest -vv --tb=short
+   Location: src/billing/tax.py:84 (in calculate_tax)
+   AssertionError: assert Decimal('10.01') == Decimal('10.00')
+   Context:
+   │ tests/test_billing.py:42: in test_tax_rounding
+   │     result = calculate_tax(Decimal('100.00'), Decimal('0.10005'))
+   │ src/billing/tax.py:84: in calculate_tax
+   │     assert rounded == Decimal('10.00')
+   │ E   AssertionError: assert Decimal('10.01') == Decimal('10.00')
+   │ E    +  where Decimal('10.01') = round_half_up(Decimal('10.005'))
+
+#2 [pytest] tests/test_billing.py::test_currency_rate[usd] (x4)
+   Step: Run unit tests | Cmd: pytest -vv --tb=short
+   Location: src/billing/fx.py:39 (in fetch_fx_rate)
+   KeyError: 'FX_API_KEY'
+   Also affected: tests/test_billing.py::test_currency_rate[eur], tests/test_billing.py::test_currency_rate[jpy], tests/test_billing.py::test_currency_rate[gbp]
+   Context:
+   │ tests/test_billing.py:91: in test_currency_rate
+   │     rate = fetch_fx_rate('usd')
+   │ src/billing/fx.py:39: in fetch_fx_rate
+   │     api_key = os.environ['FX_API_KEY']
+   │ /usr/lib/python3.12/os.py:685: in __getitem__
+   │     raise KeyError(key) from None
+   │ E   KeyError: 'FX_API_KEY'
+
+#3 [pytest] tests/test_auth.py::test_token_signature
+   Step: Run unit tests | Cmd: pytest -vv --tb=short
+   Location: src/auth/jwt.py:112 (in verify_jwt)
+   ValueError: Invalid JWT audience
+   Context:
+   │ tests/test_auth.py:19: in test_token_signature
+   │     verify_jwt(raw_token, audience='billing-api')
+   │ .venv/lib/python3.12/site-packages/jwt/api_jwt.py:210: in decode
+   │ ... (2 library/runtime frames folded) ...
+   │ src/auth/jwt.py:112: in verify_jwt
+   │     raise ValueError('Invalid JWT audience') from exc
+   │ E   ValueError: Invalid JWT audience
+```
+
+### 2. Pinpoint Docker BuildKit Stage Failures
+
+```bash
+ci-triage analyze tests/fixtures/docker/docker_buildkit_noisy.log
+```
+
+Actual output:
+
+```text
+ci-triage ✖ FAILED  [docker]  tests/fixtures/docker/docker_buildkit_noisy.log
+Lines: 3,231 -> 1,629 cleaned (1,602 noise removed) | Failures: 1 unique (1 total) | 8.1 ms
+────────────────────────────────────────────────────────────────────────
+#1 [docker] [builder 5/6] RUN pip wheel --no-cache-dir -r requirements.txt
+   Step: Build production container image | Cmd: docker buildx build --progress=plain -t ghcr.io/acme/api:sha-9f1a .
+   Location: Dockerfile:24
+   exit_code=1: process "/bin/sh -c pip wheel --no-cache-dir -r requirements.txt" did not complete successfully: exit code: 1
+   Context:
+   │ Collecting psycopg2==2.9.9
+   │ Building wheel for psycopg2 (setup.py): started
+   │ Error: pg_config executable not found.
+   │ pg_config is required to build psycopg2 from source.
+   │ error: subprocess-exited-with-error
+   │   24 | >>> RUN pip wheel --no-cache-dir -r requirements.txt
+   │ #12 ERROR: process "/bin/sh -c pip wheel --no-cache-dir -r requirements.txt" did not complete successfully: exit code: 1
+```
+
+### 3. Detect CI Step & Test Duration Regressions (`ci-triage diff`)
+
+```bash
+ci-triage diff \
+  tests/fixtures/diff/gha_ci_baseline.log \
+  tests/fixtures/diff/gha_ci_current.log \
+  --threshold 20%,2s
+```
+
+Actual output:
+
+```text
+ci-triage diff ▲ REGRESSIONS  tests/fixtures/diff/gha_ci_baseline.log -> tests/fixtures/diff/gha_ci_current.log
+Total: 58.70s -> 1m18.9s +20.20s (+34.4%) | Matched: 7 | Regressed: 2 | Improved: 1 | Added: 1 | Removed: 1 | Threshold: >=20% or >=2.00s
+────────────────────────────────────────────────────────────────────────────
+Top Regressions (slowest first):
+   #  Kind  Step / Test                Base      Curr      Delta    Change
+   1  step  Run integration tests    12.00s    28.50s    +16.50s   +137.5%
+   2  step  Build Docker image       18.00s    24.00s     +6.00s    +33.3%
+
+Added (1):
+  + [step] SBOM license check (3.50s)
+
+Removed (1):
+  - [step] Legacy security audit (was 3.20s)
+```
+
+### 4. GitHub Actions Job Summary / PR Comment Integration
+
+```yaml
+- name: Run tests and triage failures
+  run: |
+    set -o pipefail
+    pytest -vv 2>&1 | tee test.log
+  continue-on-error: true
+
+- name: Post CI triage summary
+  if: always()
+  run: ci-triage analyze test.log --format markdown >> "$GITHUB_STEP_SUMMARY" || true
+```
+
+---
+
+## CLI Reference & Exit Codes
+
+### `ci-triage analyze [FILE]`
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `FILE` | `stdin` | Path to log file, or omit / pass `-` to read from `stdin`. |
+| `--format {text,json,markdown}` | `text` | Output format (`markdown` produces collapsible `<details>` blocks). |
+| `--framework {auto,pytest,tsc,jest,vitest,cargo,docker,generic}` | `auto` | Force a specific parser or auto-detect. |
+| `--max-failures N` | `20` | Max unique failures to display (`0` = unlimited). |
+| `--context N` | `8` | Max folded context lines per failure. |
+| `--no-dedupe` | `false` | Disable grouping identical root causes across multiple test targets. |
+| `--color` / `--no-color` | auto | Force or disable ANSI colors (respects `NO_COLOR`, `FORCE_COLOR`, and TTY). |
+
+### `ci-triage diff <BASELINE_LOG> <CURRENT_LOG>`
+
+| Option | Default | Description |
+| :--- | :--- | :--- |
+| `--format {text,json,markdown}` | `text` | Output format. |
+| `--top N` | `10` | Show Top N worst regressions (`0` = unlimited). |
+| `--threshold SPEC` | `None` | Filter regressions by percentage and/or delta (e.g. `20%`, `2s`, `500ms`, `20%,2s`). |
+| `--kind {auto,step,test,all}` | `auto` | Filter by CI steps, individual test cases, or both. |
+| `--fail-on-regression` | `false` | Exit with code `1` when regressions match `--threshold`. |
+| `--color` / `--no-color` | auto | Force or disable ANSI colors. |
+
+### Exit Codes
+
+- `0`: `analyze` found **no failures**; `diff` completed cleanly (or found no regressions exceeding threshold under `--fail-on-regression`).
+- `1`: `analyze` detected **one or more failures**; `diff --fail-on-regression` detected regressions matching threshold.
+- `2`: CLI usage error, invalid `--threshold` / `--framework`, or missing/unreadable file.
+
+---
+
+## Performance Benchmarks
+
+Measured on Apple Silicon / Python 3.12 with realistic GitHub Actions noise (ISO timestamps, ANSI escapes, download progress bars, `\r` redraws):
+
+| Workload | Lines | Elapsed | Budget |
+| :--- | :---: | :---: | :---: |
+| `analyze` (`pytest` noisy GHA log) | 3,792 | ~14 ms | < 500 ms |
+| `analyze` (`tsc --pretty` noisy GHA log) | 3,239 | ~6 ms | < 500 ms |
+| `analyze` (10k-line noisy stress log) | 10,411 | **~37 ms** | < 500 ms |
+| `diff` (paired 2 × 10k-line logs) | 20,822 | **~76 ms** | < 500 ms |
+
+---
+
+## Extending `ci-triage` with a New Framework Parser
+
+`ci-triage` uses a priority-ordered `ParserRegistry` (`src/ci_triage/registry.py`). Adding support for a new tool (e.g. `go test`, `gradle`, `bazel`) takes three steps:
+
+1. Create a subclass of `BaseParser` in `src/ci_triage/parsers/`:
+   ```python
+   from ci_triage.models import CleanedLog, FailureItem
+   from ci_triage.parsers.base import BaseParser
+
+   class GoTestParser(BaseParser):
+       name = "gotest"
+       aliases = ("go",)
+       priority = 88
+
+       def detect(self, log: CleanedLog) -> float:
+           return 1.0 if any(l.text.startswith("--- FAIL: ") for l in log.lines) else 0.0
+
+       def parse(self, log: CleanedLog, *, max_context: int = 8) -> list[FailureItem]:
+           ...
+   ```
+2. Register it in `create_default_registry()` inside `src/ci_triage/parsers/__init__.py`.
+3. Add realistic noisy fixtures under `tests/fixtures/<framework>/` and unit tests under `tests/test_<framework>_parser.py`.
+
+See [SPEC.md](SPEC.md) for the full JSON schema and formatting specification, and [PLAN.md](PLAN.md) for architecture details.
+
+---
+
+## License
+
+MIT — see [LICENSE](LICENSE).
