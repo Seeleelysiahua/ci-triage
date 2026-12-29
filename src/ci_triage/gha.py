@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import json
 import shutil
 import subprocess
 
@@ -88,3 +89,75 @@ def fetch_gha_run_log(
     repo_prefix = f"{repo_str}#" if repo_str else "gha://"
     source = f"{repo_prefix}run/{run_id_str}"
     return raw, source
+
+
+def list_gha_run_ids(
+    *,
+    workflow: str | None = None,
+    branch: str | None = None,
+    repo: str | None = None,
+    limit: int = 10,
+    gh_bin: str | None = None,
+    timeout: float = 60.0,
+) -> list[str]:
+    """List recent completed GitHub Actions workflow run IDs (oldest to newest)."""
+    if limit < 2:
+        raise GhCliError("limit must be >= 2 for flaky test detection.")
+    if timeout <= 0:
+        raise GhCliError(f"Invalid timeout {timeout!r}: must be a positive number of seconds.")
+    for label, val in (("workflow", workflow), ("branch", branch), ("repo", repo)):
+        if val is not None and val.strip().startswith("-"):
+            raise GhCliError(f"Invalid {label} {val!r}: must not start with '-'.")
+
+    exe = gh_bin or shutil.which("gh")
+    if not exe:
+        raise GhCliError(
+            "GitHub CLI ('gh') was not found on PATH. "
+            "Install it from https://cli.github.com/ and run 'gh auth login'."
+        )
+
+    cmd = [
+        exe,
+        "run",
+        "list",
+        "--status",
+        "completed",
+        "--limit",
+        str(limit),
+        "--json",
+        "databaseId",
+    ]
+    if workflow and workflow.strip():
+        cmd.extend(["--workflow", workflow.strip()])
+    if branch and branch.strip():
+        cmd.extend(["--branch", branch.strip()])
+    if repo and repo.strip():
+        cmd.extend(["-R", repo.strip()])
+
+    try:
+        proc = subprocess.run(cmd, capture_output=True, check=False, timeout=timeout)
+    except TypeError as exc:
+        if "timeout" in str(exc) and subprocess.run is not _REAL_SUBPROCESS_RUN:
+            proc = subprocess.run(cmd, capture_output=True, check=False)
+        else:
+            raise
+    except subprocess.TimeoutExpired as exc:
+        raise GhCliError(f"gh run list timed out after {timeout:g}s.") from exc
+
+    if proc.returncode != 0:
+        err_msg = proc.stderr.decode("utf-8", errors="replace").strip()
+        raise GhCliError(f"gh run list failed: {err_msg or 'unknown error'}")
+
+    try:
+        rows = json.loads(proc.stdout.decode("utf-8", errors="replace"))
+    except json.JSONDecodeError as exc:
+        raise GhCliError(f"Failed to parse gh run list JSON: {exc}") from exc
+
+    if not isinstance(rows, list):
+        raise GhCliError("Unexpected JSON format returned by gh run list.")
+
+    return [
+        str(row["databaseId"])
+        for row in reversed(rows)
+        if isinstance(row, dict) and "databaseId" in row
+    ]

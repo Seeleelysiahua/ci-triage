@@ -12,12 +12,14 @@ from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
 from ci_triage.config import TriageConfig, load_config
 from ci_triage.differ import diff_texts, parse_threshold
+from ci_triage.failure_diff import diff_failure_logs, format_failure_diff_report
+from ci_triage.flaky import detect_flaky_texts, format_flaky_report
 from ci_triage.formatters import (
     format_analysis_report,
     format_diff_report,
     format_trend_report,
 )
-from ci_triage.gha import GhCliError, fetch_gha_run_log
+from ci_triage.gha import GhCliError, fetch_gha_run_log, list_gha_run_ids
 from ci_triage.trend import trend_texts
 
 EXIT_OK = 0
@@ -325,6 +327,83 @@ def _build_parser() -> argparse.ArgumentParser:
     gha_diff_p.add_argument("--color", action="store_true")
     gha_diff_p.add_argument("--no-color", action="store_true")
 
+    gha_flaky_p = gha_sub.add_parser(
+        "flaky",
+        help="Fetch recent GitHub Actions workflow runs and detect flaky tests.",
+    )
+    gha_flaky_p.add_argument(
+        "--workflow",
+        default=None,
+        help="Workflow filename or name (e.g. ci.yml).",
+    )
+    gha_flaky_p.add_argument("--branch", default=None, help="Filter runs by git branch.")
+    gha_flaky_p.add_argument(
+        "--limit",
+        type=int,
+        default=10,
+        help="Number of recent completed runs to analyze (default: 10, min: 2).",
+    )
+    gha_flaky_p.add_argument("-R", "--repo", default=None)
+    gha_flaky_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default=None,
+    )
+    gha_flaky_p.add_argument("--top", type=int, default=20)
+    gha_flaky_p.add_argument("--min-flips", type=int, default=1)
+    gha_flaky_p.add_argument("--include-always-failing", action="store_true")
+    gha_flaky_p.add_argument("--fail-on-flaky", action="store_true")
+    gha_flaky_p.add_argument("--config", default=None)
+    gha_flaky_p.add_argument("--color", action="store_true")
+    gha_flaky_p.add_argument("--no-color", action="store_true")
+
+    # Subcommand 5: diff-failures (failure fingerprinting delta)
+    df_p = subparsers.add_parser(
+        "diff-failures",
+        help="Compare failure fingerprints between baseline and current logs (new, existing, fixed).",
+    )
+    df_p.add_argument("baseline", help="Path to the baseline log file.")
+    df_p.add_argument("current", help="Path to the current log file.")
+    df_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default=None,
+        help="Output format (default: text or config default).",
+    )
+    df_p.add_argument("--framework", default="auto")
+    df_p.add_argument("--context", type=int, default=None)
+    df_p.add_argument("--config", default=None)
+    df_p.add_argument(
+        "--fail-on-new",
+        action="store_true",
+        help="Exit with code 1 if one or more NEW failures were introduced.",
+    )
+    df_p.add_argument("--color", action="store_true")
+    df_p.add_argument("--no-color", action="store_true")
+
+    # Subcommand 6: flaky (multi-run flaky test stability detector)
+    flaky_p = subparsers.add_parser(
+        "flaky",
+        help="Detect flaky tests flipping between pass and fail across 2+ logs or JUnit XML files.",
+    )
+    flaky_p.add_argument(
+        "files",
+        nargs="+",
+        help="Two or more chronological log or JUnit XML paths (oldest to newest).",
+    )
+    flaky_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default=None,
+    )
+    flaky_p.add_argument("--top", type=int, default=20)
+    flaky_p.add_argument("--min-flips", type=int, default=1)
+    flaky_p.add_argument("--include-always-failing", action="store_true")
+    flaky_p.add_argument("--fail-on-flaky", action="store_true")
+    flaky_p.add_argument("--config", default=None)
+    flaky_p.add_argument("--color", action="store_true")
+    flaky_p.add_argument("--no-color", action="store_true")
+
     return parser
 
 
@@ -551,8 +630,125 @@ def _run_gha(args: argparse.Namespace) -> int:
             return EXIT_FAILURES_FOUND
         return EXIT_OK
 
-    print("ci-triage: error: expected 'gha analyze' or 'gha diff'.", file=sys.stderr)
+    if args.gha_action == "flaky":
+        if args.top < 0 or args.min_flips < 0 or args.limit < 2:
+            print(
+                "ci-triage: error: --limit must be >= 2 and --top/--min-flips must be >= 0",
+                file=sys.stderr,
+            )
+            return EXIT_CLI_ERROR
+        try:
+            cfg = load_config(args.config)
+            run_ids = list_gha_run_ids(
+                workflow=args.workflow,
+                branch=args.branch,
+                repo=args.repo,
+                limit=args.limit,
+            )
+            if len(run_ids) < 2:
+                raise GhCliError(
+                    f"Need at least 2 completed runs for flaky analysis, found {len(run_ids)}."
+                )
+            inputs = [
+                (src, raw)
+                for raw, src in (
+                    fetch_gha_run_log(rid, repo=args.repo, failed_only=False)
+                    for rid in run_ids
+                )
+            ]
+        except (GhCliError, OSError, ValueError) as exc:
+            print(f"ci-triage: error: {exc}", file=sys.stderr)
+            return EXIT_CLI_ERROR
+
+        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+        report = detect_flaky_texts(
+            inputs,
+            top=args.top,
+            min_flips=args.min_flips,
+            include_always_failing=args.include_always_failing,
+        )
+        use_color = _should_use_color(args.no_color, args.color)
+        print(format_flaky_report(report, fmt=fmt, color=use_color))
+        if args.fail_on_flaky and report.flaky_count > 0:
+            return EXIT_FAILURES_FOUND
+        return EXIT_OK
+
+    print(
+        "ci-triage: error: expected 'gha analyze', 'gha diff', or 'gha flaky'.",
+        file=sys.stderr,
+    )
     return EXIT_CLI_ERROR
+
+
+def _run_diff_failures(args: argparse.Namespace) -> int:
+    try:
+        cfg = load_config(args.config)
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    context = args.context if args.context is not None else (
+        cfg.context if cfg.context is not None else 8
+    )
+    if context < 0:
+        print("ci-triage: error: --context must be >= 0", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    try:
+        base_bytes, base_src = _read_input(args.baseline)
+        curr_bytes, curr_src = _read_input(args.current)
+        report = diff_failure_logs(
+            base_bytes,
+            curr_bytes,
+            baseline_source=base_src,
+            current_source=curr_src,
+            framework=args.framework,
+            max_context=context,
+            ignore_patterns=cfg.ignore_patterns,
+            custom_rules=cfg.custom_rules,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    use_color = _should_use_color(args.no_color, args.color)
+    print(format_failure_diff_report(report, fmt=fmt, color=use_color))
+    if args.fail_on_new and report.new_failures:
+        return EXIT_FAILURES_FOUND
+    return EXIT_OK
+
+
+def _run_flaky(args: argparse.Namespace) -> int:
+    if len(args.files) < 2:
+        print("ci-triage: error: flaky requires at least 2 log files.", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    if args.top < 0 or args.min_flips < 0:
+        print("ci-triage: error: --top and --min-flips must be >= 0", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    try:
+        cfg = load_config(args.config)
+        inputs: list[tuple[str, bytes]] = []
+        for fpath in args.files:
+            raw_bytes, src = _read_input(fpath)
+            inputs.append((src, raw_bytes))
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    report = detect_flaky_texts(
+        inputs,
+        top=args.top,
+        min_flips=args.min_flips,
+        include_always_failing=args.include_always_failing,
+    )
+    use_color = _should_use_color(args.no_color, args.color)
+    print(format_flaky_report(report, fmt=fmt, color=use_color))
+    if args.fail_on_flaky and report.flaky_count > 0:
+        return EXIT_FAILURES_FOUND
+    return EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -576,6 +772,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_trend(args)
     if args.subcommand == "gha":
         return _run_gha(args)
+    if args.subcommand == "diff-failures":
+        return _run_diff_failures(args)
+    if args.subcommand == "flaky":
+        return _run_flaky(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR

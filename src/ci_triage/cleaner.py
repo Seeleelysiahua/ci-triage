@@ -12,6 +12,7 @@ import re
 from datetime import datetime, timezone
 
 from ci_triage.models import CleanedLog, LogGroup, LogLine
+from ci_triage.platform_ci import clean_platform_line_prefix, parse_platform_marker
 
 # Pre-compiled ANSI escape matcher (OSC, CSI 7-bit/8-bit, and 2-byte ESC)
 _ANSI_RE = re.compile(
@@ -178,6 +179,51 @@ def clean_log(
     active_gh_key: tuple[str, str] | None = None
 
     for idx, line in enumerate(raw_lines, start=1):
+        ts: datetime | None = None
+
+        # 0. Pre-resolve GitLab CI section_start/section_end before \r overwrite collapses title
+        if "section_start:" in line or "section_end:" in line:
+            pm_raw = parse_platform_marker(line)
+            if pm_raw is not None and pm_raw.platform == "gitlab":
+                if pm_raw.timestamp is not None:
+                    has_timestamps = True
+                    if parse_timestamps:
+                        ts = pm_raw.timestamp
+                        last_ts = ts
+                if pm_raw.kind == "group_start":
+                    grp = LogGroup(
+                        name=pm_raw.name,
+                        start_line=idx,
+                        end_line=idx,
+                        start_time=ts or last_ts,
+                        end_time=ts or last_ts,
+                        is_nested=bool(group_stack) or active_gh_step is not None,
+                    )
+                    group_stack.append(grp)
+                    groups.append(grp)
+                elif pm_raw.kind == "group_end" and group_stack:
+                    grp = group_stack.pop()
+                    grp.end_line = idx
+                    grp.end_time = ts or last_ts
+                if not pm_raw.remainder:
+                    noise_removed += 1
+                    continue
+                line = pm_raw.remainder
+
+        # 0b. Extract Buildkite `_bk;t=` / bracketed ISO timestamps before ANSI strip
+        if (
+            "\x1b_bk;" in line
+            or "\x1b]bk;" in line
+            or "_bk;t=" in line
+            or (len(line) >= 22 and line[0] == "[" and line[5] == "-")
+        ):
+            line, plat_ts = clean_platform_line_prefix(line)
+            if plat_ts is not None:
+                has_timestamps = True
+                if parse_timestamps:
+                    ts = plat_ts
+                    last_ts = plat_ts
+
         # 1. Resolve \r\n and in-line \r terminal redraws
         if "\r" in line:
             line = _resolve_carriage_returns(line)
@@ -199,8 +245,7 @@ def clean_log(
                 line = line[gm.end() :]
 
         # 4. Extract GitHub Actions ISO timestamp prefix (fast char guard)
-        ts: datetime | None = None
-        if len(line) >= 20 and line[4] == "-" and line[7] == "-" and line[10] == "T":
+        if ts is None and len(line) >= 20 and line[4] == "-" and line[7] == "-" and line[10] == "T":
             m = ts_match(line)
             if m:
                 has_timestamps = True
@@ -234,6 +279,49 @@ def clean_log(
                 active_gh_step.end_line = idx
                 if ts is not None:
                     active_gh_step.end_time = ts
+
+        # 4b. Handle Buildkite (`---`/`+++`/`~~~`) and Azure Pipelines (`##[section]`) markers
+        if line.startswith(("##[section]", "--- ", "+++ ", "~~~ ")):
+            pm = parse_platform_marker(line)
+            if pm is not None:
+                if pm.timestamp is not None:
+                    has_timestamps = True
+                    if parse_timestamps and ts is None:
+                        ts = pm.timestamp
+                        last_ts = ts
+                if pm.kind == "group_start":
+                    grp = LogGroup(
+                        name=pm.name,
+                        start_line=idx,
+                        end_line=idx,
+                        start_time=ts or last_ts,
+                        end_time=ts or last_ts,
+                        is_nested=bool(group_stack) or active_gh_step is not None,
+                    )
+                    group_stack.append(grp)
+                    groups.append(grp)
+                elif pm.kind == "group_end":
+                    if group_stack:
+                        grp = group_stack.pop()
+                        grp.end_line = idx
+                        grp.end_time = ts or last_ts
+                elif pm.kind == "step_switch":
+                    if group_stack:
+                        prev_grp = group_stack.pop()
+                        prev_grp.end_line = idx - 1
+                        prev_grp.end_time = ts or last_ts
+                    grp = LogGroup(
+                        name=pm.name,
+                        start_line=idx,
+                        end_line=idx,
+                        start_time=ts or last_ts,
+                        end_time=ts or last_ts,
+                        is_nested=active_gh_step is not None,
+                    )
+                    group_stack.append(grp)
+                    groups.append(grp)
+                noise_removed += 1
+                continue
 
         # 5. Handle GitHub Actions workflow markers
         annotation: str | None = None

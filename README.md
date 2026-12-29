@@ -14,7 +14,7 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
 ## Key Features
 
 - **Zero Runtime Dependencies**: Pure Python 3.11+ standard library only. Instant startup, deterministic output, zero external network/LLM calls.
-- **High-Speed Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` progress-bar redraws, extracts GitHub Actions ISO timestamps and `##[group]`/`##[command]`/`##[error]` metadata, and filters download/spinner spam. Processes **10,000+ noisy lines in ~37 ms** (well under 500 ms).
+- **High-Speed Multi-CI Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` redraws, extracts step spans & timestamps from **GitHub Actions**, **GitLab CI** (`section_start`/`section_end`), **Buildkite** (`---`/`+++`/`_bk;t=`), and **Azure Pipelines** (`##[section]`), and filters download/spinner spam (~46 ms for 10,000+ noisy lines).
 - **Multi-Framework Root-Cause Extraction** (`ci-triage analyze`):
   - `pytest` (test failures, collection errors, deep recursive stack folding, parametrized root-cause deduplication)
   - `tsc` (standard `file(line,col)`, `--pretty` snippets, elaboration trees, global `tsconfig` errors)
