@@ -8,6 +8,7 @@ from ci_triage.parsers.docker_parser import DockerParser
 from ci_triage.parsers.generic_parser import GenericParser
 from ci_triage.parsers.go_parser import GoParser
 from ci_triage.parsers.jest_parser import JestParser
+from ci_triage.parsers.jvm_parser import JvmBuildParser
 from ci_triage.parsers.linter_parser import LinterParser
 from ci_triage.parsers.pytest_parser import PytestParser
 from ci_triage.parsers.tsc_parser import TscParser
@@ -24,6 +25,7 @@ def create_default_registry() -> ParserRegistry:
     registry.register(CargoParser())
     registry.register(LinterParser())
     registry.register(DockerParser())
+    registry.register(JvmBuildParser())
     registry.register(GenericParser())
     return registry
 
@@ -35,6 +37,7 @@ __all__ = [
     "GenericParser",
     "GoParser",
     "JestParser",
+    "JvmBuildParser",
     "LinterParser",
     "PytestParser",
     "TscParser",

@@ -1,0 +1,16 @@
+##[group]Maven verify
+##[command]mvn -B test
+[INFO] Scanning for projects...
+[INFO] --- maven-compiler-plugin:3.13.0:compile (default-compile) @ acme-core ---
+[ERROR] COMPILATION ERROR :
+[ERROR] /workspace/src/main/java/com/acme/Auth.java:[42,18] cannot find symbol
+[ERROR]   symbol:   method verifySignature(java.lang.String)
+[ERROR]   location: variable verifier of type com.acme.JwtVerifier
+[INFO] --- maven-surefire-plugin:3.2.5:test (default-test) @ acme-core ---
+[ERROR] Failures:
+[ERROR]   OrderTest.testTax:48 expected:<10.00> but was:<10.01>
+[ERROR] Errors:
+[ERROR]   OrderTest.testTimeout:73 » TimeoutException timed out waiting for pool
+[INFO] BUILD FAILURE
+[ERROR] Failed to execute goal org.apache.maven.plugins:maven-surefire-plugin:3.2.5:test: There are test failures.
+##[endgroup]
