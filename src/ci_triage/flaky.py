@@ -1,0 +1,579 @@
+"""Deterministic flaky test detector (`ci-triage flaky`) across multiple CI runs."""
+
+from __future__ import annotations
+
+import json
+import re
+import xml.etree.ElementTree as ET
+from dataclasses import dataclass
+from typing import Any
+
+from ci_triage.cleaner import clean_log
+
+# Outcome priority when the same test appears multiple times within a single run
+# (e.g., pytest call PASSED followed by teardown ERROR).
+_OUTCOME_PRIORITY: dict[str, int] = {
+    "skipped": 0,
+    "passed": 1,
+    "failed": 2,
+}
+
+# Pytest verbose line:
+#   "tests/test_api.py::test_login PASSED [ 25%]"
+#   "tests/test_api.py::TestAuth::test_x[case 1] SKIPPED (reason) [ 50%]"
+_PYTEST_VERBOSE_RE = re.compile(
+    r"^(?P<node>\S+?::.+?)\s+(?P<status>PASSED|FAILED|ERROR|SKIPPED)"
+    r"(?:\s+\([^)]*\))?(?:\s+\[\s*\d+%\])?\s*$"
+)
+
+# Pytest xdist or short summary line:
+#   "[gw0] [ 25%] PASSED tests/test_api.py::test_login"
+#   "FAILED tests/test_api.py::test_retry - AssertionError: timeout"
+_PYTEST_PREFIX_STATUS_RE = re.compile(
+    r"^(?:\[gw\d+\]\s+)?(?:\[\s*\d+%\]\s+)?"
+    r"(?P<status>PASSED|FAILED|ERROR|SKIPPED)\s+"
+    r"(?P<node>\S+?::\S+(?:\[[^\]]*\])?)"
+    r"(?:\s+-\s+.*)?\s*$"
+)
+
+# Go test verbose line:
+#   "--- PASS: TestOrderCheckout (0.42s)"
+#   "    --- FAIL: TestOrderCheckout/expired_card (0.05s)"
+#   "--- SKIP: TestExternalAPI"
+_GO_TEST_OUTCOME_RE = re.compile(
+    r"^\s*---\s+(?P<status>PASS|FAIL|SKIP):\s+(?P<name>\S+)(?:\s+\([^)]*\))?\s*$"
+)
+
+# Cargo test line:
+#   "test engine::foo ... ok"
+#   "test engine::bar ... FAILED"
+#   "test engine::baz ... ignored"
+#   "test engine::foo ... ok <0.02s>"
+_CARGO_TEST_OUTCOME_RE = re.compile(
+    r"^test\s+(?P<name>.+?)\s+\.\.\.\s+(?P<status>ok|FAILED|ignored)(?:,.*|\s+<[^>]+>)?\s*$"
+)
+
+# Jest / Vitest test result line:
+#   "  ✓ calculates discount (184 ms)"
+#   "  ✕ applies coupon (42 ms)"
+#   "  × src/auth.test.ts > Auth > refreshes token 184ms"
+#   "  ○ skipped test"
+#   "  ↓ src/auth.test.ts > Auth > pending"
+_JS_TEST_OUTCOME_RE = re.compile(
+    r"^\s*(?P<sym>[✓✔√✕×✘○↓])\s+(?P<name>.+?)\s*$"
+)
+_JS_JEST_DUR_SUFFIX_RE = re.compile(r"\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\)\s*$")
+_JS_VITEST_DUR_SUFFIX_RE = re.compile(
+    r"(?:\s+\(\d+\s+tests?[^)]*\))?\s+\d+(?:\.\d+)?(?:ms|s)\s*$"
+)
+_JS_SKIP_TAG_SUFFIX_RE = re.compile(r"\s+\[(?:skipped|todo)\]\s*$", re.IGNORECASE)
+_JS_SUMMARY_GUARD_RE = re.compile(
+    r"^\d+\s+(?:tests?\s+)?(?:passed|failed|skipped|total)\b", re.IGNORECASE
+)
+
+_HIST_SYMBOL: dict[str | None, str] = {
+    "passed": "✓",
+    "failed": "✗",
+    "skipped": "s",
+    None: "·",
+}
+
+_RESET = "\x1b[0m"
+_BOLD = "\x1b[1m"
+_DIM = "\x1b[2m"
+_RED = "\x1b[31m"
+_GREEN = "\x1b[32m"
+_YELLOW = "\x1b[33m"
+_CYAN = "\x1b[36m"
+
+
+@dataclass(slots=True)
+class FlakyEntry:
+    """Per-test flakiness statistics aggregated across chronological CI runs."""
+
+    name: str
+    runs: int
+    pass_count: int
+    fail_count: int
+    skip_count: int
+    flips: int
+    flip_rate: float
+    pass_rate: float
+    history: str
+    is_flaky: bool
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "runs": self.runs,
+            "pass_count": self.pass_count,
+            "fail_count": self.fail_count,
+            "skip_count": self.skip_count,
+            "flips": self.flips,
+            "flip_rate": round(self.flip_rate, 4),
+            "pass_rate": round(self.pass_rate, 4),
+            "history": self.history,
+            "is_flaky": self.is_flaky,
+        }
+
+
+@dataclass
+class FlakyReport:
+    """Complete output model for `ci-triage flaky`."""
+
+    sources: list[str]
+    total_tests: int
+    flaky_count: int
+    always_failing_count: int
+    entries: list[FlakyEntry]
+    schema_version: str = "1.0"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "command": "flaky",
+            "sources": list(self.sources),
+            "summary": {
+                "runs": len(self.sources),
+                "total_tests": self.total_tests,
+                "flaky_count": self.flaky_count,
+                "always_failing_count": self.always_failing_count,
+            },
+            "entries": [e.to_dict() for e in self.entries],
+        }
+
+
+def _record_outcome(outcomes: dict[str, str], name: str, status: str) -> None:
+    """Record a test outcome, letting higher-severity outcomes win within one run."""
+    if not name:
+        return
+    prev = outcomes.get(name)
+    if prev is None or _OUTCOME_PRIORITY[status] > _OUTCOME_PRIORITY[prev]:
+        outcomes[name] = status
+
+
+def _local_tag(tag: str) -> str:
+    """Return XML local tag name with any `{namespace}` prefix stripped."""
+    if "}" in tag:
+        return tag.rsplit("}", 1)[1]
+    return tag
+
+
+def _is_junit_xml_text(text: str) -> bool:
+    stripped = text.lstrip()
+    return stripped.startswith(("<?xml", "<testsuites", "<testsuite"))
+
+
+def _extract_junit_outcomes(xml_text: str) -> dict[str, str]:
+    """Extract per-testcase outcomes from JUnit XML, including nested <testsuite>s."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return {}
+
+    outcomes: dict[str, str] = {}
+
+    # Collect all testsuite elements (root if <testsuite>, plus any nested <testsuite>s)
+    # and deduplicate by object identity so nested suites are never double-walked.
+    raw_suites: list[ET.Element] = []
+    if _local_tag(root.tag) == "testsuite":
+        raw_suites.append(root)
+    for elem in root.iter():
+        if _local_tag(elem.tag) == "testsuite":
+            raw_suites.append(elem)
+
+    seen_suite_ids: set[int] = set()
+    suites: list[ET.Element] = []
+    for suite in raw_suites:
+        sid = id(suite)
+        if sid not in seen_suite_ids:
+            seen_suite_ids.add(sid)
+            suites.append(suite)
+
+    # Walk direct <testcase> children of each suite (avoiding double-counting nested suites).
+    tc_elements: list[ET.Element] = []
+    for suite in suites:
+        for child in suite:
+            if _local_tag(child.tag) == "testcase":
+                tc_elements.append(child)
+
+    # Fallback: direct <testcase> under <testsuites> or standalone <testcase> root.
+    if not tc_elements:
+        for elem in root.iter():
+            if _local_tag(elem.tag) == "testcase":
+                tc_elements.append(elem)
+
+    for tc in tc_elements:
+        tc_name = (tc.attrib.get("name") or "").strip()
+        if not tc_name:
+            continue
+        tc_cls = (tc.attrib.get("classname") or "").strip()
+        full_name = f"{tc_cls}::{tc_name}" if tc_cls else tc_name
+
+        child_tags = {_local_tag(ch.tag) for ch in tc}
+        if "failure" in child_tags or "error" in child_tags:
+            status = "failed"
+        elif "skipped" in child_tags:
+            status = "skipped"
+        else:
+            status = "passed"
+        _record_outcome(outcomes, full_name, status)
+
+    return outcomes
+
+
+def _clean_js_test_name(raw_name: str) -> str:
+    """Strip trailing Jest/Vitest duration and skip annotations from a test name."""
+    name = raw_name.strip()
+    name = _JS_SKIP_TAG_SUFFIX_RE.sub("", name).strip()
+    name = _JS_JEST_DUR_SUFFIX_RE.sub("", name).strip()
+    name = _JS_VITEST_DUR_SUFFIX_RE.sub("", name).strip()
+    return name
+
+
+def extract_test_outcomes(
+    raw: bytes | str,
+    *,
+    source: str = "<log>",
+) -> dict[str, str]:
+    """Extract per-test outcomes (``passed`` | ``failed`` | ``skipped``) from a run.
+
+    Supports JUnit XML (including root ``<testsuite>`` with nested ``<testsuite>``)
+    as well as plain and GitHub Actions logs from ``pytest -v``, ``go test -v``,
+    ``cargo test``, and ``jest``/``vitest``.
+    """
+    if isinstance(raw, (bytes, bytearray, memoryview)):
+        decoded = bytes(raw).decode("utf-8", errors="replace")
+    else:
+        decoded = raw
+
+    if decoded.startswith("\ufeff"):
+        decoded = decoded[1:]
+
+    if _is_junit_xml_text(decoded):
+        return _extract_junit_outcomes(decoded)
+
+    log = clean_log(decoded, source=source, parse_timestamps=False)
+    outcomes: dict[str, str] = {}
+
+    for ll in log.lines:
+        text = ll.text
+        if not text:
+            continue
+        stripped = text.strip()
+        if not stripped:
+            continue
+
+        # 1. Cargo test: "test mod::fn ... ok|FAILED|ignored"
+        if text.startswith("test ") and " ... " in text:
+            cm = _CARGO_TEST_OUTCOME_RE.match(text)
+            if cm:
+                st_raw = cm.group("status")
+                status = (
+                    "passed"
+                    if st_raw == "ok"
+                    else ("failed" if st_raw == "FAILED" else "skipped")
+                )
+                _record_outcome(outcomes, cm.group("name").strip(), status)
+                continue
+
+        # 2. Go test -v: "--- PASS: TestX" / "--- FAIL: TestX" / "--- SKIP: TestX"
+        if stripped.startswith("---"):
+            gm = _GO_TEST_OUTCOME_RE.match(stripped)
+            if gm:
+                st_raw = gm.group("status")
+                status = (
+                    "passed"
+                    if st_raw == "PASS"
+                    else ("failed" if st_raw == "FAIL" else "skipped")
+                )
+                _record_outcome(outcomes, gm.group("name").strip(), status)
+                continue
+
+        # 3. Pytest -v / xdist / short summary
+        if "::" in stripped:
+            pm = _PYTEST_VERBOSE_RE.match(stripped)
+            if pm:
+                st_raw = pm.group("status")
+                status = (
+                    "passed"
+                    if st_raw == "PASSED"
+                    else ("skipped" if st_raw == "SKIPPED" else "failed")
+                )
+                _record_outcome(outcomes, pm.group("node").strip(), status)
+                continue
+            pm2 = _PYTEST_PREFIX_STATUS_RE.match(stripped)
+            if pm2:
+                st_raw = pm2.group("status")
+                status = (
+                    "passed"
+                    if st_raw == "PASSED"
+                    else ("skipped" if st_raw == "SKIPPED" else "failed")
+                )
+                _record_outcome(outcomes, pm2.group("node").strip(), status)
+                continue
+
+        # 4. Jest / Vitest test lines: "✓ ...", "✕ ...", "× ...", "○ ...", "↓ ..."
+        if stripped[0] in "✓✔√✕×✘○↓":
+            jm = _JS_TEST_OUTCOME_RE.match(stripped)
+            if jm:
+                sym = jm.group("sym")
+                name = _clean_js_test_name(jm.group("name"))
+                if not name or _JS_SUMMARY_GUARD_RE.match(name):
+                    continue
+                if sym in "✓✔√":
+                    status = "passed"
+                elif sym in "✕×✘":
+                    status = "failed"
+                else:
+                    status = "skipped"
+                _record_outcome(outcomes, name, status)
+
+    return outcomes
+
+
+def detect_flaky_texts(
+    inputs: list[tuple[str, bytes | str]],
+    *,
+    top: int = 20,
+    min_flips: int = 1,
+    include_always_failing: bool = False,
+) -> FlakyReport:
+    """Detect flaky tests across 2+ chronological CI logs or JUnit XML reports."""
+    if len(inputs) < 2:
+        raise ValueError("Flaky test detection requires at least 2 runs.")
+    if min_flips < 0:
+        raise ValueError("min_flips must be >= 0.")
+    if top < 0:
+        raise ValueError("top must be >= 0.")
+
+    sources: list[str] = []
+    per_run_outcomes: list[dict[str, str]] = []
+    all_test_names: list[str] = []
+    seen_names: set[str] = set()
+
+    for src, raw in inputs:
+        sources.append(src)
+        outcomes = extract_test_outcomes(raw, source=src)
+        per_run_outcomes.append(outcomes)
+        for name in outcomes:
+            if name not in seen_names:
+                seen_names.add(name)
+                all_test_names.append(name)
+
+    flaky_entries: list[FlakyEntry] = []
+    always_failing_entries: list[FlakyEntry] = []
+
+    for name in all_test_names:
+        series: list[str | None] = [run_map.get(name) for run_map in per_run_outcomes]
+        pass_count = sum(1 for s in series if s == "passed")
+        fail_count = sum(1 for s in series if s == "failed")
+        skip_count = sum(1 for s in series if s == "skipped")
+        runs = pass_count + fail_count + skip_count
+
+        effective = [s for s in series if s in ("passed", "failed")]
+        flips = sum(1 for a, b in zip(effective, effective[1:]) if a != b)
+        flip_rate = flips / max(1, len(effective) - 1)
+        pass_rate = (pass_count / len(effective)) if effective else 0.0
+        history = "".join(_HIST_SYMBOL[s] for s in series)
+        is_flaky = pass_count > 0 and fail_count > 0
+
+        entry = FlakyEntry(
+            name=name,
+            runs=runs,
+            pass_count=pass_count,
+            fail_count=fail_count,
+            skip_count=skip_count,
+            flips=flips,
+            flip_rate=flip_rate,
+            pass_rate=pass_rate,
+            history=history,
+            is_flaky=is_flaky,
+        )
+
+        if is_flaky and flips >= min_flips:
+            flaky_entries.append(entry)
+        elif fail_count > 0 and pass_count == 0:
+            always_failing_entries.append(entry)
+
+    selected: list[FlakyEntry] = list(flaky_entries)
+    if include_always_failing:
+        selected.extend(always_failing_entries)
+
+    selected.sort(
+        key=lambda e: (
+            not e.is_flaky,
+            -e.flip_rate,
+            -e.flips,
+            -e.fail_count,
+            e.name,
+        )
+    )
+    shown = selected[:top] if top > 0 else selected
+
+    return FlakyReport(
+        sources=sources,
+        total_tests=len(all_test_names),
+        flaky_count=len(flaky_entries),
+        always_failing_count=len(always_failing_entries),
+        entries=shown,
+    )
+
+
+def _style(text: str, *codes: str, enabled: bool) -> str:
+    if not enabled or not codes:
+        return text
+    return f"{''.join(codes)}{text}{_RESET}"
+
+
+def _colorize_history(history: str, *, enabled: bool) -> str:
+    if not enabled:
+        return history
+    parts: list[str] = []
+    for ch in history:
+        if ch == "✓":
+            parts.append(f"{_GREEN}{ch}{_RESET}")
+        elif ch == "✗":
+            parts.append(f"{_RED}{ch}{_RESET}")
+        elif ch == "s":
+            parts.append(f"{_YELLOW}{ch}{_RESET}")
+        else:
+            parts.append(f"{_DIM}{ch}{_RESET}")
+    return "".join(parts)
+
+
+def _md_escape(text: str) -> str:
+    return text.replace("|", "\\|").replace("\n", " ").strip()
+
+
+def format_flaky_text(report: FlakyReport, *, color: bool = False) -> str:
+    """Render a FlakyReport as a concise single-screen terminal summary."""
+    lines: list[str] = []
+    if report.flaky_count > 0:
+        badge = _style("▲ FLAKY TESTS", _BOLD, _RED, enabled=color)
+    elif report.entries:
+        badge = _style("✖ ALWAYS FAILING", _BOLD, _YELLOW, enabled=color)
+    else:
+        badge = _style("✔ NO FLAKY TESTS", _BOLD, _GREEN, enabled=color)
+
+    lines.append(
+        f"ci-triage flaky {badge}  "
+        f"{_style(f'({len(report.sources)} runs)', _DIM, enabled=color)}"
+    )
+    lines.append(
+        f"Tests: {report.total_tests} total | Flaky: {report.flaky_count} | "
+        f"Always failing: {report.always_failing_count}"
+    )
+    lines.append(_style("─" * 80, _DIM, enabled=color))
+
+    if not report.entries:
+        lines.append(_style("No flaky tests detected.", _GREEN, enabled=color))
+        return "\n".join(lines)
+
+    name_w = min(40, max(16, max(len(e.name) for e in report.entries)))
+    hdr = (
+        f"  {'#':>2}  {'Test':<{name_w}}  {'Runs':>4}  {'P/F':>5}  "
+        f"{'Flips':>5}  {'Flip%':>6}  {'Pass%':>6}  History"
+    )
+    lines.append(_style(hdr, _DIM, enabled=color))
+
+    for idx, e in enumerate(report.entries, start=1):
+        label = e.name if len(e.name) <= name_w else e.name[: name_w - 1] + "…"
+        pf = f"{e.pass_count}/{e.fail_count}"
+        flip_pct = f"{e.flip_rate * 100:.0f}%"
+        pass_pct = f"{e.pass_rate * 100:.0f}%"
+        flip_s = _style(
+            f"{flip_pct:>6}",
+            _BOLD,
+            _RED if e.is_flaky else _DIM,
+            enabled=color,
+        )
+        hist_s = _colorize_history(e.history, enabled=color)
+        tag = (
+            _style(" [always-fail]", _YELLOW, enabled=color)
+            if not e.is_flaky
+            else ""
+        )
+        lines.append(
+            f"  {idx:>2}  {label:<{name_w}}  {e.runs:>4}  {pf:>5}  "
+            f"{e.flips:>5}  {flip_s}  {pass_pct:>6}  {hist_s}{tag}"
+        )
+
+    return "\n".join(lines)
+
+
+def format_flaky_json(report: FlakyReport) -> str:
+    """Serialize a FlakyReport to formatted, deterministic JSON."""
+    return json.dumps(report.to_dict(), indent=2, ensure_ascii=False)
+
+
+def format_flaky_markdown(report: FlakyReport) -> str:
+    """Render a FlakyReport as GitHub PR comment / Job Summary Markdown."""
+    if report.flaky_count > 0:
+        icon = "⚠️ Flaky Tests Detected"
+    elif report.entries:
+        icon = "❌ Always-Failing Tests"
+    else:
+        icon = "✅ No Flaky Tests"
+
+    out: list[str] = [
+        f"### CI Flaky Test Report ({len(report.sources)} Runs) — {icon}",
+        "",
+        (
+            f"- **Tests**: {report.total_tests} total · "
+            f"**Flaky**: **{report.flaky_count}** · "
+            f"**Always Failing**: {report.always_failing_count}"
+        ),
+    ]
+
+    if not report.entries:
+        out.append("")
+        out.append("No flaky tests detected.")
+        return "\n".join(out)
+
+    out.extend(
+        [
+            "",
+            "| # | Test | Runs | Pass / Fail | Flips | Flip Rate | Pass Rate | History |",
+            "| :-: | :--- | ---: | :---: | ---: | ---: | ---: | :---: |",
+        ]
+    )
+
+    for idx, e in enumerate(report.entries, start=1):
+        status_note = "" if e.is_flaky else " *(always failing)*"
+        out.append(
+            f"| {idx} | `{_md_escape(e.name)}` | {e.runs} | "
+            f"{e.pass_count} / {e.fail_count} | {e.flips} | "
+            f"**{e.flip_rate * 100:.0f}%** | {e.pass_rate * 100:.0f}% | "
+            f"`{e.history}`{status_note} |"
+        )
+
+    return "\n".join(out)
+
+
+def format_flaky_report(
+    report: FlakyReport,
+    *,
+    fmt: str = "text",
+    color: bool = False,
+) -> str:
+    """Dispatch a FlakyReport to the requested output formatter."""
+    if fmt == "text":
+        return format_flaky_text(report, color=color)
+    if fmt == "json":
+        return format_flaky_json(report)
+    if fmt == "markdown":
+        return format_flaky_markdown(report)
+    raise ValueError(f"Unsupported format: {fmt!r}")
+
+
+__all__ = [
+    "FlakyEntry",
+    "FlakyReport",
+    "detect_flaky_texts",
+    "extract_test_outcomes",
+    "format_flaky_json",
+    "format_flaky_markdown",
+    "format_flaky_report",
+    "format_flaky_text",
+]

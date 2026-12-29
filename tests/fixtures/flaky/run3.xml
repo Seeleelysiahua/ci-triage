@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="pytest" tests="4" failures="1" errors="1" skipped="0" time="1.870" timestamp="2026-04-03T08:00:00Z">
+    <testcase classname="tests.auth" name="test_jwt_signature" time="0.118" />
+    <testcase classname="tests.billing" name="test_tax_rounding" time="0.312">
+      <error message="DecimalException: rounding overflow" type="DecimalException">tests/billing/test_tax.py:42: DecimalException</error>
+    </testcase>
+    <testcase classname="tests.checkout" name="test_payment_webhook" time="0.690" />
+    <testcase classname="tests.search" name="test_cache_invalidation" time="0.750">
+      <failure message="AssertionError: stale cache entry returned after invalidation" type="AssertionError">tests/search/test_cache.py:61: AssertionError</failure>
+    </testcase>
+  </testsuite>
+</testsuites>

@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="pytest" tests="4" failures="1" errors="0" skipped="0" time="1.640" timestamp="2026-04-01T08:00:00Z">
+    <testcase classname="tests.auth" name="test_jwt_signature" time="0.120" />
+    <testcase classname="tests.billing" name="test_tax_rounding" time="0.310">
+      <failure message="AssertionError: expected 19.99 == 20.00" type="AssertionError">tests/billing/test_tax.py:42: AssertionError</failure>
+    </testcase>
+    <testcase classname="tests.checkout" name="test_payment_webhook" time="0.680" />
+    <testcase classname="tests.search" name="test_cache_invalidation" time="0.530" />
+  </testsuite>
+</testsuites>
