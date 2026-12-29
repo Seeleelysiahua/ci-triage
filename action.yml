@@ -1,0 +1,212 @@
+name: "CI Triage"
+description: "Deterministic, zero-dependency CI/build log failure root-cause extractor and duration regression comparator."
+author: "Seeleelysiahua"
+
+branding:
+  icon: "activity"
+  color: "blue"
+
+inputs:
+  mode:
+    description: "Execution mode: 'analyze' to extract failure root causes or 'diff' to compare step/test durations."
+    required: false
+    default: "analyze"
+  log-file:
+    description: "Path to the CI/build log file to analyze (required when mode is 'analyze')."
+    required: false
+    default: ""
+  baseline-file:
+    description: "Path to the baseline log or JUnit XML file (required when mode is 'diff')."
+    required: false
+    default: ""
+  current-file:
+    description: "Path to the current log or JUnit XML file (required when mode is 'diff')."
+    required: false
+    default: ""
+  format:
+    description: "Output report format ('markdown', 'text', 'json', 'sarif', or 'html')."
+    required: false
+    default: "markdown"
+  threshold:
+    description: "Regression threshold for 'diff' mode (e.g. '20%', '2s', or '20%,2s')."
+    required: false
+    default: ""
+  max-failures:
+    description: "Maximum unique failures to display in 'analyze' mode (0 for unlimited)."
+    required: false
+    default: ""
+  config:
+    description: "Optional path to a .ci-triage.toml or pyproject.toml configuration file."
+    required: false
+    default: ""
+  post-summary:
+    description: "Append a Markdown summary to $GITHUB_STEP_SUMMARY ('true' or 'false')."
+    required: false
+    default: "true"
+  fail-on-error:
+    description: "Fail the workflow step when failures or threshold regressions are detected ('true' or 'false')."
+    required: false
+    default: "false"
+  python-version:
+    description: "Python version to install and run ci-triage with (>=3.11)."
+    required: false
+    default: "3.12"
+
+outputs:
+  status:
+    description: "Triage result status: 'passed', 'failed', or 'regressed'."
+    value: ${{ steps.triage.outputs.status }}
+  report-file:
+    description: "Path to the generated report file."
+    value: ${{ steps.triage.outputs.report-file }}
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: ${{ inputs.python-version }}
+
+    - name: Install ci-triage
+      shell: bash
+      run: |
+        set -euo pipefail
+        python -m pip install --no-deps --quiet "${GITHUB_ACTION_PATH}"
+
+    - name: Run ci-triage
+      id: triage
+      shell: bash
+      env:
+        INPUT_MODE: ${{ inputs.mode }}
+        INPUT_LOG_FILE: ${{ inputs.log-file }}
+        INPUT_BASELINE_FILE: ${{ inputs.baseline-file }}
+        INPUT_CURRENT_FILE: ${{ inputs.current-file }}
+        INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_MAX_FAILURES: ${{ inputs.max-failures }}
+        INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_POST_SUMMARY: ${{ inputs.post-summary }}
+        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+      run: |
+        set -euo pipefail
+
+        case "${INPUT_FORMAT}" in
+          markdown) EXT="md" ;;
+          json)     EXT="json" ;;
+          sarif)    EXT="sarif" ;;
+          html)     EXT="html" ;;
+          text)     EXT="txt" ;;
+          *)
+            echo "::error::Unsupported format '${INPUT_FORMAT}'. Expected markdown, text, json, sarif, or html."
+            exit 2
+            ;;
+        esac
+
+        TEMP_DIR="${RUNNER_TEMP:-/tmp}"
+        REPORT_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-report.${EXT}"
+        STATUS="passed"
+
+        if [[ "${INPUT_MODE}" == "analyze" ]]; then
+          if [[ -z "${INPUT_LOG_FILE}" ]]; then
+            echo "::error::'log-file' input is required when mode is 'analyze'."
+            exit 2
+          fi
+
+          args=(analyze "${INPUT_LOG_FILE}" --format "${INPUT_FORMAT}")
+          if [[ -n "${INPUT_MAX_FAILURES}" ]]; then
+            args+=(--max-failures "${INPUT_MAX_FAILURES}")
+          fi
+          if [[ -n "${INPUT_CONFIG}" ]]; then
+            args+=(--config "${INPUT_CONFIG}")
+          fi
+
+          set +e
+          ci-triage "${args[@]}" > "${REPORT_FILE}"
+          rc=$?
+          set -e
+
+          if [[ "${rc}" -eq 0 ]]; then
+            STATUS="passed"
+          elif [[ "${rc}" -eq 1 ]]; then
+            STATUS="failed"
+          else
+            exit "${rc}"
+          fi
+
+          if [[ "${INPUT_POST_SUMMARY}" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
+              cat "${REPORT_FILE}" >> "${GITHUB_STEP_SUMMARY}"
+            else
+              summary_args=(analyze "${INPUT_LOG_FILE}" --format markdown)
+              if [[ -n "${INPUT_MAX_FAILURES}" ]]; then
+                summary_args+=(--max-failures "${INPUT_MAX_FAILURES}")
+              fi
+              if [[ -n "${INPUT_CONFIG}" ]]; then
+                summary_args+=(--config "${INPUT_CONFIG}")
+              fi
+              set +e
+              ci-triage "${summary_args[@]}" >> "${GITHUB_STEP_SUMMARY}"
+              set -e
+            fi
+          fi
+
+        elif [[ "${INPUT_MODE}" == "diff" ]]; then
+          if [[ -z "${INPUT_BASELINE_FILE}" || -z "${INPUT_CURRENT_FILE}" ]]; then
+            echo "::error::'baseline-file' and 'current-file' inputs are required when mode is 'diff'."
+            exit 2
+          fi
+
+          args=(diff "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}" --format "${INPUT_FORMAT}" --fail-on-regression)
+          if [[ -n "${INPUT_THRESHOLD}" ]]; then
+            args+=(--threshold "${INPUT_THRESHOLD}")
+          fi
+          if [[ -n "${INPUT_CONFIG}" ]]; then
+            args+=(--config "${INPUT_CONFIG}")
+          fi
+
+          set +e
+          ci-triage "${args[@]}" > "${REPORT_FILE}"
+          rc=$?
+          set -e
+
+          if [[ "${rc}" -eq 0 ]]; then
+            STATUS="passed"
+          elif [[ "${rc}" -eq 1 ]]; then
+            STATUS="regressed"
+          else
+            exit "${rc}"
+          fi
+
+          if [[ "${INPUT_POST_SUMMARY}" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+            if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
+              cat "${REPORT_FILE}" >> "${GITHUB_STEP_SUMMARY}"
+            else
+              summary_args=(diff "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}" --format markdown)
+              if [[ -n "${INPUT_THRESHOLD}" ]]; then
+                summary_args+=(--threshold "${INPUT_THRESHOLD}")
+              fi
+              if [[ -n "${INPUT_CONFIG}" ]]; then
+                summary_args+=(--config "${INPUT_CONFIG}")
+              fi
+              set +e
+              ci-triage "${summary_args[@]}" >> "${GITHUB_STEP_SUMMARY}"
+              set -e
+            fi
+          fi
+
+        else
+          echo "::error::Unsupported mode '${INPUT_MODE}'. Expected 'analyze' or 'diff'."
+          exit 2
+        fi
+
+        if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+          {
+            echo "status=${STATUS}"
+            echo "report-file=${REPORT_FILE}"
+          } >> "${GITHUB_OUTPUT}"
+        fi
+
+        if [[ "${INPUT_FAIL_ON_ERROR}" == "true" && "${STATUS}" != "passed" ]]; then
+          exit 1
+        fi
