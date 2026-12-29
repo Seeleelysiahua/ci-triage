@@ -188,3 +188,137 @@ class AnalysisReport:
             "summary": self.summary.to_dict(),
             "failures": [item.to_dict() for item in self.failures],
         }
+
+
+@dataclass(slots=True)
+class TimingItem:
+    """A single measured CI step or test-case duration extracted from a log."""
+
+    name: str
+    kind: str  # "step" | "test"
+    duration_ms: float
+    source_line: int | None = None
+
+
+@dataclass(slots=True)
+class ThresholdSpec:
+    """Regression filtering threshold (OR semantics when both fields are set)."""
+
+    min_pct: float | None = None
+    min_delta_ms: float | None = None
+
+    def matches(self, delta_ms: float, pct_change: float | None) -> bool:
+        if delta_ms <= 0:
+            return False
+        if self.min_pct is None and self.min_delta_ms is None:
+            return True
+        pct_hit = (
+            self.min_pct is not None
+            and pct_change is not None
+            and pct_change >= self.min_pct
+        )
+        delta_hit = self.min_delta_ms is not None and delta_ms >= self.min_delta_ms
+        return pct_hit or delta_hit
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "min_pct": self.min_pct,
+            "min_delta_ms": self.min_delta_ms,
+        }
+
+
+@dataclass(slots=True)
+class DiffEntry:
+    """Duration comparison between baseline and current for a matched step/test."""
+
+    name: str
+    kind: str
+    baseline_ms: float
+    current_ms: float
+    delta_ms: float
+    pct_change: float | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "kind": self.kind,
+            "baseline_ms": round(self.baseline_ms, 2),
+            "current_ms": round(self.current_ms, 2),
+            "delta_ms": round(self.delta_ms, 2),
+            "pct_change": round(self.pct_change, 2) if self.pct_change is not None else None,
+        }
+
+
+@dataclass(slots=True)
+class UnmatchedTiming:
+    """A step or test that only appeared in baseline (removed) or current (added)."""
+
+    name: str
+    kind: str
+    duration_ms: float
+
+    def to_dict(self, field_name: str) -> dict[str, Any]:
+        return {
+            "name": self.name,
+            "kind": self.kind,
+            field_name: round(self.duration_ms, 2),
+        }
+
+
+@dataclass(slots=True)
+class DiffSummary:
+    """Aggregate summary statistics for a `ci-triage diff` comparison."""
+
+    matched_count: int
+    regressed_count: int
+    improved_count: int
+    added_count: int
+    removed_count: int
+    baseline_total_ms: float
+    current_total_ms: float
+    total_delta_ms: float
+    total_pct_change: float | None
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "matched_count": self.matched_count,
+            "regressed_count": self.regressed_count,
+            "improved_count": self.improved_count,
+            "added_count": self.added_count,
+            "removed_count": self.removed_count,
+            "baseline_total_ms": round(self.baseline_total_ms, 2),
+            "current_total_ms": round(self.current_total_ms, 2),
+            "total_delta_ms": round(self.total_delta_ms, 2),
+            "total_pct_change": (
+                round(self.total_pct_change, 2)
+                if self.total_pct_change is not None
+                else None
+            ),
+        }
+
+
+@dataclass
+class DiffReport:
+    """Complete output model for `ci-triage diff`."""
+
+    baseline: str
+    current: str
+    threshold: ThresholdSpec
+    summary: DiffSummary
+    regressions: list[DiffEntry]
+    added: list[UnmatchedTiming]
+    removed: list[UnmatchedTiming]
+    schema_version: str = "1.0"
+
+    def to_dict(self) -> dict[str, Any]:
+        return {
+            "schema_version": self.schema_version,
+            "command": "diff",
+            "baseline": self.baseline,
+            "current": self.current,
+            "threshold": self.threshold.to_dict(),
+            "summary": self.summary.to_dict(),
+            "regressions": [r.to_dict() for r in self.regressions],
+            "added": [a.to_dict("current_ms") for a in self.added],
+            "removed": [r.to_dict("baseline_ms") for r in self.removed],
+        }

@@ -1,0 +1,10 @@
+2026-04-21T12:00:00.0000000Z ##[group]Run pytest with durations
+2026-04-21T12:00:00.1000000Z ##[command]pytest --durations=0
+2026-04-21T12:00:09.1000000Z ============================= slowest durations ==============================
+2026-04-21T12:00:09.1100000Z 3.82s call     tests/test_search.py::test_fulltext_index
+2026-04-21T12:00:09.1200000Z 2.95s call     tests/test_export.py::test_csv_stream
+2026-04-21T12:00:09.1300000Z 0.80s call     tests/test_auth.py::test_bcrypt_hash
+2026-04-21T12:00:09.1400000Z 0.65s call     tests/test_search.py::test_vector_ranking
+2026-04-21T12:00:09.1500000Z 0.14s setup    tests/test_db.py::test_connection_pool
+2026-04-21T12:00:09.2000000Z 5 passed in 9.10s
+2026-04-21T12:00:09.3000000Z ##[endgroup]

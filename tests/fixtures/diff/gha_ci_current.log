@@ -1,0 +1,32 @@
+2026-04-21T10:00:00.0000000Z ##[group]Checkout repository
+2026-04-21T10:00:00.0500000Z ##[command]git checkout feat/search
+2026-04-21T10:00:00.8500000Z HEAD is now at f9e8d7c
+2026-04-21T10:00:01.6000000Z ##[endgroup]
+2026-04-21T10:00:01.7000000Z ##[group]Install dependencies
+2026-04-21T10:00:01.7500000Z ##[command]pip install -r requirements.txt
+2026-04-21T10:00:05.8500000Z Successfully installed 43 packages
+2026-04-21T10:00:09.9000000Z ##[endgroup]
+2026-04-21T10:00:10.0000000Z ##[group]Typecheck
+2026-04-21T10:00:10.0500000Z ##[command]mypy src/
+2026-04-21T10:00:12.4500000Z Success: no issues found
+2026-04-21T10:00:14.8000000Z ##[endgroup]
+2026-04-21T10:00:14.9000000Z ##[group]Lint
+2026-04-21T10:00:14.9500000Z ##[command]ruff check .
+2026-04-21T10:00:16.0000000Z All checks passed!
+2026-04-21T10:00:17.0000000Z ##[endgroup]
+2026-04-21T10:00:17.1000000Z ##[group]SBOM license check
+2026-04-21T10:00:17.1500000Z ##[command]cyclonedx-py requirements
+2026-04-21T10:00:18.9000000Z SBOM generated
+2026-04-21T10:00:20.6000000Z ##[endgroup]
+2026-04-21T10:00:20.7000000Z ##[group]Unit tests
+2026-04-21T10:00:20.7500000Z ##[command]pytest tests/unit
+2026-04-21T10:00:23.8500000Z 245 passed in 5.9s
+2026-04-21T10:00:26.9000000Z ##[endgroup]
+2026-04-21T10:00:27.0000000Z ##[group]Run integration tests
+2026-04-21T10:00:27.0500000Z ##[command]pytest tests/integration
+2026-04-21T10:00:41.3000000Z 64 passed in 27.9s
+2026-04-21T10:00:55.5000000Z ##[endgroup]
+2026-04-21T10:00:55.6000000Z ##[group]Build Docker image
+2026-04-21T10:00:55.6500000Z ##[command]docker build -t app:curr .
+2026-04-21T10:01:07.6500000Z Successfully tagged app:curr
+2026-04-21T10:01:19.6000000Z ##[endgroup]
