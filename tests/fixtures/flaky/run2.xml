@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<testsuites>
+  <testsuite name="pytest" tests="4" failures="2" errors="0" skipped="0" time="1.920" timestamp="2026-04-02T08:00:00Z">
+    <testcase classname="tests.auth" name="test_jwt_signature" time="0.115" />
+    <testcase classname="tests.billing" name="test_tax_rounding" time="0.305">
+      <failure message="AssertionError: expected 19.99 == 20.00" type="AssertionError">tests/billing/test_tax.py:42: AssertionError</failure>
+    </testcase>
+    <testcase classname="tests.checkout" name="test_payment_webhook" time="0.980">
+      <failure message="TimeoutError: webhook callback did not arrive within 500ms" type="TimeoutError">tests/checkout/test_webhook.py:88: TimeoutError</failure>
+    </testcase>
+    <testcase classname="tests.search" name="test_cache_invalidation" time="0.520" />
+  </testsuite>
+</testsuites>

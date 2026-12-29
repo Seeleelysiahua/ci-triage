@@ -43,6 +43,22 @@ inputs:
     description: "Append a Markdown summary to $GITHUB_STEP_SUMMARY ('true' or 'false')."
     required: false
     default: "true"
+  post-pr-comment:
+    description: "Create or update a sticky pull request comment with the Markdown triage report ('true' or 'false')."
+    required: false
+    default: "false"
+  comment-tag:
+    description: "Sticky comment marker tag so multiple jobs in one pull request do not overwrite each other."
+    required: false
+    default: "ci-triage"
+  github-token:
+    description: "GitHub token passed via GH_TOKEN for sticky pull request comment API calls."
+    required: false
+    default: ${{ github.token }}
+  upload-sarif:
+    description: "Upload the generated SARIF report to GitHub Code Scanning when format is 'sarif' ('true' or 'false')."
+    required: false
+    default: "false"
   fail-on-error:
     description: "Fail the workflow step when failures or threshold regressions are detected ('true' or 'false')."
     required: false
@@ -87,7 +103,7 @@ runs:
         INPUT_MAX_FAILURES: ${{ inputs.max-failures }}
         INPUT_CONFIG: ${{ inputs.config }}
         INPUT_POST_SUMMARY: ${{ inputs.post-summary }}
-        INPUT_FAIL_ON_ERROR: ${{ inputs.fail-on-error }}
+        INPUT_POST_PR_COMMENT: ${{ inputs.post-pr-comment }}
       run: |
         set -euo pipefail
 
@@ -105,7 +121,12 @@ runs:
 
         TEMP_DIR="${RUNNER_TEMP:-/tmp}"
         REPORT_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-report.${EXT}"
+        MARKDOWN_FILE=""
         STATUS="passed"
+        NEED_MARKDOWN="false"
+        if [[ "${INPUT_POST_SUMMARY}" == "true" || "${INPUT_POST_PR_COMMENT}" == "true" ]]; then
+          NEED_MARKDOWN="true"
+        fi
 
         if [[ "${INPUT_MODE}" == "analyze" ]]; then
           if [[ -z "${INPUT_LOG_FILE}" ]]; then
@@ -134,10 +155,11 @@ runs:
             exit "${rc}"
           fi
 
-          if [[ "${INPUT_POST_SUMMARY}" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          if [[ "${NEED_MARKDOWN}" == "true" ]]; then
             if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
-              cat "${REPORT_FILE}" >> "${GITHUB_STEP_SUMMARY}"
+              MARKDOWN_FILE="${REPORT_FILE}"
             else
+              MARKDOWN_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-summary.md"
               summary_args=(analyze "${INPUT_LOG_FILE}" --format markdown)
               if [[ -n "${INPUT_MAX_FAILURES}" ]]; then
                 summary_args+=(--max-failures "${INPUT_MAX_FAILURES}")
@@ -146,10 +168,9 @@ runs:
                 summary_args+=(--config "${INPUT_CONFIG}")
               fi
               set +e
-              ci-triage "${summary_args[@]}" >> "${GITHUB_STEP_SUMMARY}"
+              ci-triage "${summary_args[@]}" > "${MARKDOWN_FILE}"
               set -e
             fi
-            printf '\n' >> "${GITHUB_STEP_SUMMARY}"
           fi
 
         elif [[ "${INPUT_MODE}" == "diff" ]]; then
@@ -179,10 +200,11 @@ runs:
             exit "${rc}"
           fi
 
-          if [[ "${INPUT_POST_SUMMARY}" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
+          if [[ "${NEED_MARKDOWN}" == "true" ]]; then
             if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
-              cat "${REPORT_FILE}" >> "${GITHUB_STEP_SUMMARY}"
+              MARKDOWN_FILE="${REPORT_FILE}"
             else
+              MARKDOWN_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-summary.md"
               summary_args=(diff "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}" --format markdown)
               if [[ -n "${INPUT_THRESHOLD}" ]]; then
                 summary_args+=(--threshold "${INPUT_THRESHOLD}")
@@ -191,10 +213,9 @@ runs:
                 summary_args+=(--config "${INPUT_CONFIG}")
               fi
               set +e
-              ci-triage "${summary_args[@]}" >> "${GITHUB_STEP_SUMMARY}"
+              ci-triage "${summary_args[@]}" > "${MARKDOWN_FILE}"
               set -e
             fi
-            printf '\n' >> "${GITHUB_STEP_SUMMARY}"
           fi
 
         else
@@ -202,13 +223,52 @@ runs:
           exit 2
         fi
 
+        if [[ "${INPUT_POST_SUMMARY}" == "true" && -n "${GITHUB_STEP_SUMMARY:-}" && -n "${MARKDOWN_FILE}" && -f "${MARKDOWN_FILE}" ]]; then
+          cat "${MARKDOWN_FILE}" >> "${GITHUB_STEP_SUMMARY}"
+          printf '\n' >> "${GITHUB_STEP_SUMMARY}"
+        fi
+
         if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
           {
             echo "status=${STATUS}"
             echo "report-file=${REPORT_FILE}"
+            echo "markdown-file=${MARKDOWN_FILE}"
           } >> "${GITHUB_OUTPUT}"
         fi
 
-        if [[ "${INPUT_FAIL_ON_ERROR}" == "true" && "${STATUS}" != "passed" ]]; then
+    - name: Post sticky PR comment
+      if: ${{ inputs.post-pr-comment == 'true' && github.event.pull_request.number != '' }}
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_REPO: ${{ github.repository }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        COMMENT_TAG: ${{ inputs.comment-tag }}
+        MARKDOWN_FILE: ${{ steps.triage.outputs.markdown-file }}
+      run: |
+        set -euo pipefail
+        if [[ -z "${MARKDOWN_FILE}" || ! -f "${MARKDOWN_FILE}" ]]; then
+          echo "::error::Markdown report file for sticky PR comment was not generated."
           exit 1
         fi
+        python -m ci_triage.pr_comment \
+          --repo "${PR_REPO}" \
+          --pr "${PR_NUMBER}" \
+          --tag "${COMMENT_TAG}" \
+          --body-file "${MARKDOWN_FILE}"
+
+    - name: Upload SARIF report
+      if: ${{ inputs.upload-sarif == 'true' && inputs.format == 'sarif' }}
+      uses: github/codeql-action/upload-sarif@v3
+      with:
+        sarif_file: ${{ steps.triage.outputs.report-file }}
+
+    - name: Enforce fail-on-error
+      if: ${{ inputs.fail-on-error == 'true' && steps.triage.outputs.status != 'passed' }}
+      shell: bash
+      env:
+        TRIAGE_STATUS: ${{ steps.triage.outputs.status }}
+      run: |
+        set -euo pipefail
+        echo "::error::ci-triage finished with status '${TRIAGE_STATUS}' and fail-on-error is enabled."
+        exit 1
