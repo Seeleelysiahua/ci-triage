@@ -138,8 +138,8 @@ ci-triage/
 - [x] Add 10,000-line noisy log performance benchmark test (< 500 ms assertion), malformed UTF-8 / truncated log robustness tests, and full exit-code verification tests; verify `pytest` passes 100%
 
 ### Phase 3: Polish, Stdin End-to-End Verification & Open-Source Release Readiness
-- [ ] Polish terminal `text` formatting (layout density, ANSI color hierarchy, `NO_COLOR`/TTY handling) and verify GitHub PR `markdown` + `json` outputs
-- [ ] End-to-end verification of `stdin` piping (`cat ... | ci-triage analyze`), file arguments, and `diff` CLI workflows
-- [ ] Write comprehensive `README.md` with real terminal output examples, Markdown PR comment preview, architecture guide, and extension instructions for adding new parsers
-- [ ] Configure GitHub Actions workflow `.github/workflows/ci.yml` (Python 3.11 / 3.12 / 3.13 matrix, `pytest`, CLI smoke checks)
-- [ ] Run full test suite & performance checks and update final `PLAN.md` checkboxes
+- [x] Polish terminal `text` formatting (layout density, ANSI color hierarchy, `NO_COLOR`/TTY handling) and verify GitHub PR `markdown` + `json` outputs
+- [x] End-to-end verification of `stdin` piping (`cat ... | ci-triage analyze`), file arguments, and `diff` CLI workflows
+- [x] Write comprehensive `README.md` with real terminal output examples, Markdown PR comment preview, architecture guide, and extension instructions for adding new parsers
+- [x] Configure GitHub Actions workflow `.github/workflows/ci.yml` (Python 3.11 / 3.12 / 3.13 matrix, `pytest`, CLI smoke checks)
+- [x] Run full test suite & performance checks and update final `PLAN.md` checkboxes
