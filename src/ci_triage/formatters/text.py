@@ -27,9 +27,9 @@ def format_analysis_text(report: AnalysisReport, *, color: bool = False) -> str:
     frameworks_str = ", ".join(report.frameworks) if report.frameworks else "none"
 
     if report.status == "failed":
-        badge = _style("FAILED", _BOLD, _RED, enabled=color)
+        badge = _style("✖ FAILED", _BOLD, _RED, enabled=color)
     else:
-        badge = _style("PASSED", _BOLD, _GREEN, enabled=color)
+        badge = _style("✔ PASSED", _BOLD, _GREEN, enabled=color)
 
     header = (
         f"ci-triage {badge}  "
@@ -90,12 +90,13 @@ def format_analysis_text(report: AnalysisReport, *, color: bool = False) -> str:
             )
 
         if item.context:
+            gutter = _style("│", _DIM, enabled=color)
             lines.append(f"   {_style('Context:', _DIM, enabled=color)}")
             for ctx_line in item.context:
                 if ctx_line.startswith("... (") and ctx_line.endswith(") ..."):
-                    lines.append(f"     {_style(ctx_line, _YELLOW, enabled=color)}")
+                    lines.append(f"   {gutter} {_style(ctx_line, _YELLOW, enabled=color)}")
                 else:
-                    lines.append(f"     {ctx_line}")
+                    lines.append(f"   {gutter} {ctx_line}")
 
         if idx < len(report.failures):
             lines.append("")
@@ -144,9 +145,9 @@ def format_diff_text(report: DiffReport, *, color: bool = False) -> str:
     lines: list[str] = []
 
     if report.regressions:
-        badge = _style("REGRESSIONS", _BOLD, _RED, enabled=color)
+        badge = _style("▲ REGRESSIONS", _BOLD, _RED, enabled=color)
     else:
-        badge = _style("NO REGRESSIONS", _BOLD, _GREEN, enabled=color)
+        badge = _style("✔ NO REGRESSIONS", _BOLD, _GREEN, enabled=color)
 
     lines.append(
         f"ci-triage diff {badge}  "
