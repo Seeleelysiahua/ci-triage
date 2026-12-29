@@ -191,3 +191,11 @@ ci-triage/
 - [x] Add reusable Composite GitHub Action (`action.yml`) for `uses: Seeleelysiahua/ci-triage@v0.3.0` supporting `analyze` and `diff` modes, `$GITHUB_STEP_SUMMARY`, and report outputs
 - [x] Complete Pass 1 security/performance hardening across parsers and core engine (eliminate exponential/polynomial ReDoS risks, Windows `C:\...` path support, passing-log false-positive suppression, nested JUnit `<testsuite>` extraction, zero-baseline regression detection, dynamic Markdown code fences, `gh` CLI timeout & flag-injection guards)
 - [x] Modernize `pyproject.toml` to PEP 639 (`license = "MIT"`, `license-files = ["LICENSE"]`, `setuptools>=77.0`), bump version to `0.3.0`, expand `tests/test_e2e_cli.py`, and update `SPEC.md`, `PLAN.md`, and `README.md`
+
+### v0.3.1 & v0.4.0 Iteration: Multi-CI Platforms, Failure Fingerprinting, Flaky Detector & Sticky PR Comments
+- [x] `v0.3.1`: Fix nested `##[group]` total double-counting, strict sub-framework alias scoping, dead regex cleanup, Actions v6 upgrade, and live `dogfood-action` CI Job
+- [x] `v0.4.0`: Deterministic failure fingerprinting & `ci-triage diff-failures` (`new` / `existing` / `fixed`, `--fail-on-new`)
+- [x] `v0.4.0`: Flaky test stability engine (`ci-triage flaky` & `ci-triage gha flaky`) across JUnit XML and pytest/go/cargo/jest logs
+- [x] `v0.4.0`: Multi-CI platform support in `cleaner.py` & `platform_ci.py` (GitLab CI, Buildkite, Azure Pipelines)
+- [x] `v0.4.0`: Sticky PR comment management (`pr_comment.py`) & `post-pr-comment` + `upload-sarif` support in `action.yml`
+- [x] `v0.4.0`: Wire CLI, verify 334+ tests + AST zero-dependency scan, open PR #6, and publish `v0.4.0`

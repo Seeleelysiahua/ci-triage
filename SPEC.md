@@ -111,18 +111,44 @@ ci-triage trend <LOG_1> <LOG_2> [LOG_3 ...] [OPTIONS]
 
 ---
 
-### 2.4 Subcommand: `ci-triage gha` (`v0.2.0`)
+### 2.4 Subcommand: `ci-triage gha` (`v0.2.0` / `v0.4.0`)
 
-Live GitHub Actions triage & diff wrapper backed by the user's authenticated `gh` CLI (zero Python network dependencies).
+Live GitHub Actions triage, diff, & flaky detector backed by the user's authenticated `gh` CLI (zero Python network dependencies).
 
 ```text
 ci-triage gha analyze <RUN_ID> [-R owner/repo] [--format text|json|markdown|sarif|html] [analyze options...]
 ci-triage gha diff <BASELINE_RUN_ID> <CURRENT_RUN_ID> [-R owner/repo] [--format text|json|markdown|html] [--threshold SPEC] [diff options...]
+ci-triage gha flaky [--workflow ci.yml] [--branch main] [--limit 10] [-R owner/repo] [--format text|json|markdown] [--fail-on-flaky]
 ```
 
 - `gha analyze`: Fetches failed logs via `gh run view <RUN_ID> --log-failed` (falling back to `--log` if empty) and pipes directly into `analyze_text`.
 - `gha diff`: Fetches logs for both runs via `gh run view <ID> --log` and compares them with `diff_texts`.
+- `gha flaky`: Fetches recent completed workflow runs via `gh run list` + `gh run view --log` and runs flaky test detection.
 - Exits with code `2` with actionable instructions if `gh` is missing or unauthenticated.
+
+---
+
+### 2.5 Subcommand: `ci-triage diff-failures` (`v0.4.0`)
+
+Compares deterministic SHA-256 failure fingerprints between a baseline log and a current PR log to classify failures into **New**, **Pre-existing**, and **Fixed**.
+
+```text
+ci-triage diff-failures <BASELINE_LOG> <CURRENT_LOG> [--format text|json|markdown] [--framework auto|...] [--config PATH] [--fail-on-new]
+```
+
+- Exits with code `1` when `--fail-on-new` is set and one or more new failures were introduced.
+
+---
+
+### 2.6 Subcommand: `ci-triage flaky` (`v0.4.0`)
+
+Detects flaky tests flipping between pass and fail across 2+ chronological logs or JUnit XML files.
+
+```text
+ci-triage flaky <LOG_1> <LOG_2> [LOG_3 ...] [--format text|json|markdown] [--top N] [--min-flips N] [--include-always-failing] [--fail-on-flaky]
+```
+
+- Exits with code `1` when `--fail-on-flaky` is set and one or more flaky tests are detected.
 
 ---
 
@@ -147,9 +173,9 @@ The cleaning engine performs a single-pass deterministic normalization over raw 
    - Strip NUL bytes (`\x00`).
 2. **ANSI Escape Stripping**:
    - Remove CSI (`\x1b[...`), OSC (`\x1b]...\x07` / `\x1b]...\x1b\\`), and single-character escape sequences.
-3. **GitHub Actions Metadata Extraction**:
-   - Strip ISO-8601 UTC timestamp prefix (`YYYY-MM-DDTHH:MM:SS(.fffffff)?Z `) while storing parsed timestamp metadata on `LogLine` for duration calculation.
-   - Recognize and track `##[group]<name>` and `##[endgroup]` boundaries as `LogGroup` spans (markers are stripped from cleaned text).
+3. **Multi-CI Platform Metadata Extraction** (GitHub Actions, GitLab CI, Buildkite, Azure Pipelines):
+   - Strip ISO-8601 UTC timestamp prefix (`YYYY-MM-DDTHH:MM:SS(.fffffff)?Z `), bracketed ISO timestamps, Buildkite `_bk;t=` timestamps, and `gh run view --log` `<job>\t<step>\t` prefixes while storing parsed timestamp metadata on `LogLine` for duration calculation.
+   - Recognize and track step spans across GitHub Actions (`##[group]`/`##[endgroup]`), GitLab CI (`section_start:<epoch>:<id>`/`section_end`), Buildkite (`---`/`+++`/`~~~`), and Azure Pipelines (`##[section]Starting:`/`Finishing:`).
    - Recognize `##[command]<cmd>`, `##[error]<msg>`, `##[warning]<msg>`, `##[notice]<msg>` annotations, preserving semantic tags and command history.
 4. **Progress Bar & Spinner Filtering**:
    - Drop noise-only lines matching terminal progress bars (e.g., `[=====>   ] 42%`, `━━━ 12.4/45.0 MB`, npm/pip/cargo/docker download/extracting progress spam, standalone spinner frames).

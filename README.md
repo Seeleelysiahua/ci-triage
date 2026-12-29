@@ -34,9 +34,12 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
 - **Duration Regression Diffing & Multi-Run Trends** (`ci-triage diff`, `ci-triage trend`):
   - Aligns GitHub Actions groups, `gh run view --log` steps, Docker BuildKit steps, `pytest --durations`, Jest/Vitest, Go, Cargo, and **JUnit XML** reports (`xml.etree.ElementTree`, zero dependencies) — resilient to step reordering.
   - Reports both **Top N Regressions** and **Top Improvements (speedups)**, highlights **Added** and **Removed** steps/tests, and tracks creeping multi-run slowdowns with Unicode sparklines (`▁▂▄█`).
+- **Failure Fingerprinting & Flaky Test Detection** (`ci-triage diff-failures`, `ci-triage flaky`, `ci-triage gha flaky`):
+  - Computes deterministic SHA-256 failure fingerprints to classify PR build failures into **New**, **Pre-existing**, and **Fixed** (`--fail-on-new`).
+  - Detects flaky tests flipping between pass and fail across chronological logs or JUnit XML runs with flip rates and compact history strips (`✓✗✓✗`).
 - **Live GitHub Actions Integration** (`ci-triage gha`) & **Reusable Composite Action** (`action.yml`):
-  - `ci-triage gha analyze <RUN_ID>` and `ci-triage gha diff <BASE_ID> <CURR_ID>` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
-  - Drop `uses: Seeleelysiahua/ci-triage@v0.3.0` directly into any workflow to post collapsible job summaries or export SARIF/HTML/JSON reports.
+  - `ci-triage gha analyze <RUN_ID>`, `ci-triage gha diff <BASE_ID> <CURR_ID>`, and `ci-triage gha flaky --workflow ci.yml` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
+  - Drop `uses: Seeleelysiahua/ci-triage@v0.4.0` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
 - **CI-Native Output Formats**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`), collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`, **SARIF 2.1.0** (`--format sarif` for GitHub Code Scanning), and self-contained interactive **HTML5** (`--format html` for `analyze` and `diff`).
 
 ---
