@@ -147,10 +147,10 @@ ci-triage/
 ### v0.2.0 Iteration: Extended Ecosystem Parsers, JUnit/Trend Diffing, Live GHA Triage & Release Automation
 - [x] Build wheel/sdist and publish formal GitHub Release for `v0.1.0`
 - [x] Update `SPEC.md` and `PLAN.md` with `v0.2.0` roadmap
-- [ ] Add `go` (`go test` + `go build`) parser, Go test duration extraction, noisy fixtures, and tests
-- [ ] Add `linter` (`ruff` + `eslint`) parser with noisy fixtures and tests
-- [ ] Add `jvm` (`gradle` + `maven`) parser with noisy fixtures and tests
-- [ ] Enhance `diff` engine: JUnit XML timing import (`xml.etree.ElementTree`) and Top Improvements reporting across `text`/`json`/`markdown`
-- [ ] Add `ci-triage trend <LOG_1> <LOG_2> [...]` multi-run duration trend subcommand with sparklines and formatters
-- [ ] Add `ci-triage gha` subcommand (`gha analyze` & `gha diff`) delegating to authenticated `gh` CLI with full offline unit tests
-- [ ] Add automated `.github/workflows/release.yml` workflow, bump version to `0.2.0`, modernize `pyproject.toml` SPDX license, update `README.md`, verify live CI, and release `v0.2.0`
+- [x] Add `go` (`go test` + `go build`) parser, Go test duration extraction, noisy fixtures, and tests
+- [x] Add `linter` (`ruff` + `eslint`) parser with noisy fixtures and tests
+- [x] Add `jvm` (`gradle` + `maven`) parser with noisy fixtures and tests
+- [x] Enhance `diff` engine: JUnit XML timing import (`xml.etree.ElementTree`) and Top Improvements reporting across `text`/`json`/`markdown`
+- [x] Add `ci-triage trend <LOG_1> <LOG_2> [...]` multi-run duration trend subcommand with sparklines and formatters
+- [x] Add `ci-triage gha` subcommand (`gha analyze` & `gha diff`) delegating to authenticated `gh` CLI with full offline unit tests
+- [x] Add automated `.github/workflows/release.yml` workflow, bump version to `0.2.0`, modernize `pyproject.toml` keywords, update `README.md`, verify live CI, and release `v0.2.0`

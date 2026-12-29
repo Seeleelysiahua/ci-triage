@@ -19,12 +19,17 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - `pytest` (test failures, collection errors, deep recursive stack folding, parametrized root-cause deduplication)
   - `tsc` (standard `file(line,col)`, `--pretty` snippets, elaboration trees, global `tsconfig` errors)
   - `jest` / `vitest` (suite/test failures, compile errors, Node/Vitest stack traces)
+  - `go` (`go test` failures/subtests, runtime panics, `go build` / `go vet` compiler errors)
   - `cargo` (`rustc error[E0xxx]` compiler diagnostics and modern/classic `cargo test` panics)
+  - `ruff` / `eslint` (Ruff concise & full diagnostics, ESLint stylish & compact errors — warnings ignored)
   - `docker build` (BuildKit `#N ERROR:` stage failures, exit codes, and `Dockerfile:line` snippets)
+  - `gradle` / `maven` (Kotlin/Java compiler errors, Gradle JUnit & Maven Surefire failures)
   - `generic` fallback (CMake, GCC/Clang, Make, shell exit codes — with zero false positives on passing logs)
-- **Duration Regression Diffing** (`ci-triage diff`):
-  - Aligns GitHub Actions groups, Docker BuildKit steps, `pytest --durations`, Jest/Vitest, and Cargo test timings across runs — resilient to step reordering.
-  - Ranks Top N slowdowns by absolute delta and percentage change, highlights **Added** and **Removed** steps/tests, and supports `--threshold` (`20%`, `2s`, `20%,2s`) and `--fail-on-regression`.
+- **Duration Regression Diffing & Multi-Run Trends** (`ci-triage diff`, `ci-triage trend`):
+  - Aligns GitHub Actions groups, `gh run view --log` steps, Docker BuildKit steps, `pytest --durations`, Jest/Vitest, Go, Cargo, and **JUnit XML** reports (`xml.etree.ElementTree`, zero dependencies) — resilient to step reordering.
+  - Reports both **Top N Regressions** and **Top Improvements (speedups)**, highlights **Added** and **Removed** steps/tests, and tracks creeping multi-run slowdowns with Unicode sparklines (`▁▂▄█`).
+- **Live GitHub Actions Integration** (`ci-triage gha`):
+  - `ci-triage gha analyze <RUN_ID>` and `ci-triage gha diff <BASE_ID> <CURR_ID>` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
 - **CI-Native Output Formats**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`), and collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`.
 
 ---
@@ -153,7 +158,53 @@ Removed (1):
   - [step] Legacy security audit (was 3.20s)
 ```
 
-### 4. GitHub Actions Job Summary / PR Comment Integration
+### 4. Compare JUnit XML Reports (with Top Improvements) & Multi-Run Trends
+
+```bash
+ci-triage diff \
+  tests/fixtures/diff/junit_baseline.xml \
+  tests/fixtures/diff/junit_current.xml \
+  --threshold 20%
+```
+
+Actual output:
+
+```text
+ci-triage diff ▲ REGRESSIONS  tests/fixtures/diff/junit_baseline.xml -> tests/fixtures/diff/junit_current.xml
+Total: 5.20s -> 7.85s +2.65s (+51.0%) | Matched: 3 | Regressed: 2 | Improved: 1 | Added: 1 | Removed: 1 | Threshold: >=20%
+────────────────────────────────────────────────────────────────────────────
+Top Regressions (slowest first):
+   #  Kind  Step / Test                                 Base      Curr      Delta    Change
+   1  test  tests.test_search::test_fulltext_index     450ms     3.40s     +2.95s   +655.6%
+   2  test  tests.test_export::test_csv_stream         1.20s     2.65s     +1.45s   +120.8%
+
+Top Improvements (fastest speedups):
+   1  test  tests.test_auth::test_bcrypt_hash     2.80s     1.15s     -1.65s    -58.9%
+
+Added (1):
+  + [test] tests.test_search::test_vector_search (650ms)
+
+Removed (1):
+  - [test] tests.test_legacy::test_xml_feed (was 750ms)
+```
+
+Track multi-run duration trends with sparklines:
+
+```bash
+ci-triage trend run1.xml run2.xml run3.xml run4.xml --threshold 20%
+```
+
+### 5. Live GitHub Actions Triage & Diff (`ci-triage gha`)
+
+```bash
+# Extract failure root causes directly from a live GitHub Actions run
+ci-triage gha analyze 1234567890 -R owner/repo
+
+# Compare step durations across two GitHub Actions runs
+ci-triage gha diff 1234567800 1234567890 -R owner/repo --threshold 20%,2s
+```
+
+### 6. GitHub Actions Job Summary / PR Comment Integration
 
 ```yaml
 - name: Run tests and triage failures
@@ -177,7 +228,7 @@ Removed (1):
 | :--- | :--- | :--- |
 | `FILE` | `stdin` | Path to log file, or omit / pass `-` to read from `stdin`. |
 | `--format {text,json,markdown}` | `text` | Output format (`markdown` produces collapsible `<details>` blocks). |
-| `--framework {auto,pytest,tsc,jest,vitest,cargo,docker,generic}` | `auto` | Force a specific parser or auto-detect. |
+| `--framework {auto,pytest,tsc,jest,vitest,go,cargo,ruff,eslint,docker,gradle,maven,generic}` | `auto` | Force a specific parser or auto-detect. |
 | `--max-failures N` | `20` | Max unique failures to display (`0` = unlimited). |
 | `--context N` | `8` | Max folded context lines per failure. |
 | `--no-dedupe` | `false` | Disable grouping identical root causes across multiple test targets. |
