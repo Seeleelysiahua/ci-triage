@@ -1,0 +1,11 @@
+##[group]Build TypeScript packages
+##[command]npx tsc -b packages/shared packages/web
+packages/shared/src/api.ts(45,7): error TS2339: Property 'retryAfter' does not exist on type 'HttpResponse'.
+packages/web/src/components/OrderTable.tsx(128,19): error TS2322: Type 'OrderSummary[]' is not assignable to type 'RowData[]'.
+  Type 'OrderSummary' is not assignable to type 'RowData'.
+    Property 'id' is optional in type 'OrderSummary' but required in type 'RowData'.
+error TS6053: File 'tsconfig.base.json' not found.
+  The file is in the program because:
+    Root file specified for compilation
+npm ERR! Lifecycle script `build` failed with error: 2
+##[endgroup]

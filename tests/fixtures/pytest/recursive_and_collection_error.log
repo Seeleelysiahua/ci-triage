@@ -1,0 +1,121 @@
+2026-04-12T11:00:00.0000000Z ##[group]Run graph & migration tests
+2026-04-12T11:00:00.0200000Z ##[command]pytest tests/test_graph.py tests/test_migrations.py
+2026-04-12T11:00:00.0400000Z ============================= test session starts ==============================
+2026-04-12T11:00:00.0600000Z platform darwin -- Python 3.12.13, pytest-8.3.4, pluggy-1.5.0
+2026-04-12T11:00:00.0800000Z collected 18 items / 1 error
+2026-04-12T11:00:00.1000000Z 
+2026-04-12T11:00:00.1200000Z [31m==================================== ERRORS ====================================[0m
+2026-04-12T11:00:00.1400000Z [31m_________________ ERROR collecting tests/test_migrations.py ____________________[0m
+2026-04-12T11:00:00.1600000Z ImportError while importing test module '/workspace/tests/test_migrations.py'.
+2026-04-12T11:00:00.1800000Z tests/test_migrations.py:4: in <module>
+2026-04-12T11:00:00.2000000Z     from src.db.migrate import run_upgrade
+2026-04-12T11:00:00.2200000Z src/db/migrate.py:14: in <module>
+2026-04-12T11:00:00.2400000Z     import alembic_extra
+2026-04-12T11:00:00.2600000Z [31mE   ModuleNotFoundError: No module named 'alembic_extra'[0m
+2026-04-12T11:00:00.2800000Z 
+2026-04-12T11:00:00.3000000Z [31m=================================== FAILURES ===================================[0m
+2026-04-12T11:00:00.3200000Z [31m_________________________ test_deep_graph_traversal ____________________________[0m
+2026-04-12T11:00:00.3400000Z tests/test_graph.py:29: in test_deep_graph_traversal
+2026-04-12T11:00:00.3600000Z     resolve_dependencies(cyclic_graph)
+2026-04-12T11:00:00.3800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.4000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.4200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.4400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.4600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.4800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.5000000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.5200000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.5400000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.5600000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.5800000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.6000000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.6200000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.6400000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.6600000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.6800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.7000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.7200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.7400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.7600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.7800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.8000000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.8200000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.8400000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.8600000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.8800000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.9000000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.9200000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:00.9400000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:00.9600000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:00.9800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.0000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.0200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.0400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.0600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.0800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.1000000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.1200000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.1400000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.1600000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.1800000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.2000000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.2200000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.2400000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.2600000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.2800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.3000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.3200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.3400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.3600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.3800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.4000000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.4200000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.4400000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.4600000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.4800000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.5000000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.5200000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.5400000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.5600000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.5800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.6000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.6200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.6400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.6600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.6800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.7000000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.7200000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.7400000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.7600000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.7800000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.8000000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.8200000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.8400000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.8600000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.8800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.9000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.9200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:01.9400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:01.9600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:01.9800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:02.0000000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:02.0200000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:02.0400000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:02.0600000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:02.0800000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:02.1000000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:02.1200000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:02.1400000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:02.1600000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:02.1800000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:02.2000000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:02.2200000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:02.2400000Z _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _ _
+2026-04-12T11:00:02.2600000Z src/graph/resolver.py:67: in resolve_node
+2026-04-12T11:00:02.2800000Z     return [resolve_node(dep) for dep in node.deps]
+2026-04-12T11:00:02.3000000Z [31mE   RecursionError: maximum recursion depth exceeded while calling a Python object[0m
+2026-04-12T11:00:02.3200000Z =========================== short test summary info ============================
+2026-04-12T11:00:02.3400000Z ERROR tests/test_migrations.py - ModuleNotFoundError: No module named 'alembic_extra'
+2026-04-12T11:00:02.3600000Z FAILED tests/test_graph.py::test_deep_graph_traversal - RecursionError: maximum recursion depth exceeded
+2026-04-12T11:00:02.3800000Z ==================== 1 failed, 17 passed, 1 error in 2.15s =====================
+2026-04-12T11:00:02.4000000Z ##[endgroup]
