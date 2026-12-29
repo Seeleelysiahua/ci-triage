@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import re
+import xml.etree.ElementTree as ET
 
 from ci_triage.models import CleanedLog, TimingItem
 
@@ -60,13 +61,74 @@ def _normalize_buildkit_desc(desc: str) -> str:
     return desc.strip()
 
 
+def _is_junit_xml(log: CleanedLog) -> bool:
+    for ll in log.lines[:5]:
+        s = ll.text.lstrip()
+        if not s:
+            continue
+        return s.startswith(("<?xml", "<testsuites", "<testsuite"))
+    return False
+
+
+def extract_junit_timings(xml_text: str, *, kind: str = "auto") -> list[TimingItem]:
+    """Parse standard JUnit XML reports into TimingItems (zero third-party deps)."""
+    try:
+        root = ET.fromstring(xml_text)
+    except ET.ParseError:
+        return []
+
+    steps: list[TimingItem] = []
+    tests: list[TimingItem] = []
+
+    suites = [root] if root.tag == "testsuite" else list(root.findall(".//testsuite"))
+    for suite in suites:
+        suite_name = (suite.attrib.get("name") or "").strip()
+        suite_time = suite.attrib.get("time")
+        if suite_name and suite_time is not None:
+            try:
+                steps.append(
+                    TimingItem(
+                        name=suite_name,
+                        kind="step",
+                        duration_ms=max(0.0, float(suite_time) * 1000.0),
+                    )
+                )
+            except ValueError:
+                pass
+
+        for tc in suite.findall("testcase"):
+            tc_name = (tc.attrib.get("name") or "").strip()
+            tc_cls = (tc.attrib.get("classname") or "").strip()
+            tc_time = tc.attrib.get("time")
+            if not tc_name or tc_time is None:
+                continue
+            try:
+                dur_ms = max(0.0, float(tc_time) * 1000.0)
+            except ValueError:
+                continue
+            full_name = f"{tc_cls}::{tc_name}" if tc_cls else tc_name
+            tests.append(TimingItem(name=full_name, kind="test", duration_ms=dur_ms))
+
+    if kind == "step":
+        return steps
+    if kind == "test":
+        return tests
+    # For JUnit XML in `auto` mode, test cases are the primary signal (include suites too in `all`)
+    if kind == "auto" and tests:
+        return tests
+    return steps + tests
+
+
 def extract_timings(log: CleanedLog, *, kind: str = "auto") -> list[TimingItem]:
-    """Extract step and/or test-case durations from a CleanedLog.
+    """Extract step and/or test-case durations from a CleanedLog or JUnit XML.
 
     Args:
         log: A ``CleanedLog`` created with ``parse_timestamps=True``.
         kind: Filter mode: ``"auto"``, ``"all"``, ``"step"``, or ``"test"``.
     """
+    if _is_junit_xml(log):
+        return extract_junit_timings(log.text, kind=kind)
+
     steps: list[TimingItem] = []
     tests: list[TimingItem] = []
 

@@ -308,6 +308,7 @@ class DiffReport:
     regressions: list[DiffEntry]
     added: list[UnmatchedTiming]
     removed: list[UnmatchedTiming]
+    improvements: list[DiffEntry] = field(default_factory=list)
     schema_version: str = "1.0"
 
     def to_dict(self) -> dict[str, Any]:
@@ -319,6 +320,7 @@ class DiffReport:
             "threshold": self.threshold.to_dict(),
             "summary": self.summary.to_dict(),
             "regressions": [r.to_dict() for r in self.regressions],
+            "improvements": [i.to_dict() for i in self.improvements],
             "added": [a.to_dict("current_ms") for a in self.added],
             "removed": [r.to_dict("baseline_ms") for r in self.removed],
         }

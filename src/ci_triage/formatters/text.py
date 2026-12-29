@@ -188,6 +188,20 @@ def format_diff_text(report: DiffReport, *, color: bool = False) -> str:
     else:
         lines.append(_style("No regressions matching the active threshold.", _GREEN, enabled=color))
 
+    if report.improvements:
+        shown_imp = report.improvements[:5]
+        lines.append("")
+        lines.append(_style("Top Improvements (fastest speedups):", _BOLD, _GREEN, enabled=color))
+        name_w = min(44, max(16, max(len(i.name) for i in shown_imp)))
+        for idx, item in enumerate(shown_imp, start=1):
+            label = item.name if len(item.name) <= name_w else item.name[: name_w - 1] + "…"
+            delta_s = _style(f"{_fmt_delta_ms(item.delta_ms):>9}", _GREEN, enabled=color)
+            pct_s = _style(f"{_fmt_pct(item.pct_change):>8}", _BOLD, _GREEN, enabled=color)
+            lines.append(
+                f"  {idx:>2}  {item.kind:<4}  {label:<{name_w}}  "
+                f"{_fmt_ms(item.baseline_ms):>8}  {_fmt_ms(item.current_ms):>8}  {delta_s}  {pct_s}"
+            )
+
     if report.added:
         lines.append("")
         lines.append(_style(f"Added ({len(report.added)}):", _BOLD, _CYAN, enabled=color))

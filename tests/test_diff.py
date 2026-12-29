@@ -76,3 +76,28 @@ def test_diff_pytest_test_case_durations() -> None:
     assert report.regressions[0].current_ms == pytest.approx(3820.0)
     assert [a.name for a in report.added] == ["tests/test_search.py::test_vector_ranking"]
     assert [r.name for r in report.removed] == ["tests/test_legacy.py::test_old_xml_feed"]
+
+
+def test_diff_junit_xml_regressions_and_improvements() -> None:
+    base = (FIXTURES / "junit_baseline.xml").read_bytes()
+    curr = (FIXTURES / "junit_current.xml").read_bytes()
+
+    report = diff_texts(
+        base,
+        curr,
+        baseline_source="junit_baseline.xml",
+        current_source="junit_current.xml",
+        threshold=parse_threshold("20%"),
+    )
+
+    assert report.summary.matched_count == 3
+    assert [r.name for r in report.regressions] == [
+        "tests.test_search::test_fulltext_index",
+        "tests.test_export::test_csv_stream",
+    ]
+    assert len(report.improvements) == 1
+    assert report.improvements[0].name == "tests.test_auth::test_bcrypt_hash"
+    assert report.improvements[0].delta_ms == pytest.approx(-1650.0)
+    assert [a.name for a in report.added] == ["tests.test_search::test_vector_search"]
+    assert [r.name for r in report.removed] == ["tests.test_legacy::test_xml_feed"]
+

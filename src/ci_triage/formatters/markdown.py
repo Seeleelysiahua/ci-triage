@@ -157,6 +157,25 @@ def format_diff_markdown(report: DiffReport) -> str:
         out.append("")
         out.append("No duration regressions matching the active threshold.")
 
+    if report.improvements:
+        shown_imp = report.improvements[:5]
+        out.append("")
+        out.append("<details>")
+        out.append(
+            f"<summary><strong>Top Improvements ({len(shown_imp)} of {s.improved_count})</strong></summary>"
+        )
+        out.append("")
+        out.append("| # | Kind | Step / Test | Baseline | Current | Delta | Change |")
+        out.append("| :-: | :--- | :--- | ---: | ---: | ---: | ---: |")
+        for idx, item in enumerate(shown_imp, start=1):
+            out.append(
+                f"| {idx} | `{item.kind}` | `{_md_escape(item.name)}` | "
+                f"{_fmt_ms(item.baseline_ms)} | {_fmt_ms(item.current_ms)} | "
+                f"**{_fmt_ms(item.delta_ms)}** | **{_fmt_pct(item.pct_change)}** |"
+            )
+        out.append("")
+        out.append("</details>")
+
     if report.added:
         out.append("")
         out.append("<details>")
