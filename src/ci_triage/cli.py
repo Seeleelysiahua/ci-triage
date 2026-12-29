@@ -16,6 +16,7 @@ from ci_triage.formatters import (
     format_diff_report,
     format_trend_report,
 )
+from ci_triage.gha import GhCliError, fetch_gha_run_log
 from ci_triage.trend import trend_texts
 
 EXIT_OK = 0
@@ -223,6 +224,89 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Disable ANSI color output in text mode.",
     )
 
+    # Subcommand 4: gha (live GitHub Actions wrapper via `gh` CLI)
+    gha_p = subparsers.add_parser(
+        "gha",
+        help="Fetch and triage/diff live GitHub Actions runs using your authenticated `gh` CLI.",
+    )
+    gha_sub = gha_p.add_subparsers(dest="gha_action", metavar="<action>")
+
+    gha_analyze_p = gha_sub.add_parser(
+        "analyze",
+        help="Fetch failed logs for a GitHub Actions run ID and extract failure root causes.",
+    )
+    gha_analyze_p.add_argument("run_id", help="GitHub Actions workflow run ID.")
+    gha_analyze_p.add_argument(
+        "-R",
+        "--repo",
+        default=None,
+        help="Target GitHub repository in OWNER/REPO format (defaults to current git repo).",
+    )
+    gha_analyze_p.add_argument(
+        "--full-log",
+        action="store_true",
+        help="Fetch the full run log instead of only failed jobs (--log instead of --log-failed).",
+    )
+    gha_analyze_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default="text",
+        help="Output format (default: text).",
+    )
+    gha_analyze_p.add_argument(
+        "--framework",
+        default="auto",
+        help="Force a specific parser or 'auto' (default: auto).",
+    )
+    gha_analyze_p.add_argument(
+        "--max-failures",
+        type=int,
+        default=20,
+        help="Maximum unique failures to display; 0 for unlimited (default: 20).",
+    )
+    gha_analyze_p.add_argument(
+        "--context",
+        type=int,
+        default=8,
+        help="Maximum folded context lines per failure (default: 8).",
+    )
+    gha_analyze_p.add_argument(
+        "--no-dedupe",
+        action="store_true",
+        help="Disable root-cause grouping across multiple targets.",
+    )
+    gha_analyze_p.add_argument("--color", action="store_true")
+    gha_analyze_p.add_argument("--no-color", action="store_true")
+
+    gha_diff_p = gha_sub.add_parser(
+        "diff",
+        help="Fetch logs for two GitHub Actions run IDs and compare step/test durations.",
+    )
+    gha_diff_p.add_argument("baseline_run_id", help="Baseline GitHub Actions run ID.")
+    gha_diff_p.add_argument("current_run_id", help="Current GitHub Actions run ID.")
+    gha_diff_p.add_argument(
+        "-R",
+        "--repo",
+        default=None,
+        help="Target GitHub repository in OWNER/REPO format (defaults to current git repo).",
+    )
+    gha_diff_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default="text",
+        help="Output format (default: text).",
+    )
+    gha_diff_p.add_argument("--top", type=int, default=10)
+    gha_diff_p.add_argument("--threshold", default=None)
+    gha_diff_p.add_argument(
+        "--kind",
+        choices=("auto", "step", "test", "all"),
+        default="auto",
+    )
+    gha_diff_p.add_argument("--fail-on-regression", action="store_true")
+    gha_diff_p.add_argument("--color", action="store_true")
+    gha_diff_p.add_argument("--no-color", action="store_true")
+
     return parser
 
 
@@ -332,6 +416,72 @@ def _run_trend(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_gha(args: argparse.Namespace) -> int:
+    if args.gha_action == "analyze":
+        if args.max_failures < 0 or args.context < 0:
+            print("ci-triage: error: --max-failures and --context must be >= 0", file=sys.stderr)
+            return EXIT_CLI_ERROR
+        try:
+            raw_bytes, source = fetch_gha_run_log(
+                args.run_id,
+                repo=args.repo,
+                failed_only=not args.full_log,
+            )
+            report = analyze_text(
+                raw_bytes,
+                source=source,
+                framework=args.framework,
+                max_failures=args.max_failures,
+                max_context=args.context,
+                dedupe=not args.no_dedupe,
+            )
+        except (GhCliError, ValueError) as exc:
+            print(f"ci-triage: error: {exc}", file=sys.stderr)
+            return EXIT_CLI_ERROR
+
+        use_color = _should_use_color(args.no_color, args.color)
+        print(format_analysis_report(report, fmt=args.format, color=use_color))
+        return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
+
+    if args.gha_action == "diff":
+        if args.top < 0:
+            print("ci-triage: error: --top must be >= 0", file=sys.stderr)
+            return EXIT_CLI_ERROR
+        try:
+            threshold = parse_threshold(args.threshold)
+            base_bytes, base_src = fetch_gha_run_log(
+                args.baseline_run_id,
+                repo=args.repo,
+                failed_only=False,
+            )
+            curr_bytes, curr_src = fetch_gha_run_log(
+                args.current_run_id,
+                repo=args.repo,
+                failed_only=False,
+            )
+        except (GhCliError, ValueError) as exc:
+            print(f"ci-triage: error: {exc}", file=sys.stderr)
+            return EXIT_CLI_ERROR
+
+        report = diff_texts(
+            base_bytes,
+            curr_bytes,
+            baseline_source=base_src,
+            current_source=curr_src,
+            threshold=threshold,
+            top=args.top,
+            kind=args.kind,
+        )
+        use_color = _should_use_color(args.no_color, args.color)
+        print(format_diff_report(report, fmt=args.format, color=use_color))
+        if args.fail_on_regression and report.regressions:
+            return EXIT_FAILURES_FOUND
+        return EXIT_OK
+
+    print("ci-triage: error: expected 'gha analyze' or 'gha diff'.", file=sys.stderr)
+    return EXIT_CLI_ERROR
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning POSIX exit code."""
     parser = _build_parser()
@@ -351,6 +501,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_diff(args)
     if args.subcommand == "trend":
         return _run_trend(args)
+    if args.subcommand == "gha":
+        return _run_gha(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR
