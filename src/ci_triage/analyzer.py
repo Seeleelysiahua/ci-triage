@@ -19,7 +19,7 @@ _EXPLICIT_EXIT_FAIL_RE = re.compile(
     re.IGNORECASE,
 )
 _MULTI_FRAMEWORK_PARSERS = frozenset(
-    {"linter", "jvm", "jest", "php-ruby", "elixir-dart", "py-static", "infra"}
+    {"linter", "jvm", "jest", "php-ruby", "elixir-dart", "py-static", "infra", "e2e-web"}
 )
 _SUBFRAMEWORK_ALIASES: dict[str, str] = {
     "mvn": "maven",
