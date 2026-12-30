@@ -24,22 +24,23 @@ _LIBRARY_FRAME_RE = re.compile(
     r")"
 )
 
-# Normalize volatile memory addresses & line-level noise when comparing frames/messages
+# Normalize volatile memory addresses when comparing frames/messages
 _VOLATILE_ADDR_RE = re.compile(r"0x[0-9a-fA-F]{6,}")
-_LINE_NUM_RE = re.compile(r":\d+(?::\d+)?")
 
 
 def _normalize_frame_key(line: str) -> str:
     """Create a comparison key for detecting repeated stack frames/cycles."""
     s = line.strip()
-    s = _VOLATILE_ADDR_RE.sub("0xADDR", s)
+    if "0x" in s:
+        s = _VOLATILE_ADDR_RE.sub("0xADDR", s)
     return s
 
 
 def _normalize_message_key(message: str) -> str:
     """Normalize a failure message for root-cause deduplication."""
     s = " ".join(message.strip().split())
-    s = _VOLATILE_ADDR_RE.sub("0xADDR", s)
+    if "0x" in s:
+        s = _VOLATILE_ADDR_RE.sub("0xADDR", s)
     return s
 
 
@@ -72,6 +73,8 @@ def fold_repeated_lines(lines: list[str], *, min_repeats: int = 3) -> list[str]:
         for period in range(1, 5):
             if i + period * min_repeats > n:
                 break
+            if min_repeats >= 2 and keys[i] != keys[i + period]:
+                continue
             block = keys[i : i + period]
             # Avoid matching all-blank blocks
             if not any(block):
@@ -131,7 +134,7 @@ def fold_library_frames(lines: list[str], *, min_run: int = 3) -> list[str]:
     for line in lines:
         stripped = line.lstrip()
         is_error_line = stripped.startswith(("E   ", "Error:", "error"))
-        if _LIBRARY_FRAME_RE.search(line) and not is_error_line:
+        if not is_error_line and ("/" in line or "\\" in line) and _LIBRARY_FRAME_RE.search(line):
             lib_run.append(line)
             lib_frame_count += 1
             in_lib_frame = True

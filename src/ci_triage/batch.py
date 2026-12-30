@@ -134,11 +134,11 @@ def _scan_directory(directory: Path) -> list[Path]:
         dirnames[:] = sorted(d for d in dirnames if d not in _IGNORED_WALK_DIRS)
         root_path = Path(root)
         for fname in sorted(filenames):
+            _, ext = os.path.splitext(fname)
+            if ext.lower() not in _SUPPORTED_DIR_EXTENSIONS:
+                continue
             candidate = root_path / fname
-            if (
-                candidate.suffix.lower() in _SUPPORTED_DIR_EXTENSIONS
-                and candidate.is_file()
-            ):
+            if candidate.is_file():
                 found.append(candidate)
     return found
 
@@ -272,6 +272,7 @@ def analyze_batch(
     shared_registry = create_default_registry()
     log_results: list[BatchLogResult] = []
     clusters_by_fp: dict[str, BatchCluster] = {}
+    affected_sets: dict[str, set[str]] = {}
 
     for log_path in discovered:
         entries: list[tuple[str, bytes]] = (
@@ -311,9 +312,12 @@ def analyze_batch(
                         item=_clone_failure_item(item),
                         affected_logs=[source],
                     )
+                    affected_sets[fp] = {source}
                 else:
                     _merge_cluster_item(existing_cluster.item, item)
-                    if source not in existing_cluster.affected_logs:
+                    seen_logs = affected_sets[fp]
+                    if source not in seen_logs:
+                        seen_logs.add(source)
                         existing_cluster.affected_logs.append(source)
 
     all_clusters = sorted(
@@ -382,7 +386,7 @@ def _md_escape(text: str) -> str:
 def _md_code(text: str) -> str:
     """Render an inline code span safely, escaping HTML/backtick edge cases."""
     cleaned = _md_escape(text)
-    if any(ch in cleaned for ch in ("<", ">", "`", "&")):
+    if "<" in cleaned or ">" in cleaned or "`" in cleaned or "&" in cleaned:
         return f"<code>{html.escape(cleaned)}</code>"
     return f"`{cleaned}`"
 
