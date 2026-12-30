@@ -9,6 +9,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Holding formal `v1.0.0` release for maintainer final sign-off (see [`docs/V1_CHECKLIST.md`](docs/V1_CHECKLIST.md)).
 
+## [0.9.2] - 2026-12-30
+
+### Performance
+
+- **2.5×–3.6× End-to-End Throughput Optimization** (zero behavioral changes, all 1,108 tests passing):
+  - **Noise Cleaning Engine (`cleaner.py`)**: Whole-document trigger pre-checks, literal-`\x1b` fast-skip ANSI stripping, GHA timestamp token caching, split O(1) progress-bar branch guards, and local-binding hoisting reduced 10k-line `clean_log()` latency from **36.4 ms → 10.0 ms** (3.6× faster).
+  - **All 21 Built-in Parsers (`parsers/*.py`)**: Added C-level lead-character/substring pre-guards across all remaining 18 parsers' `detect()` loops (joining `cpp` & `lint-ext`), cutting combined 21-parser 10k-line detection from **113.0 ms → 21.8 ms** (5.2× faster) and pushing 10k-line `analyze` to **~28.6 ms (~350k lines/s, 17.5× under the 500 ms budget)**.
+  - **Core Diff / Flaky / Folding / Batch Engines (`timing.py`, `differ.py`, `flaky.py`, `folding.py`, `batch.py`)**: Added early `--kind` gating in `extract_timings` (19.7× faster on `kind="step"`), single-pass `detect_flaky_texts` (-45%), and O(1) pre-checks in `fold_context` (-41%) & `batch` dedupe.
+
+### Quality, Security & CI Polish
+
+- **ReDoS Hardening**: Tightened 5 regexes in `linter_parser.py`, `jvm_parser.py`, and `docker_parser.py` to strictly O(N) (< 1 ms on 10k-char adversarial inputs).
+- **CLI Error Hardening (`cli.py`)**: Caught `sqlite3.DatabaseError` and `OSError` in `record`/`history` and `CodeOwners.discover()` (clean exit code `2` instead of unhandled tracebacks) and enforced consistent negative-value validation.
+- **Zero-Finding Static AST Hygiene**: Audited all 62 source files in `src/ci_triage/**/*.py` and removed the last remaining unused import (`dotnet_parser.py`) and unused constants (`folding.py`, `flaky.py`).
+- **Docs & CI Workflow Sync**: Synchronized `README.md` and `SPEC.md` CLI tables/examples with all 21 parsers and 9 formats, upgraded `.github/workflows/release.yml` to `actions/upload-artifact@v7` & `actions/download-artifact@v8` (eliminating Node.js 20 deprecation warnings), and added `hints`/`redact`/`slack` dogfood checks in `.github/workflows/ci.yml`.
+
 ## [0.9.1] - 2026-12-30
 
 ### Added

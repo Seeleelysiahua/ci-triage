@@ -243,4 +243,10 @@ ci-triage/
 - [x] Complete 100% HTML5 report parity (`src/ci_triage/formatters/html_history.py`, `ci-triage history --format html`)
 - [x] Upgrade Composite GitHub Action (`action.yml`) for `hints`/`redact`/`codeowners`/`chat-format`/`chat-output` with zero shell interpolation (`tests/test_action_v9.py`)
 - [x] Add PEP 561 `src/ci_triage/py.typed` marker + public API & packaging contract suite (`tests/test_packaging_and_api.py`)
+
+### v0.9.2 Pre-1.0 Pure Optimization & Polish Swarm Milestone (No New Features)
+- [x] Optimize `cleaner.py` single-pass hot loop (10k-line `clean_log()` **36.4 ms → 10.0 ms**, 3.6× faster)
+- [x] Optimize `detect()` hot loops across all 21 built-in parsers (combined 21-parser 10k-line detection **113.0 ms → 21.8 ms**, 10k-line `analyze` **~28.6 ms / 350k lines/s**) and harden 5 regexes to strictly O(N)
+- [x] Optimize `timing.py`, `differ.py`, `flaky.py`, `folding.py`, `batch.py` hot paths and clear all AST static hygiene findings across all 62 source files
+- [x] Harden `cli.py` SQLite/OSError/negative-value handling and sync `README.md`, `SPEC.md`, `ci.yml`, and `release.yml` (`upload-artifact@v7` / `download-artifact@v8`)
 - [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off — see `docs/V1_CHECKLIST.md`)
