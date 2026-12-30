@@ -61,12 +61,17 @@ class LintExtParser(BaseParser):
         score = 0.0
         for ll in log.lines:
             t = ll.text
-            if _SC_MSG_RE.match(t) or _SC_GCC_RE.match(t) or _BIOME_RE.match(t):
+            if "^--" in t and "SC" in t and _SC_MSG_RE.match(t):
                 return 0.95
-            m = _HADO_RE.match(t)
-            if m and _is_dockerfile(m.group("file")):
+            if "[SC" in t and _SC_GCC_RE.match(t):
                 return 0.95
-            if _BIOME_SUMMARY_RE.match(t) and "Found" in t:
+            if ("━━━" in t or "───" in t) and _BIOME_RE.match(t):
+                return 0.95
+            if ("DL" in t or "SC" in t) and ":" in t:
+                m = _HADO_RE.match(t)
+                if m and _is_dockerfile(m.group("file")):
+                    return 0.95
+            if t.startswith("Found ") and _BIOME_SUMMARY_RE.match(t):
                 score = max(score, 0.7)
         if score == 0.0 and any(_TOOL_CMD_RE.search(cmd) for _ln, cmd, _grp in log.commands):
             score = 0.35

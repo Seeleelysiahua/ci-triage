@@ -1,0 +1,96 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/parsers.v1.json",
+  "title": "ci-triage parsers JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage parsers --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "parsers",
+    "custom_rules",
+    "supported_formats"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "parsers",
+      "description": "Subcommand that produced this report."
+    },
+    "parsers": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/Parser"
+      },
+      "description": "Registered built-in parsers."
+    },
+    "custom_rules": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/CustomRule"
+      },
+      "description": "User-defined regex rules loaded from configuration."
+    },
+    "supported_formats": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "minLength": 1
+      },
+      "minItems": 1,
+      "description": "Supported output formats."
+    }
+  },
+  "$defs": {
+    "Parser": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "priority", "aliases", "is_fallback", "description"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "priority": {
+          "type": "integer"
+        },
+        "aliases": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "is_fallback": {
+          "type": "boolean"
+        },
+        "description": {
+          "type": "string"
+        }
+      }
+    },
+    "CustomRule": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "error_type", "pattern"],
+      "properties": {
+        "name": {
+          "type": "string",
+          "minLength": 1
+        },
+        "error_type": {
+          "type": "string"
+        },
+        "pattern": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
+    }
+  }
+}

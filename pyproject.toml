@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ci-triage"
-version = "0.9.0"
+version = "0.9.1"
 description = "Deterministic, zero-dependency CLI for CI/build log failure root-cause extraction and duration regression comparison"
 readme = "README.md"
 requires-python = ">=3.11"
@@ -38,6 +38,9 @@ ci-triage = "ci_triage.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+ci_triage = ["py.typed"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

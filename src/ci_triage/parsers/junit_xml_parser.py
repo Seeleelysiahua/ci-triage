@@ -13,12 +13,11 @@ _XML_STARTS = ("<?xml", "<testsuites", "<testsuite")
 _MAX_LINE = 400  # bound per-line regex work so matching stays strictly linear overall
 
 # Python traceback frame: File "pkg/mod.py", line 42, in test_x
-_PY_FRAME_RE = re.compile(r'File "(?P<file>[^"]+)", line (?P<line>\d+)')
-# JS/TS/Go/JVM-style "path.ext:42[:10]" (stack frame "at fn (path.ts:42:10)" or "path.go:42:")
-_FILE_LINE_RE = re.compile(
-    r"(?P<file>[\w./\\@-]+\.(?:py|[cm]?[jt]sx?|go|java|kt|scala|rb|php|rs|cs|swift)):"
-    r"(?P<line>\d+)(?::(?P<col>\d+))?"
+_PY_FRAME_RE = re.compile(r'File "(?P<file>[^"]+)", line (?P<line>\d{1,9})')
+_CODE_EXTS = frozenset(
+    {"py", "js", "jsx", "ts", "tsx", "mjs", "cjs", "mts", "cts", "go", "java", "kt", "scala", "rb", "php", "rs", "cs", "swift"}
 )
+_STRIP_CHARS = "()[]\"'`,;"
 
 
 def _local(tag: object) -> str:
@@ -27,7 +26,33 @@ def _local(tag: object) -> str:
 
 
 def _to_int(value: str | None) -> int | None:
-    return int(value) if value and value.strip().isdigit() else None
+    if not value:
+        return None
+    s = value.strip()
+    return int(s) if s.isascii() and s.isdigit() and len(s) <= 9 else None
+
+
+def _extract_file_line_token(text: str) -> Location | None:
+    """O(N) non-backtracking scanner for ``path.ext:line[:col]`` tokens."""
+    if ":" not in text:
+        return None
+    for raw_tok in text.split():
+        tok = raw_tok.strip(_STRIP_CHARS).rstrip(":")
+        if ":" not in tok or "node_modules" in tok:
+            continue
+        parts = tok.rsplit(":", 2)
+        if len(parts) == 3 and _to_int(parts[1]) is not None and _to_int(parts[2]) is not None:
+            path, line_s, col_s = parts[0], parts[1], parts[2]
+        else:
+            head, tail = tok.rsplit(":", 1)
+            if _to_int(tail) is None:
+                continue
+            path, line_s, col_s = head, tail, None
+        dot = path.rfind(".")
+        if dot <= 0 or path[dot + 1 :].lower() not in _CODE_EXTS:
+            continue
+        return Location(file=path, line=_to_int(line_s), column=_to_int(col_s))
+    return None
 
 
 def _location_from_body(lines: list[str]) -> Location | None:
@@ -36,16 +61,13 @@ def _location_from_body(lines: list[str]) -> Location | None:
     other: Location | None = None
     for raw in lines:
         text = raw[:_MAX_LINE]
-        m = _PY_FRAME_RE.search(text)
-        if m:
-            py_hit = Location(file=m.group("file"), line=int(m.group("line")))
-            continue
+        if 'File "' in text:
+            m = _PY_FRAME_RE.search(text)
+            if m:
+                py_hit = Location(file=m.group("file"), line=_to_int(m.group("line")))
+                continue
         if other is None:
-            fm = _FILE_LINE_RE.search(text)
-            if fm and "node_modules" not in fm.group("file"):
-                other = Location(
-                    file=fm.group("file"), line=int(fm.group("line")), column=_to_int(fm.group("col"))
-                )
+            other = _extract_file_line_token(text)
     return py_hit or other
 
 
@@ -68,8 +90,12 @@ class JUnitXmlParser(BaseParser):
         return 0.0
 
     def parse(self, log: CleanedLog, *, max_context: int = 8) -> list[FailureItem]:
+        raw_xml = log.text.strip()
+        # Reject XML DTD / entity declarations up front to block XXE & billion-laughs amplification.
+        if not raw_xml or "<!DOCTYPE" in raw_xml or "<!ENTITY" in raw_xml:
+            return []
         try:
-            root = ET.fromstring(log.text.strip())
+            root = ET.fromstring(raw_xml)
         except ET.ParseError:
             return []
 

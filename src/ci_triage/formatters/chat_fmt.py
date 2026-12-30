@@ -17,6 +17,7 @@ DISCORD_FIELD_NAME_LIMIT = 256
 DISCORD_FIELD_VALUE_LIMIT = 1024
 DISCORD_MAX_FIELDS = 25
 DISCORD_FOOTER_LIMIT = 2048
+DISCORD_TOTAL_LIMIT = 6000
 COLOR_FAILED = 15158332  # red
 COLOR_PASSED = 3066993  # green
 
@@ -104,39 +105,48 @@ def format_analysis_slack(report: AnalysisReport, *, max_items: int = 8) -> str:
 
 
 def format_analysis_discord(report: AnalysisReport, *, max_items: int = 8) -> str:
-    """Render an AnalysisReport as a Discord Webhook embeds payload."""
+    """Render an AnalysisReport as a Discord Webhook embeds payload (<= 6,000 total chars)."""
     s = report.summary
     failed = report.status == "failed" or bool(report.failures)
     fw = ", ".join(report.frameworks) or "unknown"
+    title = _truncate(f"CI Triage: {'FAILED' if failed else 'PASSED'}", DISCORD_TITLE_LIMIT)
+    footer_reserve = 80  # reserve budget for footer ("ci-triage | N more failure(s) not shown")
     if failed:
-        desc = (
+        desc_raw = (
             f"**Source:** {report.source}\n**Frameworks:** {fw}\n"
             f"**Failures:** {s.total_failures} ({s.unique_failures} unique)"
         )
     else:
-        desc = f"**Source:** {report.source}\nAll checks passed. No failures detected."
+        desc_raw = f"**Source:** {report.source}\nAll checks passed. No failures detected."
+    max_desc = min(DISCORD_DESC_LIMIT, max(0, DISCORD_TOTAL_LIMIT - len(title) - footer_reserve))
+    desc = _truncate(desc_raw, max_desc)
+
+    remaining = max(0, DISCORD_TOTAL_LIMIT - len(title) - len(desc) - footer_reserve)
     n = min(max(0, max_items), DISCORD_MAX_FIELDS)
     fields: list[dict[str, Any]] = []
     for idx, item in enumerate(report.failures[:n], start=1):
         label = item.error_code or item.error_type or "Error"
         loc = (item.location.format() if item.location else "")
-        value = f"`{item.target}`" + (f" ({loc})" if loc and loc != item.target else "")
-        value += f"\n**{label}**: {item.message}"
-        fields.append(
-            {
-                "name": _truncate(f"{idx}. [{item.framework}]", DISCORD_FIELD_NAME_LIMIT),
-                "value": _truncate(value, DISCORD_FIELD_VALUE_LIMIT),
-                "inline": False,
-            }
-        )
+        value_raw = f"`{item.target}`" + (f" ({loc})" if loc and loc != item.target else "")
+        value_raw += f"\n**{label}**: {item.message}"
+        fname = _truncate(f"{idx}. [{item.framework}]", DISCORD_FIELD_NAME_LIMIT)
+        if remaining <= len(fname) + 4:
+            break
+        fval_budget = min(DISCORD_FIELD_VALUE_LIMIT, remaining - len(fname))
+        fval = _truncate(value_raw, fval_budget)
+        fields.append({"name": fname, "value": fval, "inline": False})
+        remaining -= len(fname) + len(fval)
+
     hidden = len(report.failures) - len(fields)
-    footer = "ci-triage" + (f" | {hidden} more failure(s) not shown" if hidden > 0 else "")
+    footer_raw = "ci-triage" + (f" | {hidden} more failure(s) not shown" if hidden > 0 else "")
+    used = len(title) + len(desc) + sum(len(f["name"]) + len(f["value"]) for f in fields)
+    footer = _truncate(footer_raw, min(DISCORD_FOOTER_LIMIT, max(0, DISCORD_TOTAL_LIMIT - used)))
     embed = {
-        "title": _truncate(f"CI Triage: {'FAILED' if failed else 'PASSED'}", DISCORD_TITLE_LIMIT),
+        "title": title,
         "color": COLOR_FAILED if failed else COLOR_PASSED,
-        "description": _truncate(desc, DISCORD_DESC_LIMIT),
+        "description": desc,
         "fields": fields,
-        "footer": {"text": _truncate(footer, DISCORD_FOOTER_LIMIT)},
+        "footer": {"text": footer},
     }
     return _dumps({"embeds": [embed]})
 

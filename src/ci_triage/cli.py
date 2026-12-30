@@ -538,7 +538,7 @@ def _build_parser() -> argparse.ArgumentParser:
     hist_p.add_argument("--db", default=str(DEFAULT_HISTORY_DB), help="SQLite history DB path.")
     hist_p.add_argument("--limit", type=int, default=20, help="Maximum recent runs to display.")
     hist_p.add_argument("--branch", default=None, help="Filter history by git branch.")
-    hist_p.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+    hist_p.add_argument("--format", choices=("text", "json", "markdown", "html"), default="text")
     hist_p.add_argument("--color", action="store_true")
     hist_p.add_argument("--no-color", action="store_true")
 

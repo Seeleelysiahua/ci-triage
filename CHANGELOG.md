@@ -9,6 +9,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Holding formal `v1.0.0` release for maintainer final sign-off (see [`docs/V1_CHECKLIST.md`](docs/V1_CHECKLIST.md)).
 
+## [0.9.1] - 2026-12-30
+
+### Added
+
+- **100% JSON Schema v1 Coverage (`schemas/history.v1.json`, `schemas/parsers.v1.json`)**: Completed Draft 2020-12 JSON Schema contracts across all 8 JSON-emitting commands (`analyze`, `diff`, `trend`, `diff-failures`, `flaky`, `batch`, `history`, `parsers`) with 56 schema & negative mutation tests (`tests/test_schemas_v9.py`).
+- **100% HTML5 Report Parity (`ci-triage history --format html`, `src/ci_triage/formatters/html_history.py`)**: Self-contained, XSS-safe HTML5 history dashboard with KPI cards, inline pure-SVG pass/fail run strip, and searchable recurring-failure table.
+- **Composite GitHub Action v0.9 (`action.yml`)**: Added `hints`, `redact`, `codeowners`, `chat-format`, and `chat-output` inputs plus `chat-payload-file` output with strict env-var wiring (zero `${{ inputs.* }}` shell interpolation, zero network calls) and `tests/test_action_v9.py`.
+- **PEP 561 Typing Marker (`src/ci_triage/py.typed`) & Public API Contract Suite (`tests/test_packaging_and_api.py`)**: Ships `py.typed` in package data and verifies `pyproject.toml`, `ci_triage.__all__`, and `--help` across all 12 top-level commands + 3 `gha` subcommands.
+
+### Security & Bug Fixes
+
+- Fixed 4 P1 bugs + 1 P2 hardening finding uncovered by `tests/test_v090_fuzz_and_security.py`:
+  1. `junit_xml_parser._to_int`: guarded against 5000-digit integer DoS (`int_max_str_digits`) and Unicode superscript digits (`"²"`) using `isascii() and isdigit() and len <= 9`.
+  2. `junit_xml_parser._location_from_body`: replaced backtracking `_FILE_LINE_RE` with an O(N) non-backtracking token scanner and rejected `<!DOCTYPE` / `<!ENTITY` up front to block XXE & billion-laughs DTD amplification.
+  3. `chat_fmt.format_analysis_discord`: enforced Discord Webhook's hard 6,000-char total embed limit across title, description, fields, and footer.
+  4. `history.query_history`: replaced raw `file:{db_path}?mode=ro` string interpolation with `db_path.resolve().as_uri()` to prevent SQLite URI query/fragment injection and support paths containing `?` or `#`.
+- **Performance**: Added C-level substring fast-paths to `CppBuildParser.detect()` and `LintExtParser.detect()`, reducing 10k-line non-matching scan latency by ~15% end-to-end (~71 ms / 140k lines/s) and stabilizing shared-runner CI benchmarks.
+
 ## [0.9.0] - 2026-12-30
 
 ### Added

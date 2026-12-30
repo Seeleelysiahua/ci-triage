@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.9.0"
+__version__ = "0.9.1"
 
 from ci_triage.analyzer import analyze_log, analyze_text
 from ci_triage.batch import (
@@ -48,6 +48,7 @@ from ci_triage.formatters.chat_fmt import (
     format_batch_slack,
     format_diff_slack,
 )
+from ci_triage.formatters.html_history import format_history_html
 from ci_triage.hints import FailureHint, classify_failure, summarize_hints
 from ci_triage.history import (
     DEFAULT_HISTORY_DB,
@@ -135,6 +136,7 @@ __all__ = [
     "format_analysis_slack",
     "format_batch_slack",
     "format_diff_slack",
+    "format_history_html",
     "format_history_report",
     "format_owners_summary",
     "generate_completion",

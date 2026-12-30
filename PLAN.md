@@ -236,4 +236,11 @@ ci-triage/
 - [x] Add native JUnit XML failure parser (`junit`, aliases `junit-xml`/`xunit-xml`) and extended linter parser (`lint-ext`, aliases `shellcheck`/`biome`/`hadolint`) bringing built-in coverage to 21 parsers
 - [x] Add pre-1.0 documentation suite (`docs/ARCHITECTURE.md`, `docs/PARSERS.md`, `docs/V1_CHECKLIST.md`)
 - [x] Complete `v0.8.0` adversarial fuzzing & security audit (`tests/test_v080_fuzz_and_security.py`, 41 tests, zero P0/P1 findings)
+
+### v0.9.1 Pre-1.0 Release-Candidate Polish & Hardening Swarm Milestone
+- [x] Complete `v0.9.0` adversarial security & ReDoS audit (`tests/test_v090_fuzz_and_security.py`): fixed 4 P1 issues (`junit_xml_parser` int-DoS/Unicode-digit crash, O(N) non-backtracking scanner + DTD rejection, `chat_fmt` Discord 6,000-char total embed cap, `history.query_history` SQLite `as_uri()` injection fix)
+- [x] Complete 100% Draft 2020-12 JSON Schema coverage (`schemas/history.v1.json`, `schemas/parsers.v1.json`, 8 schemas total)
+- [x] Complete 100% HTML5 report parity (`src/ci_triage/formatters/html_history.py`, `ci-triage history --format html`)
+- [x] Upgrade Composite GitHub Action (`action.yml`) for `hints`/`redact`/`codeowners`/`chat-format`/`chat-output` with zero shell interpolation (`tests/test_action_v9.py`)
+- [x] Add PEP 561 `src/ci_triage/py.typed` marker + public API & packaging contract suite (`tests/test_packaging_and_api.py`)
 - [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off — see `docs/V1_CHECKLIST.md`)

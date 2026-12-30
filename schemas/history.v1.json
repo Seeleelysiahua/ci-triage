@@ -1,0 +1,172 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/history.v1.json",
+  "title": "ci-triage history JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage history --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "db_path",
+    "summary",
+    "runs",
+    "top_recurring_failures"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "history",
+      "description": "Subcommand that produced this report."
+    },
+    "db_path": {
+      "type": "string",
+      "description": "Path of the SQLite history database that was queried."
+    },
+    "summary": {
+      "$ref": "#/$defs/HistorySummary"
+    },
+    "runs": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/HistoryRun"
+      },
+      "description": "Most recent recorded runs, newest first."
+    },
+    "top_recurring_failures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RecurringFailure"
+      },
+      "description": "Failures (by fingerprint) seen in at least two runs."
+    }
+  },
+  "$defs": {
+    "HistorySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["total_runs", "passed_runs", "failed_runs", "pass_rate"],
+      "properties": {
+        "total_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "passed_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "failed_runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pass_rate": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        }
+      }
+    },
+    "HistoryRun": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "id",
+        "recorded_at",
+        "source",
+        "branch",
+        "commit_sha",
+        "status",
+        "total_failures",
+        "unique_failures",
+        "frameworks",
+        "parse_time_ms"
+      ],
+      "properties": {
+        "id": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "recorded_at": {
+          "type": "string",
+          "minLength": 1,
+          "description": "UTC ISO-8601 timestamp."
+        },
+        "source": {
+          "type": "string"
+        },
+        "branch": {
+          "type": ["string", "null"]
+        },
+        "commit_sha": {
+          "type": ["string", "null"]
+        },
+        "status": {
+          "type": "string",
+          "enum": ["failed", "passed"]
+        },
+        "total_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "frameworks": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parse_time_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "RecurringFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fingerprint",
+        "framework",
+        "target",
+        "location",
+        "message",
+        "seen_runs",
+        "total_occurrences"
+      ],
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "minLength": 1
+        },
+        "framework": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "location": {
+          "type": ["string", "null"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "seen_runs": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "total_occurrences": {
+          "type": "integer",
+          "minimum": 1
+        }
+      }
+    }
+  }
+}
