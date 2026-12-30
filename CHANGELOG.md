@@ -1,0 +1,96 @@
+# Changelog
+
+All notable changes to `ci-triage` will be documented in this file.
+
+The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
+and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+- Holding formal `v1.0.0` release for maintainer final sign-off.
+
+## [0.5.0] - 2026-12-30
+
+### Added
+
+- **Formal JSON Schema Draft 2020-12 contracts (`schemas/*.v1.json`)**: Published machine-readable schemas for `analyze`, `diff`, `trend`, `diff-failures`, and `flaky` JSON outputs, verified by a zero-dependency stdlib schema validator test suite.
+- **Multi-log batch triage (`ci-triage batch`)**: Discover log files across directories and globs and collapse identical failures occurring across matrix jobs into unified clusters via deterministic SHA-256 fingerprinting.
+- **New enterprise framework parsers**:
+  - **Bazel** (`bazel`, aliases `bazelisk`, `bzl`) for Starlark/BUILD/compile errors and failed test targets (`--test_output=errors`).
+  - **PHPUnit & RSpec** (`php-ruby`, aliases `phpunit`, `rspec`, `php`, `ruby`) for PHPUnit failures/errors and RSpec failure/example blocks with strict sub-framework alias scoping.
+- **Interactive HTML5 reports for `diff-failures` and `flaky`**: Self-contained, dark/light, XSS-safe `--format html` output for `diff-failures`, `flaky`, and `gha flaky` with KPI cards, search/filter controls, fingerprint chips, and pass/flip-rate history bars.
+- **Open-source community health files**: Added `CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, structured GitHub Issue forms (`bug_report.yml`, `new_parser.yml`), and a Pull Request template.
+- **Opt-in PyPI Trusted Publishing (OIDC)**: Added an opt-in `publish-pypi` job to `.github/workflows/release.yml` gated by repository variable `ENABLE_PYPI_PUBLISH == 'true'`.
+
+### Security & Quality
+
+- Eliminated 5 ReDoS quadratic/cubic backtracking vulnerabilities uncovered by adversarial fuzzing (`cleaner.py` progress-bar blocks, `flaky.py` pytest/cargo/JS outcome matchers), reduced nested group end-line tracking from $O(D \times L)$ to $O(1)$, widened Buildkite/bracketed timestamp pre-guards, and hardened `pr_comment.wrap_sticky_body` against duplicate leading markers.
+- Added comprehensive fuzzing & stress suite (`tests/test_v040_fuzz_and_perf.py`): ReDoS latency guards (<100 ms), UTF-16 BOM / NUL / corrupt XML fuzzing, 50,000-line linear scaling benchmarks, and AST zero-third-party-runtime-dependency enforcement across all `src/ci_triage/**/*.py`.
+
+## [0.4.0] - 2026-12-30
+
+### Added
+
+- **Failure fingerprinting & PR failure diff (`ci-triage diff-failures`)**: Compute deterministic SHA-256 failure fingerprints to classify build failures into **New**, **Pre-existing**, and **Fixed**, with `--fail-on-new` gating.
+- **Flaky test stability detector (`ci-triage flaky`, `ci-triage gha flaky`)**: Detect tests oscillating between pass and fail across chronological logs or JUnit XML runs with flip rates and compact history strips (`✓✗✓✗`).
+- **Multi-CI platform support**: Native log section, group, and timestamp extraction for **GitLab CI** (`section_start`/`section_end`), **Buildkite** (`---`/`+++`/`_bk;t=`), and **Azure Pipelines** (`##[section]`).
+- **Reusable GitHub Action enhancements (`action.yml`)**: Added sticky Pull Request comment upsert (`post-pr-comment`, `comment-tag`, `github-token`) and direct GitHub Code Scanning SARIF upload (`upload-sarif`).
+
+## [0.3.1] - 2026-12-30
+
+### Fixed
+
+- Prevented double-counting nested GitHub Actions log groups in total step duration calculations.
+- Enforced strict framework alias scoping in parser registry lookups and removed an unused dead regular expression.
+
+### Changed
+
+- Added CI dogfooding of the local composite `action.yml` (`markdown`, `sarif`, and `diff` modes) and upgraded GitHub Actions workflow steps to `actions/checkout@v6` and `actions/setup-python@v6`.
+
+## [0.3.0] - 2026-12-30
+
+### Added
+
+- **New framework parsers**:
+  - `.NET` / MSBuild (`dotnet`, alias `msbuild`) for Roslyn compiler diagnostics and xUnit/NUnit/MSTest failures.
+  - `Terraform` / `OpenTofu` (`terraform`, aliases `tf`, `tofu`) for box-drawn and classic HCL diagnostics.
+  - `Swift` / `xcodebuild` (`swift`, alias `xcodebuild`) for `swiftc` errors, XCTest, and Swift Testing failures.
+- **SARIF 2.1.0 & interactive HTML5 formatters**: Added `--format sarif` for GitHub Code Scanning integration and self-contained `--format html` reports for `analyze` and `diff`.
+- **Configuration & custom rules**: Added zero-dependency `.ci-triage.toml` and `[tool.ci-triage]` discovery (via stdlib `tomllib`), `ignore_patterns` suppression, and regex-based `[[custom_rules]]`.
+- **Reusable Composite GitHub Action (`action.yml`)**: Drop-in GitHub Action supporting `analyze` and `diff` modes with `$GITHUB_STEP_SUMMARY` integration.
+
+### Fixed
+
+- Hardened parsers against ReDoS backtracking, Windows `C:\...` file paths, passing-log false positives, and parser auto-detection hot paths.
+- Hardened log cleaner, JUnit XML parser, zero-baseline duration diffs, Markdown code fence escaping, and `gh` CLI argument validation.
+- Adopted PEP 639 license metadata in `pyproject.toml`.
+
+## [0.2.0] - 2026-12-29
+
+### Added
+
+- **New framework parsers**:
+  - **Go** (`go`, alias `gotest`) for `go test` failures/subtests, panics, `go build`, and `go vet` errors plus Go test timings.
+  - **Linters** (`ruff`, `eslint`) for Ruff concise/full diagnostics and ESLint stylish/compact errors.
+  - **JVM** (`gradle`, `maven`) for Kotlin/Java compiler errors, Gradle JUnit, and Maven Surefire failures.
+- **JUnit XML timing diff & Top Improvements**: Added zero-dependency JUnit XML duration ingestion (`xml.etree.ElementTree`) and fastest speedup reporting to `ci-triage diff`.
+- **Multi-run duration trends (`ci-triage trend`)**: Track creeping step/test duration slowdowns across multiple runs with Unicode sparklines (`▁▂▄█`).
+- **Live GitHub Actions integration (`ci-triage gha`)**: Added `ci-triage gha analyze` and `ci-triage gha diff` delegating authentication and log retrieval to the local `gh` CLI.
+- **Automated release workflow**: Added `.github/workflows/release.yml` for tag-triggered builds and GitHub Releases.
+
+## [0.1.0] - 2026-12-29
+
+### Added
+
+- Initial release of `ci-triage`: deterministic, zero-dependency CLI (Python 3.11+ standard library only).
+- Single-pass CI log noise cleaning engine stripping ANSI/OSC/CSI escapes, resolving `\r` progress redraws, parsing GitHub Actions timestamps/groups, and filtering download/spinner spam.
+- Built-in root-cause parsers for `pytest`, `tsc`, `jest`/`vitest`, `cargo`/`rustc`, `docker` BuildKit, and `generic` fallback, with periodic stack folding and root-cause deduplication.
+- `ci-triage analyze` and `ci-triage diff` subcommands supporting `text`, `json` (`schema_version: "1.0"`), and `markdown` outputs, deterministic exit codes (`0`/`1`/`2`), and 10,000-line latency benchmarks (< 500 ms).
+
+[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.5.0...HEAD
+[0.5.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.4.0...v0.5.0
+[0.4.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.3.1...v0.4.0
+[0.3.1]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.3.0...v0.3.1
+[0.3.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.2.0...v0.3.0
+[0.2.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/Seeleelysiahua/ci-triage/releases/tag/v0.1.0

@@ -1,0 +1,87 @@
+name: Bug Report / Parser Miss
+description: Report a bug, crash, false positive, or missed failure extraction in ci-triage.
+title: "[Bug]: "
+labels: ["bug"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting a bug in `ci-triage`!
+        Please **scrub any secrets, API tokens, or private URLs** before pasting log snippets.
+        For security vulnerabilities (ReDoS, XSS, command injection), please follow [SECURITY.md](https://github.com/Seeleelysiahua/ci-triage/blob/main/SECURITY.md) instead of opening a public issue.
+
+  - type: dropdown
+    id: area
+    attributes:
+      label: Component / Subcommand
+      description: Which part of ci-triage is affected?
+      options:
+        - ci-triage analyze (failure extraction / parser)
+        - ci-triage diff (duration regression)
+        - ci-triage diff-failures (failure fingerprinting)
+        - ci-triage flaky (flaky test detection)
+        - ci-triage trend (multi-run trends)
+        - ci-triage batch (multi-log batch triage)
+        - ci-triage gha (GitHub Actions CLI integration)
+        - Composite GitHub Action (action.yml)
+        - Output formatter (text / json / markdown / sarif / html)
+        - Log cleaner / multi-CI platform markers
+        - Config (.ci-triage.toml / custom_rules)
+        - Other
+    validations:
+      required: true
+
+  - type: input
+    id: environment
+    attributes:
+      label: Environment
+      description: Output of `ci-triage --version`, Python version, and OS.
+      placeholder: "ci-triage 0.4.0 | Python 3.12.4 | Ubuntu 24.04 / Windows 11 / macOS"
+    validations:
+      required: true
+
+  - type: input
+    id: framework
+    attributes:
+      label: Build Framework & CI Platform
+      description: Tool and CI runner that produced the log (if applicable).
+      placeholder: "e.g. pytest + GitHub Actions, dotnet + Azure Pipelines, tsc + GitLab CI"
+    validations:
+      required: false
+
+  - type: textarea
+    id: command
+    attributes:
+      label: Command & Configuration
+      description: Exact command invoked and any relevant `.ci-triage.toml` settings.
+      placeholder: "cat build.log | ci-triage analyze --format text"
+    validations:
+      required: true
+
+  - type: textarea
+    id: behavior
+    attributes:
+      label: Expected vs. Actual Behavior
+      description: Describe what you expected `ci-triage` to extract or output, and what happened instead (e.g. missed failure, wrong file:line, false positive on passing log, traceback).
+    validations:
+      required: true
+
+  - type: textarea
+    id: log_sample
+    attributes:
+      label: Minimal Redacted Log Sample
+      description: Paste a minimal snippet of the raw CI log (including surrounding context lines) that reproduces the issue.
+      render: text
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Pre-submission Checklist
+      options:
+        - label: I have redacted all secrets, tokens, and sensitive data from the log sample.
+          required: true
+        - label: I confirmed this issue still occurs on the latest release or `main`.
+          required: false
