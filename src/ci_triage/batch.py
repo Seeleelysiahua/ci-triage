@@ -22,9 +22,10 @@ from typing import Any, Sequence
 from ci_triage.analyzer import analyze_text
 from ci_triage.config import CustomRule
 from ci_triage.failure_diff import failure_fingerprint
+from ci_triage.io_utils import extract_zip_logs, is_zip_path, read_log_bytes
 from ci_triage.models import FailureItem, Location
 
-_SUPPORTED_DIR_EXTENSIONS: frozenset[str] = frozenset({".log", ".txt"})
+_SUPPORTED_DIR_EXTENSIONS: frozenset[str] = frozenset({".log", ".txt", ".gz", ".bz2", ".xz", ".zip"})
 _IGNORED_WALK_DIRS: frozenset[str] = frozenset(
     {".git", ".hg", ".svn", ".venv", "venv", "__pycache__", "node_modules"}
 )
@@ -273,43 +274,47 @@ def analyze_batch(
     clusters_by_fp: dict[str, BatchCluster] = {}
 
     for log_path in discovered:
-        raw_bytes = log_path.read_bytes()
-        source = str(log_path)
-        report = analyze_text(
-            raw_bytes,
-            source=source,
-            framework=framework,
-            max_failures=0,
-            max_context=max_context,
-            registry=shared_registry,
-            ignore_patterns=ignore_patterns,
-            custom_rules=custom_rules,
+        entries: list[tuple[str, bytes]] = (
+            extract_zip_logs(log_path)
+            if is_zip_path(log_path)
+            else [(str(log_path), read_log_bytes(log_path))]
         )
-
-        log_results.append(
-            BatchLogResult(
+        for source, raw_bytes in entries:
+            report = analyze_text(
+                raw_bytes,
                 source=source,
-                status=report.status,
-                frameworks=list(report.frameworks),
-                total_failures=report.summary.total_failures,
-                unique_failures=report.summary.unique_failures,
-                parse_time_ms=report.summary.parse_time_ms,
+                framework=framework,
+                max_failures=0,
+                max_context=max_context,
+                registry=shared_registry,
+                ignore_patterns=ignore_patterns,
+                custom_rules=custom_rules,
             )
-        )
 
-        for item in report.failures:
-            fp = failure_fingerprint(item)
-            existing_cluster = clusters_by_fp.get(fp)
-            if existing_cluster is None:
-                clusters_by_fp[fp] = BatchCluster(
-                    fingerprint=fp,
-                    item=_clone_failure_item(item),
-                    affected_logs=[source],
+            log_results.append(
+                BatchLogResult(
+                    source=source,
+                    status=report.status,
+                    frameworks=list(report.frameworks),
+                    total_failures=report.summary.total_failures,
+                    unique_failures=report.summary.unique_failures,
+                    parse_time_ms=report.summary.parse_time_ms,
                 )
-            else:
-                _merge_cluster_item(existing_cluster.item, item)
-                if source not in existing_cluster.affected_logs:
-                    existing_cluster.affected_logs.append(source)
+            )
+
+            for item in report.failures:
+                fp = failure_fingerprint(item)
+                existing_cluster = clusters_by_fp.get(fp)
+                if existing_cluster is None:
+                    clusters_by_fp[fp] = BatchCluster(
+                        fingerprint=fp,
+                        item=_clone_failure_item(item),
+                        affected_logs=[source],
+                    )
+                else:
+                    _merge_cluster_item(existing_cluster.item, item)
+                    if source not in existing_cluster.affected_logs:
+                        existing_cluster.affected_logs.append(source)
 
     all_clusters = sorted(
         clusters_by_fp.values(),
