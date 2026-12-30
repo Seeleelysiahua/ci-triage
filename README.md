@@ -14,7 +14,7 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
 ## Key Features
 
 - **Zero Runtime Dependencies**: Pure Python 3.11+ standard library only. Instant startup, deterministic output, zero external network/LLM calls.
-- **High-Speed Multi-CI Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` redraws, extracts step spans & timestamps from **GitHub Actions**, **GitLab CI** (`section_start`/`section_end`), **Buildkite** (`---`/`+++`/`_bk;t=`), and **Azure Pipelines** (`##[section]`), and filters download/spinner spam (~46 ms for 10,000+ noisy lines).
+- **High-Speed Multi-CI Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` redraws, extracts step spans & timestamps from **GitHub Actions**, **GitLab CI** (`section_start`/`section_end`), **Buildkite** (`---`/`+++`/`_bk;t=`), **Azure Pipelines** (`##[section]`), **Jenkins Pipeline** (`[Pipeline] { (...)`), and **TeamCity** (`##teamcity[blockOpened/...]`), and filters download/spinner spam (~46 ms for 10,000+ noisy lines). Transparently reads `.gz`, `.bz2`, `.xz`, and `.zip` CI artifact archives with streaming bomb guards.
 - **Multi-Framework Root-Cause Extraction** (`ci-triage analyze`):
   - `pytest` (test failures, collection errors, deep recursive stack folding, parametrized root-cause deduplication)
   - `tsc` (standard `file(line,col)`, `--pretty` snippets, elaboration trees, global `tsconfig` errors)
@@ -32,6 +32,7 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - `phpunit` / `rspec` (`php-ruby` multi-framework parser for PHPUnit failures/errors and RSpec example failures)
   - `elixir` / `dart` (`elixir-dart` multi-framework parser for ExUnit/`mix` and Dart/Flutter tests & analyzer)
   - `ansible` / `helm` / `kubectl` (`infra` cloud-native parser for Ansible tasks/YAML errors, Helm templates/upgrades, and Kubernetes server/validation errors)
+  - `playwright` / `cypress` (`e2e-web` E2E browser test parser with strict sub-framework alias scoping)
   - `custom` rules (`[[custom_rules]]` in `.ci-triage.toml` for proprietary/internal build tools)
   - `generic` fallback (CMake, GCC/Clang, Make, shell exit codes — with zero false positives on passing logs)
 - **Zero-Dependency Configuration & Custom Rules** (`.ci-triage.toml` / `[tool.ci-triage]`):
@@ -45,8 +46,8 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - Detects flaky tests flipping between pass and fail across chronological logs or JUnit XML runs with flip rates and compact history strips (`✓✗✓✗`).
 - **Live GitHub Actions Integration** (`ci-triage gha`) & **Reusable Composite Action** (`action.yml`):
   - `ci-triage gha analyze <RUN_ID>`, `ci-triage gha diff <BASE_ID> <CURR_ID>`, and `ci-triage gha flaky --workflow ci.yml` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
-  - Drop `uses: Seeleelysiahua/ci-triage@v0.7.0` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), emit native **GHA Annotations** (`emit-annotations: true`), export **JUnit XML** (`junit-output`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
-- **Developer Experience & Remediation Hints**: Run `ci-triage analyze --hints` for deterministic 12-category root-cause hints (OOM, disk space, secrets, timeouts, dependencies, types), `ci-triage parsers` to inspect all 18 parsers, `ci-triage init` for repo-aware `.ci-triage.toml` scaffolding, and `ci-triage completion bash|zsh|fish` for zero-dependency shell completions.
+  - Drop `uses: Seeleelysiahua/ci-triage@v0.8.0` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), emit native **GHA Annotations** (`emit-annotations: true`), export **JUnit XML** (`junit-output`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
+- **Developer Experience, Privacy & Routing**: Run `ci-triage analyze --hints` for deterministic 12-category root-cause hints, `--redact` to scrub leaked secrets/tokens/keys, `--codeowners [PATH]` to route failures to owning teams, `ci-triage parsers` to inspect all 19 parsers, `ci-triage init` for repo-aware `.ci-triage.toml` scaffolding, and `ci-triage completion bash|zsh|fish` for zero-dependency shell completions.
 - **CI-Native Output Formats & Formal JSON Schemas (`schemas/*.v1.json`)**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`, backed by Draft 2020-12 JSON Schemas), collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`, **GitHub Actions Annotations** (`--format gha`), **JUnit XML** (`--format junit`), **SARIF 2.1.0** (`--format sarif`), and self-contained interactive **HTML5** (`--format html` across all 6 report commands).
 
 ---

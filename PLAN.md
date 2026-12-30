@@ -221,4 +221,12 @@ ci-triage/
 - [x] Add `ci-triage parsers`, repo-aware `ci-triage init`, and `ci-triage completion bash|zsh|fish` (`src/ci_triage/introspect.py`, `src/ci_triage/completions.py`)
 - [x] Add `PyStaticParser` (`mypy`/`pyright`/`basedpyright`/`flake8`) and `InfraParser` (`ansible`/`helm`/`kubectl`/`k8s`) with 3,200+ line realistic fixtures & strict sub-framework alias scoping
 - [x] Complete `v0.6.0` adversarial security & ReDoS audit (`tests/test_v060_fuzz_and_security.py`): eliminated 5 P0/P1 ReDoS regexes in `elixir_dart_parser.py` & `cpp_parser.py`, verified GHA workflow-command injection immunity and JUnit XML sanitization
+
+### v0.8.0 Pre-1.0 Mega-Swarm Milestone: Compressed/ZIP Archives, CODEOWNERS Routing, Secret Redaction, Playwright/Cypress, Jenkins/TeamCity & Security Fixes
+- [x] Add transparent `.gz`/`.bz2`/`.xz`/`.zip` log ingestion with decompression-bomb and path-traversal guards (`src/ci_triage/io_utils.py`, wired into `cli.py` and `batch.py`)
+- [x] Add deterministic GitHub `CODEOWNERS` failure ownership routing (`src/ci_triage/codeowners.py`, `analyze --codeowners`)
+- [x] Add zero-ReDoS secret & PII log redactor (`src/ci_triage/redact.py`, `analyze --redact`)
+- [x] Add `E2EWebParser` (`playwright`/`cypress`) with 3,200+ line realistic fixtures & strict sub-framework alias scoping
+- [x] Add Jenkins Pipeline & TeamCity service-message marker/timestamp support (`src/ci_triage/platform_ci_ext.py`, wired into `cleaner.py`)
+- [x] Complete `v0.7.0` adversarial ReDoS & security audit (`tests/test_v070_fuzz_and_security.py`): fixed O(N²) ReDoS in `hints.py`, bounded `\d{1,9}` int-DoS in `py_static_parser.py` & `infra_parser.py`, and caught `RecursionError` in `infra_parser._extract_ansible_msg`
 - [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off)

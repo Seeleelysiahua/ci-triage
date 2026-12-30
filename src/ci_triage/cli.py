@@ -11,6 +11,7 @@ from typing import Sequence
 from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
 from ci_triage.batch import analyze_batch, format_batch_report
+from ci_triage.codeowners import CodeOwners, format_owners_summary
 from ci_triage.completions import generate_completion
 from ci_triage.config import TriageConfig, load_config
 from ci_triage.differ import diff_texts, parse_threshold
@@ -29,6 +30,8 @@ from ci_triage.introspect import (
     list_parsers_data,
     write_starter_config,
 )
+from ci_triage.io_utils import read_log_bytes
+from ci_triage.redact import redact_report
 from ci_triage.trend import trend_texts
 
 EXIT_OK = 0
@@ -66,7 +69,7 @@ def _read_input(file_arg: str | None) -> tuple[bytes, str]:
         raise FileNotFoundError(f"Log file not found: {file_arg}")
     if path.is_dir():
         raise IsADirectoryError(f"Expected a file but got a directory: {file_arg}")
-    return path.read_bytes(), str(path)
+    return read_log_bytes(path), str(path)
 
 
 def _build_parser() -> argparse.ArgumentParser:
@@ -133,6 +136,18 @@ def _build_parser() -> argparse.ArgumentParser:
         "--hints",
         action="store_true",
         help="Append deterministic remediation hints in text/markdown output.",
+    )
+    analyze_p.add_argument(
+        "--redact",
+        action="store_true",
+        help="Redact secrets, tokens, and credentials from extracted failure output.",
+    )
+    analyze_p.add_argument(
+        "--codeowners",
+        nargs="?",
+        const="auto",
+        default=None,
+        help="Route failures to CODEOWNERS teams (optional path; defaults to auto-discovery).",
     )
     analyze_p.add_argument(
         "--color",
@@ -557,6 +572,9 @@ def _run_analyze(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
+    if args.redact:
+        redact_report(report)
+
     use_color = _should_use_color(args.no_color, args.color)
     rendered = format_analysis_report(report, fmt=fmt, color=use_color)
     if args.hints and report.failures and fmt in ("text", "markdown"):
@@ -576,6 +594,17 @@ def _run_analyze(args: argparse.Namespace) -> int:
                         f"  • [{h['category']}] {h['title']} (x{h['count']}): {h['suggestion']}"
                     )
                 rendered = rendered + "\n" + "\n".join(hint_lines)
+    if args.codeowners is not None and report.failures and fmt in ("text", "markdown"):
+        if args.codeowners == "auto":
+            co = CodeOwners.discover()
+        else:
+            try:
+                co = CodeOwners.from_file(Path(args.codeowners))
+            except (OSError, ValueError) as exc:
+                print(f"ci-triage: error: {exc}", file=sys.stderr)
+                return EXIT_CLI_ERROR
+        if co is not None:
+            rendered = rendered + "\n\n" + format_owners_summary(report.failures, co, fmt=fmt)
     print(rendered)
 
     return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
