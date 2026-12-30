@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.6.0" in proc.stdout
+    assert b"ci-triage 0.7.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -64,6 +64,10 @@ def test_e2e_version_flag() -> None:
         ("cpp/msvc_ctest_fail.log", "cpp", 1),
         ("elixir_dart/exunit_fail.log", "elixir", 1),
         ("elixir_dart/flutter_fail.log", "dart", 1),
+        ("py_static/mypy_fail.log", "mypy", 1),
+        ("py_static/pyright_fail.log", "pyright", 1),
+        ("infra/ansible_fail.log", "ansible", 1),
+        ("infra/helm_k8s_fail.log", "helm", 1),
         ("generic/cmake_make_failure_noisy.log", "cpp", 1),
         ("generic/shell_deploy_failure.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
@@ -165,7 +169,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.6.0"
+    assert run["tool"]["driver"]["version"] == "0.7.0"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]
@@ -327,3 +331,42 @@ def test_e2e_v060_gha_junit_html_and_elixir_dart_aliases(tmp_path: Path) -> None
     p_ex = _run_cli(["analyze", "-", "--framework", "elixir", "--format", "json"], stdin_bytes=flutter_bytes)
     assert p_ex.returncode == 0
     assert json.loads(p_ex.stdout.decode("utf-8"))["failures"] == []
+
+
+def test_e2e_v070_parsers_init_completion_and_hints(tmp_path: Path) -> None:
+    # 1. ci-triage parsers --format json
+    p_list = _run_cli(["parsers", "--format", "json"])
+    assert p_list.returncode == 0
+    pdata = json.loads(p_list.stdout.decode("utf-8"))
+    names = {p["name"] for p in pdata["parsers"]}
+    assert {"pytest", "py-static", "infra", "cpp", "elixir-dart", "bazel", "php-ruby", "generic"}.issubset(names)
+
+    # 2. ci-triage init --path <tmp>/.ci-triage.toml
+    (tmp_path / "pyproject.toml").write_text("[project]\nname='demo'\n", encoding="utf-8")
+    cfg_out = tmp_path / ".ci-triage.toml"
+    p_init = _run_cli(["init", "--path", str(cfg_out)])
+    assert p_init.returncode == 0
+    assert cfg_out.exists()
+    # Second call without --force fails with exit 2
+    p_init2 = _run_cli(["init", "--path", str(cfg_out)])
+    assert p_init2.returncode == 2
+
+    # 3. ci-triage completion bash|zsh|fish
+    for sh in ("bash", "zsh", "fish"):
+        p_comp = _run_cli(["completion", sh])
+        assert p_comp.returncode == 0
+        assert b"ci-triage" in p_comp.stdout
+
+    # 4. ci-triage analyze --hints
+    p_hints = _run_cli(
+        ["analyze", str(FIXTURES / "pytest" / "gha_multi_failure_noisy.log"), "--hints"]
+    )
+    assert p_hints.returncode == 1
+    assert b"Remediation Hints:" in p_hints.stdout
+
+    # 5. Strict alias scoping: `--framework kubectl` ignores Helm-only errors
+    helm_k8s = (FIXTURES / "infra" / "helm_k8s_fail.log").read_bytes()
+    p_k8s = _run_cli(["analyze", "-", "--framework", "k8s", "--format", "json"], stdin_bytes=helm_k8s)
+    assert p_k8s.returncode == 1
+    k8s_data = json.loads(p_k8s.stdout.decode("utf-8"))
+    assert all(f["framework"] == "kubectl" for f in k8s_data["failures"])
