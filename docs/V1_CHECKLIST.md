@@ -1,15 +1,17 @@
 # `v1.0.0` Maintainer Sign-Off Checklist
 
-Status as of **v0.9.0** (pre-1.0). Items checked below have repository evidence. Unchecked items need a maintainer decision or an action on GitHub or PyPI, and **an agent or contributor must not tick them on the maintainer's behalf**. The `[Unreleased]` entry in [`CHANGELOG.md`](../CHANGELOG.md) records that `v1.0.0` is held for final sign-off.
+Status as of **v0.9.1** (pre-1.0 RC). Items checked below have repository evidence. Unchecked items need a maintainer decision or an action on GitHub or PyPI, and **an agent or contributor must not tick them on the maintainer's behalf**. The `[Unreleased]` entry in [`CHANGELOG.md`](../CHANGELOG.md) records that `v1.0.0` is held for final sign-off.
 
 ## 1. Engineering Gates
 
 - [x] **Zero third-party runtime dependencies (AST-verified)**
   `pyproject.toml` has `dependencies = []`, `.github/workflows/ci.yml` asserts this on every run, and `tests/test_v040_fuzz_and_perf.py` AST-audits every `src/ci_triage/**/*.py` import.
 - [x] **Draft 2020-12 JSON Schema v1 contracts (`schemas/*.v1.json`)**
-  Six schemas ship: `analyze`, `diff`, `diff-failures`, `flaky`, `trend`, `batch`. All declare `https://json-schema.org/draft/2020-12/schema` and are exercised by `tests/test_json_schemas.py`.
-- [x] **Adversarial ReDoS, XSS, GHA injection, XML sanitization & zip-bomb audits**
-  Fuzz and security suites `tests/test_v040_*` through `tests/test_v080_*` (fuzz, security and benchmark suites) cover linear-time regexes (<100 ms guards), escaped HTML5, `::command` injection, XML 1.0 control characters and bounded decompression and zip traversal. Audits found and fixed real P0/P1 issues in 0.4.0, 0.6.0, 0.7.0 and 0.8.0 (see the changelog).
+  Eight schemas ship covering every JSON-emitting subcommand: `analyze`, `diff`, `diff-failures`, `flaky`, `trend`, `batch`, `history`, `parsers`. All declare `https://json-schema.org/draft/2020-12/schema` and are exercised by `tests/test_json_schemas.py` and `tests/test_schemas_v9.py`.
+- [x] **Adversarial ReDoS, XSS, GHA injection, XML sanitization, SQLite URI & zip-bomb audits**
+  Fuzz and security suites `tests/test_v040_*` through `tests/test_v090_*` cover linear-time regexes (<100 ms guards), escaped HTML5, `::command` injection, XML 1.0 / DTD rejection, SQLite URI escaping, Discord/Slack webhook caps, and bounded decompression and zip traversal. Audits found and fixed real P0/P1 issues in 0.4.0, 0.6.0, 0.7.0, 0.8.0 and 0.9.1 (see the changelog).
+- [x] **PEP 561 typing & public API contract (`src/ci_triage/py.typed`)**
+  Package ships `py.typed` in `[tool.setuptools.package-data]` and enforces `pyproject.toml`, `ci_triage.__all__`, and `--help` contracts via `tests/test_packaging_and_api.py`.
 - [x] **Multi-version Python 3.11 / 3.12 / 3.13 + live Composite Action dogfood CI green**
   `ci.yml` runs the full `pytest` suite across the three versions and has a `dogfood-action` job that runs the local `action.yml` in `markdown`, `sarif` and `diff` modes.
 - [x] **Open-source governance**

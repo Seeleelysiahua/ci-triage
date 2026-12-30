@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.9.0" in proc.stdout
+    assert b"ci-triage 0.9.1" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -174,7 +174,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.9.0"
+    assert run["tool"]["driver"]["version"] == "0.9.1"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]
@@ -453,6 +453,10 @@ def test_e2e_v090_chat_history_junit_and_lint_ext(tmp_path: Path) -> None:
     hdata = json.loads(p_hist.stdout.decode("utf-8"))
     assert hdata["summary"]["total_runs"] == 2
     assert len(hdata["top_recurring_failures"]) >= 1
+    p_hhtml = _run_cli(["history", "--db", str(db_path), "--format", "html"])
+    assert p_hhtml.returncode == 0
+    assert p_hhtml.stdout.decode("utf-8").lstrip().startswith("<!DOCTYPE html>")
+    assert b"<svg" in p_hhtml.stdout
 
     # 3. Strict alias scoping: `--framework hadolint` on mixed shellcheck/hadolint fixture
     sc_hd = (FIXTURES / "lint_ext" / "shellcheck_hadolint_fail.log").read_bytes()
