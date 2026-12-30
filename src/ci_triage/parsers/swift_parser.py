@@ -118,29 +118,53 @@ class SwiftParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        xctest_err_match = _XCTEST_ERR_RE.match
+        compile_err_match = _SWIFT_COMPILE_ERR_RE.match
+        testing_issue_match = _SWIFT_TESTING_ISSUE_RE.match
+        case_fail_match = _XCTEST_CASE_FAIL_RE.match
+        case_start_match = _XCTEST_CASE_START_RE.match
+        case_pass_match = _XCTEST_CASE_PASS_RE.match
+        suite_match = _XCTEST_SUITE_RE.match
+        fatal_prefix_match = _SWIFT_FATAL_PREFIX_RE.match
+        fatal_suffix_match = _SWIFT_FATAL_SUFFIX_RE.match
+        xcode_markers = _XCODE_MARKERS
+        lead_chars = frozenset("✘×T*xSCB")
         for ll in log.lines:
             text = ll.text
-            if ": error: " in text:
-                if _XCTEST_ERR_RE.match(text):
-                    return 1.0
-                if ".swift:" in text and _SWIFT_COMPILE_ERR_RE.match(text):
+            if not text:
+                continue
+            has_error_colon = "error:" in text
+            if has_error_colon:
+                if ": error: " in text:
+                    if xctest_err_match(text):
+                        return 1.0
+                    if ".swift:" in text and compile_err_match(text):
+                        return 0.95
+                if ": fatal error: " in text and ".swift:" in text and compile_err_match(text):
                     return 0.95
-            if ": fatal error: " in text and ".swift:" in text and _SWIFT_COMPILE_ERR_RE.match(text):
-                return 0.95
-            if text.startswith(("✘ Test ", "× Test ")) and _SWIFT_TESTING_ISSUE_RE.match(text):
-                return 1.0
-            if text.startswith("Test Case '"):
-                if _XCTEST_CASE_FAIL_RE.match(text):
-                    return 0.95
-                if _XCTEST_CASE_START_RE.match(text) or _XCTEST_CASE_PASS_RE.match(text):
-                    score = max(score, 0.75)
-            elif text.startswith("Test Suite '") and _XCTEST_SUITE_RE.match(text):
-                score = max(score, 0.8)
-            elif text.startswith(_XCODE_MARKERS):
-                score = max(score, 0.85)
-            elif "Fatal error:" in text and ".swift" in text:
-                if _SWIFT_FATAL_PREFIX_RE.match(text) or _SWIFT_FATAL_SUFFIX_RE.match(text):
-                    score = max(score, 0.9)
+            ch = text[0]
+            if ch in lead_chars:
+                if ch == "✘" or ch == "×":
+                    if text.startswith(("✘ Test ", "× Test ")) and testing_issue_match(text):
+                        return 1.0
+                elif ch == "T":
+                    if text.startswith("Test Case '"):
+                        if case_fail_match(text):
+                            return 0.95
+                        if score < 0.75 and (case_start_match(text) or case_pass_match(text)):
+                            score = 0.75
+                        continue
+                    if score < 0.8 and text.startswith("Test Suite '") and suite_match(text):
+                        score = 0.8
+                        continue
+                elif score < 0.85 or has_error_colon:
+                    if text.startswith(xcode_markers):
+                        if score < 0.85:
+                            score = 0.85
+                        continue
+            if has_error_colon and score < 0.9 and "Fatal error:" in text and ".swift" in text:
+                if fatal_prefix_match(text) or fatal_suffix_match(text):
+                    score = 0.9
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

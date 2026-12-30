@@ -89,12 +89,13 @@ class TscParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        found_match = _TSC_FOUND_RE.match
         for ll in log.lines:
             text = ll.text
             if "error TS" in text and _match_tsc_header(text) is not None:
                 return 1.0
-            if _TSC_FOUND_RE.match(text):
-                score = max(score, 0.85)
+            if score < 0.85 and text and text[0] == "F" and text.startswith("Found") and found_match(text):
+                score = 0.85
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:
                 if re.search(r"\b(?:tsc|vue-tsc|typecheck)\b", cmd):

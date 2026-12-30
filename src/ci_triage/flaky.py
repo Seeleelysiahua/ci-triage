@@ -66,7 +66,12 @@ _DIM = "\x1b[2m"
 _RED = "\x1b[31m"
 _GREEN = "\x1b[32m"
 _YELLOW = "\x1b[33m"
-_CYAN = "\x1b[36m"
+
+_FLAKY_LEAD_ASCII = frozenset(" \t\r\n\v\f-")
+_JS_OUTCOME_SYMS = frozenset("✓✔√✕×✘○↓")
+_JS_PASS_SYMS = frozenset("✓✔√")
+_JS_FAIL_SYMS = frozenset("✕×✘")
+_PYTEST_PREFIX_LEAD = frozenset("[PFES")
 
 
 @dataclass(slots=True)
@@ -142,8 +147,8 @@ def _local_tag(tag: str) -> str:
 
 
 def _is_junit_xml_text(text: str) -> bool:
-    stripped = text.lstrip()
-    return stripped.startswith(("<?xml", "<testsuites", "<testsuite"))
+    head = text[:128].lstrip() or text.lstrip()
+    return head.startswith(("<?xml", "<testsuites", "<testsuite"))
 
 
 def _extract_junit_outcomes(xml_text: str) -> dict[str, str]:
@@ -233,6 +238,14 @@ def _parse_cargo_outcome(text: str) -> tuple[str, str] | None:
     return name, m.group("status")
 
 
+def _has_whitespace(s: str) -> bool:
+    """Return True if ``s`` contains any Unicode whitespace character (C-speed)."""
+    if not s:
+        return False
+    sp = s.split(None, 1)
+    return not sp or sp[0] != s
+
+
 def _parse_pytest_verbose(stripped: str) -> tuple[str, str] | None:
     """Parse `node::id PASSED|FAILED|ERROR|SKIPPED [(reason)] [ NN%]` in strictly O(N) time."""
     s = stripped
@@ -246,8 +259,8 @@ def _parse_pytest_verbose(stripped: str) -> tuple[str, str] | None:
     node, status = parts[0].strip(), parts[1]
     if status not in _PYTEST_STATUSES or "::" not in node:
         return None
-    prefix, sep, tail = node.partition("::")
-    if not prefix or not tail or any(ch.isspace() for ch in prefix):
+    prefix, _sep, tail = node.partition("::")
+    if not prefix or not tail or _has_whitespace(prefix):
         return None
     return node, status
 
@@ -267,13 +280,13 @@ def _parse_pytest_prefix(stripped: str) -> tuple[str, str] | None:
         return None
     node = rest.split(" - ", 1)[0].strip()
     prefix, _sep, tail = node.partition("::")
-    if not prefix or not tail or any(ch.isspace() for ch in prefix):
+    if not prefix or not tail or _has_whitespace(prefix):
         return None
     if "[" in tail:
         before_bracket, _, after_bracket = tail.partition("[")
-        if any(ch.isspace() for ch in before_bracket) or not after_bracket.endswith("]"):
+        if _has_whitespace(before_bracket) or not after_bracket.endswith("]"):
             return None
-    elif any(ch.isspace() for ch in tail):
+    elif _has_whitespace(tail):
         return None
     return node, status
 
@@ -302,17 +315,23 @@ def extract_test_outcomes(
 
     log = clean_log(decoded, source=source, parse_timestamps=False)
     outcomes: dict[str, str] = {}
+    lead_ascii = _FLAKY_LEAD_ASCII
+    js_syms = _JS_OUTCOME_SYMS
+    js_pass = _JS_PASS_SYMS
+    js_fail = _JS_FAIL_SYMS
+    pytest_prefix_lead = _PYTEST_PREFIX_LEAD
+    go_match = _GO_TEST_OUTCOME_RE.match
+    js_summary_match = _JS_SUMMARY_GUARD_RE.match
+    record = _record_outcome
 
     for ll in log.lines:
         text = ll.text
         if not text:
             continue
-        stripped = text.strip()
-        if not stripped:
-            continue
+        c0 = text[0]
 
-        # 1. Cargo test: "test mod::fn ... ok|FAILED|ignored"
-        if text.startswith("test ") and " ... " in text:
+        # 1. Cargo test (anchored at col 0): "test mod::fn ... ok|FAILED|ignored"
+        if c0 == "t" and text.startswith("test ") and " ... " in text:
             cargo_res = _parse_cargo_outcome(text)
             if cargo_res is not None:
                 c_name, st_raw = cargo_res
@@ -321,12 +340,21 @@ def extract_test_outcomes(
                     if st_raw == "ok"
                     else ("failed" if st_raw == "FAILED" else "skipped")
                 )
-                _record_outcome(outcomes, c_name, status)
+                record(outcomes, c_name, status)
                 continue
 
+        has_colons = "::" in text
+        if not has_colons and c0 < "\x80" and c0 not in lead_ascii:
+            continue
+
+        stripped = text.strip()
+        if not stripped:
+            continue
+        ch0 = stripped[0]
+
         # 2. Go test -v: "--- PASS: TestX" / "--- FAIL: TestX" / "--- SKIP: TestX"
-        if stripped.startswith("---"):
-            gm = _GO_TEST_OUTCOME_RE.match(stripped)
+        if ch0 == "-" and stripped.startswith("---") and ":" in stripped:
+            gm = go_match(stripped)
             if gm:
                 st_raw = gm.group("status")
                 status = (
@@ -334,11 +362,16 @@ def extract_test_outcomes(
                     if st_raw == "PASS"
                     else ("failed" if st_raw == "FAIL" else "skipped")
                 )
-                _record_outcome(outcomes, gm.group("name").strip(), status)
+                record(outcomes, gm.group("name").strip(), status)
                 continue
 
         # 3. Pytest -v / xdist / short summary
-        if "::" in stripped:
+        if has_colons and (
+            "PASSED" in stripped
+            or "FAILED" in stripped
+            or "ERROR" in stripped
+            or "SKIPPED" in stripped
+        ):
             pv = _parse_pytest_verbose(stripped)
             if pv is not None:
                 p_node, st_raw = pv
@@ -347,32 +380,32 @@ def extract_test_outcomes(
                     if st_raw == "PASSED"
                     else ("skipped" if st_raw == "SKIPPED" else "failed")
                 )
-                _record_outcome(outcomes, p_node, status)
+                record(outcomes, p_node, status)
                 continue
-            pp = _parse_pytest_prefix(stripped)
-            if pp is not None:
-                p_node, st_raw = pp
-                status = (
-                    "passed"
-                    if st_raw == "PASSED"
-                    else ("skipped" if st_raw == "SKIPPED" else "failed")
-                )
-                _record_outcome(outcomes, p_node, status)
-                continue
+            if ch0 in pytest_prefix_lead:
+                pp = _parse_pytest_prefix(stripped)
+                if pp is not None:
+                    p_node, st_raw = pp
+                    status = (
+                        "passed"
+                        if st_raw == "PASSED"
+                        else ("skipped" if st_raw == "SKIPPED" else "failed")
+                    )
+                    record(outcomes, p_node, status)
+                    continue
 
         # 4. Jest / Vitest test lines: "✓ ...", "✕ ...", "× ...", "○ ...", "↓ ..."
-        if len(stripped) >= 3 and stripped[0] in "✓✔√✕×✘○↓" and stripped[1].isspace():
-            sym = stripped[0]
+        if ch0 in js_syms and len(stripped) >= 3 and stripped[1].isspace():
             name = _clean_js_test_name(stripped[1:])
-            if not name or _JS_SUMMARY_GUARD_RE.match(name):
+            if not name or js_summary_match(name):
                 continue
-            if sym in "✓✔√":
+            if ch0 in js_pass:
                 status = "passed"
-            elif sym in "✕×✘":
+            elif ch0 in js_fail:
                 status = "failed"
             else:
                 status = "skipped"
-            _record_outcome(outcomes, name, status)
+            record(outcomes, name, status)
 
     return outcomes
 
@@ -408,37 +441,59 @@ def detect_flaky_texts(
 
     flaky_entries: list[FlakyEntry] = []
     always_failing_entries: list[FlakyEntry] = []
+    always_failing_count = 0
+    hist_symbol = _HIST_SYMBOL
 
     for name in all_test_names:
-        series: list[str | None] = [run_map.get(name) for run_map in per_run_outcomes]
-        pass_count = sum(1 for s in series if s == "passed")
-        fail_count = sum(1 for s in series if s == "failed")
-        skip_count = sum(1 for s in series if s == "skipped")
-        runs = pass_count + fail_count + skip_count
+        pass_count = 0
+        fail_count = 0
+        skip_count = 0
+        flips = 0
+        prev_eff: str | None = None
 
-        effective = [s for s in series if s in ("passed", "failed")]
-        flips = sum(1 for a, b in zip(effective, effective[1:]) if a != b)
-        flip_rate = flips / max(1, len(effective) - 1)
-        pass_rate = (pass_count / len(effective)) if effective else 0.0
-        history = "".join(_HIST_SYMBOL[s] for s in series)
+        for run_map in per_run_outcomes:
+            s = run_map.get(name)
+            if s == "passed":
+                pass_count += 1
+                if prev_eff is not None and prev_eff != "passed":
+                    flips += 1
+                prev_eff = "passed"
+            elif s == "failed":
+                fail_count += 1
+                if prev_eff is not None and prev_eff != "failed":
+                    flips += 1
+                prev_eff = "failed"
+            elif s == "skipped":
+                skip_count += 1
+
         is_flaky = pass_count > 0 and fail_count > 0
+        if is_flaky:
+            if flips < min_flips:
+                continue
+        elif fail_count > 0 and pass_count == 0:
+            always_failing_count += 1
+            if not include_always_failing:
+                continue
+        else:
+            continue
 
+        eff_count = pass_count + fail_count
         entry = FlakyEntry(
             name=name,
-            runs=runs,
+            runs=eff_count + skip_count,
             pass_count=pass_count,
             fail_count=fail_count,
             skip_count=skip_count,
             flips=flips,
-            flip_rate=flip_rate,
-            pass_rate=pass_rate,
-            history=history,
+            flip_rate=flips / max(1, eff_count - 1),
+            pass_rate=(pass_count / eff_count) if eff_count else 0.0,
+            history="".join(hist_symbol[run_map.get(name)] for run_map in per_run_outcomes),
             is_flaky=is_flaky,
         )
 
-        if is_flaky and flips >= min_flips:
+        if is_flaky:
             flaky_entries.append(entry)
-        elif fail_count > 0 and pass_count == 0:
+        else:
             always_failing_entries.append(entry)
 
     selected: list[FlakyEntry] = list(flaky_entries)
@@ -460,7 +515,7 @@ def detect_flaky_texts(
         sources=sources,
         total_tests=len(all_test_names),
         flaky_count=len(flaky_entries),
-        always_failing_count=len(always_failing_entries),
+        always_failing_count=always_failing_count,
         entries=shown,
     )
 

@@ -103,6 +103,9 @@ def _is_cyp_stop(s: str) -> bool:
     )
 
 
+_DETECT_LEAD_CHARS = frozenset("RE(a0123456789")
+
+
 class E2EWebParser(BaseParser):
     """Multi-framework parser for Playwright and Cypress E2E test logs."""
 
@@ -113,27 +116,70 @@ class E2EWebParser(BaseParser):
     def detect(self, log: CleanedLog) -> float:
         pw = cyp = 0.0
         cyp_seen = False
+        lead_chars = _DETECT_LEAD_CHARS
         for ll in log.lines:
-            s = ll.text.strip()
-            if not s:
+            raw = ll.text
+            if not raw:
                 continue
-            if _parse_pw_header(ll.text) is not None:
-                pw = max(pw, 0.95)
-            elif _PW_RUNNING_RE.match(s):
-                pw = max(pw, 0.55)
-            elif _PW_PASSED_RE.match(s):
-                pw = max(pw, 0.45)
-            elif s.startswith("Error: expect(locator)"):
-                pw = max(pw, 0.85)
+            if "y" in raw and ("CypressError:" in raw or "__cypress/runner" in raw):
+                return 0.95
+            matched_all_specs = False
+            if "!" in raw and "All specs passed!" in raw:
+                if cyp < 0.55:
+                    cyp = 0.55
+                cyp_seen = True
+                matched_all_specs = True
 
-            if "CypressError:" in s or "__cypress/runner" in s:
-                cyp, cyp_seen = max(cyp, 0.95), True
-            elif s in _CYP_SECTIONS or "All specs passed!" in s or (s.startswith("Running:") and (".cy." in s or " of " in s)):
-                cyp, cyp_seen = max(cyp, 0.55), True
-            elif s.startswith("at ") and _has_cyp_hint(s):
-                cyp, cyp_seen = max(cyp, 0.92), True
-            elif cyp_seen and _CYP_FAILING_RE.match(s):
-                cyp = max(cyp, 0.95)
+            c0 = raw[0]
+            if c0 in lead_chars:
+                s = raw.rstrip()
+            elif c0.isascii():
+                if c0 not in " \t\r\n\v\f":
+                    continue
+                s = raw.strip()
+                if not s:
+                    continue
+                c0 = s[0]
+                if c0 not in lead_chars and (c0.isascii() or not c0.isdigit()):
+                    continue
+            else:
+                s = raw.strip()
+                if not s:
+                    continue
+                c0 = s[0]
+                if c0 not in lead_chars and (c0.isascii() or not c0.isdigit()):
+                    continue
+
+            if c0 == "R":
+                if s.startswith("Running"):
+                    if "worker" in s and _PW_RUNNING_RE.match(s):
+                        if pw < 0.55:
+                            pw = 0.55
+                    elif not matched_all_specs and s.startswith("Running:") and (".cy." in s or " of " in s):
+                        if cyp < 0.55:
+                            cyp = 0.55
+                        cyp_seen = True
+            elif c0 == "E":
+                if s.startswith("Error: expect(locator)"):
+                    if pw < 0.85:
+                        pw = 0.85
+            elif c0 == "(":
+                if not matched_all_specs and s in _CYP_SECTIONS:
+                    if cyp < 0.55:
+                        cyp = 0.55
+                    cyp_seen = True
+            elif c0 == "a":
+                if not matched_all_specs and s.startswith("at ") and _has_cyp_hint(s):
+                    if cyp < 0.92:
+                        cyp = 0.92
+                    cyp_seen = True
+            else:
+                if ")" in raw and ("›" in raw or " > " in raw) and _parse_pw_header(raw) is not None:
+                    return 0.95
+                if not matched_all_specs and cyp_seen and "failing" in s and _CYP_FAILING_RE.match(s):
+                    return 0.95
+                if pw < 0.45 and "passed" in s and s.endswith(")") and _PW_PASSED_RE.match(s):
+                    pw = 0.45
         return max(pw, cyp)
 
     def parse(self, log: CleanedLog, *, max_context: int = 8) -> list[FailureItem]:

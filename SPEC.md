@@ -41,11 +41,14 @@ ci-triage analyze [FILE] [OPTIONS]
   - `junit`: XML 1.0–sanitized JUnit XML report for Jenkins, GitLab CI, Azure DevOps, and Buildkite.
   - `gha`: GitHub Actions native workflow command annotations (`::error`, `::warning`, `::notice`).
   - `slack` / `discord` (`v0.9.0`): Zero-network Slack Block Kit and Discord Embed webhook JSON payloads.
-- `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,go,ruff,eslint,dotnet,gradle,maven,terraform,swift,custom,generic}` (default: `auto`): Force a specific parser (or alias such as `msbuild`, `csharp`, `xunit`, `nunit`, `tf`, `tofu`, `opentofu`, `xcodebuild`, `xctest`) or auto-detect.
+- `--framework NAME` (default: `auto`): Force one of the 21 built-in parsers (`pytest`, `tsc`, `junit`, `jest`, `go`, `cargo`, `linter`, `py-static`, `docker`, `lint-ext`, `dotnet`, `jvm`, `terraform`, `swift`, `e2e-web`, `cpp`, `php-ruby`, `bazel`, `elixir-dart`, `infra`, `generic`), `custom` (for `[[custom_rules]]`), or an alias (e.g. `vitest`, `gotest`, `golang`, `ruff`, `eslint`, `mypy`, `pyright`, `basedpyright`, `flake8`, `buildkit`, `shellcheck`, `biome`, `hadolint`, `msbuild`, `csharp`, `xunit`, `nunit`, `gradle`, `maven`, `mvn`, `tf`, `tofu`, `opentofu`, `xcodebuild`, `xctest`, `playwright`, `cypress`, `gcc`, `clang`, `msvc`, `cmake`, `ctest`, `ninja`, `phpunit`, `rspec`, `bazelisk`, `exunit`, `mix`, `dart`, `flutter`, `ansible`, `helm`, `kubectl`, `k8s`, `junit-xml`, `xunit-xml`), or `auto` to auto-detect.
 - `--max-failures N` (default: `20`): Maximum number of unique failure root causes to display (`0` for unlimited).
 - `--context N` (default: `8`): Maximum number of folded context lines to retain per failure.
 - `--config PATH` (default: auto-discover `.ci-triage.toml` or `[tool.ci-triage]` in `pyproject.toml`): Explicit path to TOML configuration file.
 - `--no-dedupe`: Disable grouping of identical root causes across multiple test targets.
+- `--hints`: Append deterministic 12-category remediation hints in `text`/`markdown` output.
+- `--redact`: Redact secrets, tokens, and credentials from extracted failure output before formatting.
+- `--codeowners [PATH]`: Route failures to `CODEOWNERS` teams (optional file path; omit `PATH` for auto-discovery of `.github/CODEOWNERS`, `CODEOWNERS`, or `docs/CODEOWNERS`).
 - `--color` / `--no-color`: Force or disable ANSI color styling in `text` output (honors `NO_COLOR`, `FORCE_COLOR`, and TTY).
 
 **Examples**:
@@ -72,7 +75,7 @@ ci-triage diff <BASELINE_LOG> <CURRENT_LOG> [OPTIONS]
 - `CURRENT_LOG`: Path to the current log file.
 
 **Options**:
-- `--format {text,json,markdown,html}` (default: `text`, or `format` from `.ci-triage.toml`): Output format.
+- `--format {text,json,markdown,html,gha,slack}` (default: `text`, or `format` from `.ci-triage.toml`): Output format.
 - `--top N` (default: `10`): Maximum number of slowest regressions to show (`0` for unlimited).
 - `--threshold SPEC` (default: `None`): Filter regressions by percentage and/or absolute duration delta.
   - Accepted syntax:
@@ -104,7 +107,7 @@ ci-triage trend <LOG_1> <LOG_2> [LOG_3 ...] [OPTIONS]
 ```
 
 **Options**:
-- `--format {text,json,markdown}` (default: `text`)
+- `--format {text,json,markdown,html}` (default: `text`)
 - `--top N` (default: `10`): Maximum slowest-trending items to show (`0` for unlimited).
 - `--threshold SPEC` (default: `None`): Filter trending slowdowns (`last` vs `first`) by percentage and/or delta.
 - `--config PATH`: Explicit path to `.ci-triage.toml` or `pyproject.toml`.
@@ -119,9 +122,9 @@ ci-triage trend <LOG_1> <LOG_2> [LOG_3 ...] [OPTIONS]
 Live GitHub Actions triage, diff, & flaky detector backed by the user's authenticated `gh` CLI (zero Python network dependencies).
 
 ```text
-ci-triage gha analyze <RUN_ID> [-R owner/repo] [--format text|json|markdown|sarif|html] [analyze options...]
-ci-triage gha diff <BASELINE_RUN_ID> <CURRENT_RUN_ID> [-R owner/repo] [--format text|json|markdown|html] [--threshold SPEC] [diff options...]
-ci-triage gha flaky [--workflow ci.yml] [--branch main] [--limit 10] [-R owner/repo] [--format text|json|markdown] [--fail-on-flaky]
+ci-triage gha analyze <RUN_ID> [-R owner/repo] [--full-log] [--format text|json|markdown|sarif|html|junit|gha|slack|discord] [analyze options...]
+ci-triage gha diff <BASELINE_RUN_ID> <CURRENT_RUN_ID> [-R owner/repo] [--format text|json|markdown|html|gha|slack] [--threshold SPEC] [diff options...]
+ci-triage gha flaky [--workflow ci.yml] [--branch main] [--limit 10] [-R owner/repo] [--format text|json|markdown|html|gha] [--fail-on-flaky]
 ```
 
 - `gha analyze`: Fetches failed logs via `gh run view <RUN_ID> --log-failed` (falling back to `--log` if empty) and pipes directly into `analyze_text`.
@@ -136,7 +139,7 @@ ci-triage gha flaky [--workflow ci.yml] [--branch main] [--limit 10] [-R owner/r
 Compares deterministic SHA-256 failure fingerprints between a baseline log and a current PR log to classify failures into **New**, **Pre-existing**, and **Fixed**.
 
 ```text
-ci-triage diff-failures <BASELINE_LOG> <CURRENT_LOG> [--format text|json|markdown] [--framework auto|...] [--config PATH] [--fail-on-new]
+ci-triage diff-failures <BASELINE_LOG> <CURRENT_LOG> [--format text|json|markdown|html|gha] [--framework auto|...] [--context N] [--config PATH] [--fail-on-new] [--color|--no-color]
 ```
 
 - Exits with code `1` when `--fail-on-new` is set and one or more new failures were introduced.
@@ -148,18 +151,59 @@ ci-triage diff-failures <BASELINE_LOG> <CURRENT_LOG> [--format text|json|markdow
 Detects flaky tests flipping between pass and fail across 2+ chronological logs or JUnit XML files.
 
 ```text
-ci-triage flaky <LOG_1> <LOG_2> [LOG_3 ...] [--format text|json|markdown] [--top N] [--min-flips N] [--include-always-failing] [--fail-on-flaky]
+ci-triage flaky <LOG_1> <LOG_2> [LOG_3 ...] [--format text|json|markdown|html|gha] [--top N] [--min-flips N] [--include-always-failing] [--fail-on-flaky] [--config PATH] [--color|--no-color]
 ```
 
 - Exits with code `1` when `--fail-on-flaky` is set and one or more flaky tests are detected.
 
-### 2.7 Subcommands: `ci-triage record` & `ci-triage history` (`v0.9.0`)
+---
+
+### 2.7 Subcommands: `ci-triage batch`, `parsers`, `init`, `completion`, `record` & `history`
+
+#### `ci-triage batch` (`v0.6.0`)
+
+Recursively discovers logs from file paths, directories (`*.log`/`*.txt`), and globs, clustering identical failures across matrix runs via SHA-256 fingerprints.
+
+```text
+ci-triage batch <TARGETS...> [--format text|json|markdown|html|junit|slack] [--framework auto|...] [--max-failures N] [--context N] [--config PATH] [--color|--no-color]
+```
+
+- Exits with code `1` if any target log failed, `0` if all passed, `2` on usage/path error.
+
+#### `ci-triage parsers` (`v0.8.0`)
+
+Lists all 21 registered built-in framework parsers, priorities, aliases, and loaded `[[custom_rules]]`.
+
+```text
+ci-triage parsers [--format text|json] [--config PATH] [--color|--no-color]
+```
+
+#### `ci-triage init` (`v0.8.0`)
+
+Inspects the repository and generates a starter `.ci-triage.toml` configuration file.
+
+```text
+ci-triage init [--path PATH] [--force]
+```
+
+- `--path PATH` (default: `.ci-triage.toml`): Target output path.
+- `--force`: Overwrite an existing configuration file.
+
+#### `ci-triage completion` (`v0.8.0`)
+
+Outputs a zero-dependency shell completion script for Bash, Zsh, or Fish.
+
+```text
+ci-triage completion {bash,zsh,fish}
+```
+
+#### `ci-triage record` & `ci-triage history` (`v0.9.0`)
 
 Persists deterministic run summaries and failure fingerprints to a local stdlib `sqlite3` database (default: `.ci-triage/history.db`) and surfaces recurring failure hotspots across runs.
 
 ```text
-ci-triage record [FILE] [--db PATH] [--label TEXT] [--branch TEXT] [--commit SHA] [--framework auto|...] [--format text|json]
-ci-triage history [--db PATH] [--branch TEXT] [--limit N] [--top N] [--format text|json|markdown]
+ci-triage record [FILE] [--db PATH] [--branch TEXT] [--commit SHA] [--framework auto|...] [--config PATH]
+ci-triage history [--db PATH] [--limit N] [--branch TEXT] [--format text|json|markdown|html] [--color|--no-color]
 ```
 
 ---
@@ -185,9 +229,9 @@ The cleaning engine performs a single-pass deterministic normalization over raw 
    - Strip NUL bytes (`\x00`).
 2. **ANSI Escape Stripping**:
    - Remove CSI (`\x1b[...`), OSC (`\x1b]...\x07` / `\x1b]...\x1b\\`), and single-character escape sequences.
-3. **Multi-CI Platform Metadata Extraction** (GitHub Actions, GitLab CI, Buildkite, Azure Pipelines):
-   - Strip ISO-8601 UTC timestamp prefix (`YYYY-MM-DDTHH:MM:SS(.fffffff)?Z `), bracketed ISO timestamps, Buildkite `_bk;t=` timestamps, and `gh run view --log` `<job>\t<step>\t` prefixes while storing parsed timestamp metadata on `LogLine` for duration calculation.
-   - Recognize and track step spans across GitHub Actions (`##[group]`/`##[endgroup]`), GitLab CI (`section_start:<epoch>:<id>`/`section_end`), Buildkite (`---`/`+++`/`~~~`), and Azure Pipelines (`##[section]Starting:`/`Finishing:`).
+3. **Multi-CI Platform Metadata Extraction** (GitHub Actions, GitLab CI, Buildkite, Azure Pipelines, Jenkins Pipeline, TeamCity):
+   - Strip ISO-8601 UTC timestamp prefixes (`YYYY-MM-DDTHH:MM:SS(.fffffff)?Z `), Jenkins Timestamper prefixes (`[YYYY-MM-DDTHH:MM:SS...] ` and `HH:MM:SS `), Buildkite `_bk;t=` timestamps, TeamCity `timestamp='...'` attributes, and `gh run view --log` `<job>\t<step>\t` prefixes while storing parsed UTC timestamp metadata on `LogLine` for duration calculation.
+   - Recognize and track step spans across GitHub Actions (`##[group]`/`##[endgroup]`), GitLab CI (`section_start:<epoch>:<id>`/`section_end`), Buildkite (`---`/`+++`/`~~~`), Azure Pipelines (`##[section]Starting:`/`Finishing:`), Jenkins Pipeline (`[Pipeline] { (<stage>)`/`[Pipeline] }`), and TeamCity (`##teamcity[blockOpened|blockClosed|testSuiteStarted|testSuiteFinished ...]` with service-message unescaping for `|'`, `|n`, `|r`, `|[`, `|]`, `||`).
    - Recognize `##[command]<cmd>`, `##[error]<msg>`, `##[warning]<msg>`, `##[notice]<msg>` annotations, preserving semantic tags and command history.
 4. **Progress Bar & Spinner Filtering**:
    - Drop noise-only lines matching terminal progress bars (e.g., `[=====>   ] 42%`, `━━━ 12.4/45.0 MB`, npm/pip/cargo/docker download/extracting progress spam, standalone spinner frames).
@@ -349,11 +393,11 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 - Populates `runs[0].tool.driver` (`name: "ci-triage"`, `version`, deduplicated `rules`) and `runs[0].results` (`ruleId`, `ruleIndex`, `level: "error"`, `message.text`, `locations[].physicalLocation` with normalized URI + `startLine`/`startColumn`, deterministic `partialFingerprints.primaryLocationLineHash`, and `properties` carrying `step`, `command`, `occurrences`, and folded `context`).
 - Directly uploadable via `github/codeql-action/upload-sarif`.
 
-### 6.6 `html` Output Format (`v0.3.0`–`v0.5.0`, `analyze`, `diff`, `diff-failures`, `flaky`, `gha *`)
+### 6.6 `html` Output Format (`v0.3.0`–`v0.9.x`, `analyze`, `diff`, `trend`, `diff-failures`, `flaky`, `batch`, `history`, `gha *`)
 
 - Single-file, zero-dependency HTML5 document with embedded responsive CSS (`prefers-color-scheme: dark|light`) and vanilla JS search/category filter + expand/collapse controls.
-- For `diff`, renders visual regression and improvement duration bars alongside summary cards and added/removed lists.
-- For `diff-failures` and `flaky` (`v0.5.0`), renders KPI summary cards, fingerprint badges, interactive filter chips, pass/flip-rate visual bars, and color-coded history strips.
+- For `diff` and `trend`, renders visual regression and improvement duration bars alongside summary cards and added/removed lists.
+- For `diff-failures`, `flaky`, `batch`, and `history`, renders KPI summary cards, fingerprint badges, interactive filter chips, pass/flip-rate visual bars, and color-coded history strips.
 - Strictly escapes all log-derived text and attributes with `html.escape(..., quote=True)` to prevent XSS.
 
 ### 6.7 Formal JSON Schema Contracts (`v0.5.0`–`v0.6.0`, `schemas/*.v1.json`), `--format gha`, `--format junit` & `ci-triage batch`
@@ -361,11 +405,11 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 - Machine-readable JSON Schema Draft 2020-12 contracts are published under `schemas/` for `analyze`, `diff`, `trend`, `diff-failures`, `flaky`, and `batch` (`schema_version: "1.0"`).
 - `--format gha` emits GitHub Actions workflow commands (`::error`, `::warning`, `::notice`) with spec-compliant escaping for inline PR diff annotations (`analyze`, `diff`, `diff-failures`, `flaky`, `gha *`).
 - `--format junit` exports XML 1.0–sanitized JUnit XML (`analyze`, `gha analyze`, `batch`) for native Test Results tabs in Jenkins, GitLab CI, Azure DevOps, CircleCI, and Buildkite.
-- `ci-triage batch <TARGETS...> [--format text|json|markdown|html|junit] [--framework auto|...] [--max-failures N] [--context N] [--config PATH]` recursively discovers logs from explicit paths, directories (`*.log`/`*.txt`), and globs, collapsing identical failures across matrix jobs into ranked clusters via deterministic SHA-256 `failure_fingerprint`. Exits `1` if any log failed, `0` if all logs passed, `2` on usage/path error.
+- `ci-triage batch <TARGETS...> [--format text|json|markdown|html|junit|slack] [--framework auto|...] [--max-failures N] [--context N] [--config PATH]` recursively discovers logs from explicit paths, directories (`*.log`/`*.txt`), and globs, collapsing identical failures across matrix jobs into ranked clusters via deterministic SHA-256 `failure_fingerprint`. Exits `1` if any log failed, `0` if all logs passed, `2` on usage/path error.
 
 ---
 
-## 7. Configuration (`.ci-triage.toml`) & Reusable GitHub Action (`v0.3.0`)
+## 7. Configuration (`.ci-triage.toml`) & Reusable GitHub Action (`v0.3.0`–`v0.9.x`)
 
 ### 7.1 Zero-Dependency TOML Configuration (`tomllib`)
 
@@ -375,12 +419,12 @@ Discovery order when `--config` is not passed:
 3. Built-in defaults
 
 Supported keys:
-- `format` (`text` | `json` | `markdown` | `sarif` | `html`), `max_failures` (int >= 0), `context` (int >= 0), `threshold` (string). CLI flags always override config values.
+- `format` (`text` | `json` | `markdown` | `sarif` | `html` | `junit` | `gha` | `slack` | `discord`), `max_failures` (int >= 0), `context` (int >= 0), `threshold` (string). CLI flags always override config values.
 - `ignore_patterns`: list of regex strings; any `FailureItem` whose `target`, `message`, or formatted `location` matches any pattern is filtered out before deduplication and exit-code evaluation.
 - `[[custom_rules]]`: array of tables (`name`, `pattern`, optional `error_type`, `file_group`, `line_group`, `col_group`, `message_group`, `code_group`) executed by `CustomRulesParser` (`priority=92`) for proprietary or internal build tools.
 
 ### 7.2 Reusable Composite GitHub Action (`action.yml`)
 
-Published at repository root for `uses: Seeleelysiahua/ci-triage@v0.3.0`:
-- **Inputs**: `mode` (`analyze` | `diff`, default `analyze`), `log-file`, `baseline-file`, `current-file`, `format` (default `markdown`), `threshold`, `max-failures`, `config`, `post-summary` (default `true`, appends Markdown to `$GITHUB_STEP_SUMMARY`), `fail-on-error` (default `false`), `python-version` (default `3.12`).
-- **Outputs**: `status` (`passed` | `failed` | `regressed`), `report-file` (path to generated report file in `$RUNNER_TEMP`).
+Published at repository root for `uses: Seeleelysiahua/ci-triage@v0.9.1`:
+- **Inputs**: `mode` (`analyze` | `diff` | `diff-failures` | `flaky` | `batch`, default `analyze`), `log-file`, `baseline-file`, `current-file`, `targets`, `format` (`markdown` | `text` | `json` | `sarif` | `html` | `junit` | `gha` | `slack` | `discord`, default `markdown`), `framework` (default `auto`), `threshold`, `top`, `max-failures`, `config`, `emit-annotations` (default `false`), `junit-output`, `post-summary` (default `true`, appends Markdown to `$GITHUB_STEP_SUMMARY`), `post-pr-comment` (default `false`), `comment-tag` (default `ci-triage`), `github-token`, `upload-sarif` (default `false`), `fail-on-error` (default `false`), `python-version` (default `3.12`), `hints` (default `false`), `redact` (default `false`), `codeowners` (`auto` or path, default `""`), `chat-format` (`slack` | `discord`, default `""`), `chat-output`.
+- **Outputs**: `status` (`passed` | `failed` | `regressed` | `flaky`), `report-file` (path to generated report file in `$RUNNER_TEMP`), `junit-file` (path to exported JUnit XML when enabled), `chat-payload-file` (path to generated Slack/Discord JSON payload when enabled).

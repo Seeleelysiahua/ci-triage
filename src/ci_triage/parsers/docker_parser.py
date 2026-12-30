@@ -15,10 +15,10 @@ _BK_STEP_OUT_RE = re.compile(r"^#(?P<id>\d+)\s+\d+(?:\.\d+)?\s+(?P<msg>.+)$")
 # BuildKit step error line: "#12 ERROR: process \"/bin/sh -c ...\" did not complete successfully: exit code: 1"
 _BK_STEP_ERR_RE = re.compile(r"^#(?P<id>\d+)\s+ERROR:\s+(?P<msg>.+)$")
 # BuildKit summary failing stage header: " > [builder 5/7] RUN npm run build:"
-_BK_SUMMARY_STAGE_RE = re.compile(r"^\s*>\s+(?P<desc>\[[^\]]+\].+?):?\s*$")
+_BK_SUMMARY_STAGE_RE = re.compile(r"^\s*>\s+(?P<desc>\[[^\]]+\].*?[^\s:]):?\s*+$")
 # Dockerfile line indicator: "Dockerfile:24" or "docker/api.Dockerfile:18"
 _DOCKERFILE_LOC_RE = re.compile(
-    r"^(?P<file>(?:[A-Za-z]:)?[^\s:]*Dockerfile[^\s:]*):(?P<line>\d+)\s*$"
+    r"^(?P<file>(?:[A-Za-z]:)?(?>[^\s:]*?Dockerfile)[^\s:]*+):(?P<line>\d+)\s*$"
 )
 # BuildKit final solve error: "ERROR: failed to solve: ..."
 _BK_SOLVE_ERR_RE = re.compile(r"^ERROR:\s+failed to solve:\s+(?P<msg>.+)$")
@@ -42,15 +42,26 @@ class DockerParser(BaseParser):
         score = 0.0
         for ll in log.lines:
             text = ll.text
-            if _BK_STEP_ERR_RE.match(text):
-                return 1.0
-            if _BK_SOLVE_ERR_RE.match(text):
-                return 1.0
-            if _BK_STEP_HDR_RE.match(text):
-                score = max(score, 0.75)
-            elif _BK_DONE_RE.match(text):
-                score = max(score, 0.7)
-            elif _DOCKERFILE_LOC_RE.match(text):
+            if not text:
+                continue
+            c = text[0]
+            if c == "#":
+                if "ERROR:" in text and _BK_STEP_ERR_RE.match(text):
+                    return 1.0
+                if "[" in text and _BK_STEP_HDR_RE.match(text):
+                    score = max(score, 0.75)
+                    continue
+                if ("DONE" in text or "CACHED" in text) and _BK_DONE_RE.match(text):
+                    score = max(score, 0.7)
+                    continue
+            elif c == "E":
+                if (
+                    text.startswith("ERROR:")
+                    and "failed to solve:" in text
+                    and _BK_SOLVE_ERR_RE.match(text)
+                ):
+                    return 1.0
+            if "Dockerfile" in text and ":" in text and _DOCKERFILE_LOC_RE.match(text):
                 score = max(score, 0.65)
 
         if score == 0.0:

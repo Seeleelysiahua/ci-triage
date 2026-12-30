@@ -45,6 +45,9 @@ _BAZEL_TEST_BLOCK_HDR_RE = re.compile(
 )
 
 
+_DETECT_LEAD_CHARS = frozenset("TF/EIL")
+
+
 class BazelParser(BaseParser):
     """Parser for Bazel / Bazelisk build, action, Starlark, and test logs."""
 
@@ -55,30 +58,69 @@ class BazelParser(BaseParser):
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
         has_bazel_identity = False
+        lead_chars = _DETECT_LEAD_CHARS
 
         for ll in log.lines:
-            text = ll.text.strip()
-            if not text:
+            raw = ll.text
+            if not raw:
                 continue
-            if _BAZEL_TARGET_FAIL_RE.match(text):
-                score = max(score, 0.95)
-                has_bazel_identity = True
-            elif _BAZEL_TEST_FAIL_RE.match(text) or _BAZEL_TEST_EXEC_FAIL_RE.match(text):
-                score = max(score, 0.95)
-                has_bazel_identity = True
-            elif _BAZEL_EXEC_SUMMARY_RE.match(text):
-                score = max(score, 0.90)
-                has_bazel_identity = True
-            elif _BAZEL_ERROR_LOC_RE.match(text):
-                if "BUILD" in text or ".bzl" in text or "failed:" in text or "//" in text:
-                    score = max(score, 0.90)
+            c0 = raw[0]
+            if c0 in lead_chars:
+                text = raw.rstrip()
+            elif c0.isascii():
+                if c0 not in " \t\r\n\v\f":
+                    continue
+                text = raw.strip()
+                if not text:
+                    continue
+                c0 = text[0]
+                if c0 not in lead_chars:
+                    continue
+            else:
+                text = raw.strip()
+                if not text:
+                    continue
+                c0 = text[0]
+                if c0 not in lead_chars:
+                    continue
+
+            if c0 == "T":
+                if text.startswith("Target") and "//" in text and _BAZEL_TARGET_FAIL_RE.match(text):
+                    return 0.95
+            elif c0 == "F":
+                if text.startswith("FAIL:") and "//" in text and _BAZEL_TEST_FAIL_RE.match(text):
+                    return 0.95
+            elif c0 == "/":
+                if text.startswith("//") and "FAILED" in text and _BAZEL_TEST_EXEC_FAIL_RE.match(text):
+                    return 0.95
+            elif c0 == "E":
+                if text.startswith("Executed") and "out of" in text and _BAZEL_EXEC_SUMMARY_RE.match(text):
+                    if score < 0.90:
+                        score = 0.90
                     has_bazel_identity = True
-            elif _BAZEL_INFO_RE.match(text):
-                score = max(score, 0.45)
-                has_bazel_identity = True
-            elif _BAZEL_BUILD_OK_RE.match(text):
-                score = max(score, 0.40)
-                has_bazel_identity = True
+                elif (
+                    text.startswith("ERROR:")
+                    and ("BUILD" in text or ".bzl" in text or "failed:" in text or "//" in text)
+                    and _BAZEL_ERROR_LOC_RE.match(text)
+                ):
+                    if score < 0.90:
+                        score = 0.90
+                    has_bazel_identity = True
+            elif c0 == "I":
+                if text.startswith("INFO:"):
+                    if _BAZEL_INFO_RE.match(text):
+                        if score < 0.45:
+                            score = 0.45
+                        has_bazel_identity = True
+                    elif _BAZEL_BUILD_OK_RE.match(text):
+                        if score < 0.40:
+                            score = 0.40
+                        has_bazel_identity = True
+            else:
+                if text.startswith("Loading:") and _BAZEL_INFO_RE.match(text):
+                    if score < 0.45:
+                        score = 0.45
+                    has_bazel_identity = True
 
         return score if has_bazel_identity else 0.0
 

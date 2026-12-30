@@ -141,27 +141,51 @@ class TerraformParser(BaseParser):
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
         saw_box_frame = False
+        box_err_match = _TF_BOX_ERR_RE.match
+        box_warn_match = _TF_BOX_WARN_RE.match
+        on_loc_match = _TF_ON_LOC_RE.match
+        strict_loc_search = _TF_STRICT_LOC_RE.search
+        plan_match = _TF_PLAN_SUMMARY_RE.match
+        version_match = _TF_VERSION_RE.match
+        init_markers = _TF_INIT_MARKERS
+        box_start = _TF_BOX_START
+        box_end = _TF_BOX_END
+        box_pipe = _TF_BOX_PIPE
+        init_lead = frozenset("ITOARP")
+        lead_chars = frozenset("ITOARP╷╵│o \t\r\n\v\f")
         for ll in log.lines:
             text = ll.text
-            stripped = text.strip()
-            if stripped in (_TF_BOX_START, _TF_BOX_END):
-                saw_box_frame = True
+            if not text:
                 continue
-            if _TF_BOX_PIPE in text:
-                if _TF_BOX_ERR_RE.match(text):
-                    return 0.98
-                if _TF_BOX_WARN_RE.match(text):
-                    score = max(score, 0.85)
-                elif saw_box_frame and " line " in text and _TF_ON_LOC_RE.match(_strip_box_pipe(text)):
+            ch = text[0]
+            if ch in lead_chars or ch > "\x7f":
+                if not saw_box_frame and (box_start in text or box_end in text):
+                    if text.strip() in (box_start, box_end):
+                        saw_box_frame = True
+                        continue
+                if box_pipe in text:
+                    if "Error:" in text and box_err_match(text):
+                        return 0.98
+                    if score < 0.85 and "Warning:" in text and box_warn_match(text):
+                        score = 0.85
+                    elif saw_box_frame and " line " in text and on_loc_match(_strip_box_pipe(text)):
+                        return 0.95
+                if " line " in text and strict_loc_search(text):
                     return 0.95
-            if " line " in text and _TF_STRICT_LOC_RE.search(text):
+                if score < 0.85 and ch in init_lead:
+                    if text.startswith(init_markers) or (
+                        ch == "P" and text.startswith("Plan: ") and plan_match(text)
+                    ):
+                        score = 0.85
+                    elif (
+                        score < 0.8
+                        and (ch == "T" or ch == "O")
+                        and text.startswith(("Terraform v", "OpenTofu v"))
+                        and version_match(text)
+                    ):
+                        score = 0.8
+            elif " line " in text and strict_loc_search(text):
                 return 0.95
-            if text.startswith(_TF_INIT_MARKERS) or (
-                text.startswith("Plan: ") and _TF_PLAN_SUMMARY_RE.match(text)
-            ):
-                score = max(score, 0.85)
-            elif text.startswith(("Terraform v", "OpenTofu v")) and _TF_VERSION_RE.match(text):
-                score = max(score, 0.8)
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

@@ -23,7 +23,7 @@ _JAVAC_ERR_RE = re.compile(
 # Gradle test failure line:
 # "com.acme.OrderServiceTest > calculatesDiscount() FAILED"
 _GRADLE_TEST_FAIL_RE = re.compile(
-    r"^(?P<cls>[A-Za-z0-9_.$]+)\s+>\s+(?P<method>.+?)\s+FAILED\s*$"
+    r"^(?P<cls>[A-Za-z0-9_.$]+)\s++>\s++(?P<method>\S(?:.*\S)?)\s++FAILED\s*$"
 )
 _GRADLE_AT_LOC_RE = re.compile(r"\bat\s+(?P<file>[A-Za-z0-9_.$]+\.(?:java|kt)):(?P<line>\d+)")
 _GRADLE_TASK_FAIL_RE = re.compile(r"^Execution failed for task '(?P<task>[^']+)'\.")
@@ -45,6 +45,9 @@ _MAVEN_GOAL_FAIL_RE = re.compile(
 )
 
 
+_JVM_LEAD_CHARS = frozenset("[E*e>B")
+
+
 class JvmBuildParser(BaseParser):
     """Parser for Gradle and Maven compilation and test failures."""
 
@@ -56,16 +59,38 @@ class JvmBuildParser(BaseParser):
         score = 0.0
         for ll in log.lines:
             text = ll.text
-            if _GRADLE_TASK_FAIL_RE.match(text) or _GRADLE_WHAT_WRONG_RE.match(text):
+            if not text:
+                continue
+            c = text[0]
+            if c in _JVM_LEAD_CHARS:
+                if c == "[":
+                    if text.startswith("[ERROR]"):
+                        if (
+                            text.startswith("[ERROR] COMPILATION ERROR")
+                            or (text.find("[", 7) != -1 and _MAVEN_COMPILE_RE.match(text))
+                            or (text.find(":", 7) != -1 and _MAVEN_SUREFIRE_RE.match(text))
+                            or ("Failed to execute goal" in text and _MAVEN_GOAL_FAIL_RE.match(text))
+                        ):
+                            return 0.95
+                    elif text.startswith("[INFO] BUILD FAILURE"):
+                        score = max(score, 0.8)
+                elif c == "E":
+                    if text.startswith("Execution failed for task '") and _GRADLE_TASK_FAIL_RE.match(text):
+                        return 0.95
+                elif c == "*":
+                    if _GRADLE_WHAT_WRONG_RE.match(text):
+                        return 0.95
+                elif c == "e":
+                    if text.startswith("e:") and _KOTLIN_ERR_RE.match(text):
+                        return 0.95
+                elif c == ">":
+                    if text.startswith("> Task :"):
+                        score = max(score, 0.8)
+                elif c == "B":
+                    if text.startswith("BUILD FAILED in "):
+                        score = max(score, 0.8)
+            if "FAILED" in text and ">" in text and _GRADLE_TEST_FAIL_RE.match(text):
                 return 0.95
-            if _GRADLE_TEST_FAIL_RE.match(text) or _KOTLIN_ERR_RE.match(text):
-                return 0.95
-            if _MAVEN_COMPILE_RE.match(text) or _MAVEN_SUREFIRE_RE.match(text):
-                return 0.95
-            if _MAVEN_GOAL_FAIL_RE.match(text) or text.startswith("[ERROR] COMPILATION ERROR"):
-                return 0.95
-            if text.startswith(("> Task :", "[INFO] BUILD FAILURE", "BUILD FAILED in ")):
-                score = max(score, 0.8)
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

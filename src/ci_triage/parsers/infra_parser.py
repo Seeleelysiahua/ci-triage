@@ -77,32 +77,50 @@ class InfraParser(BaseParser):
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
         for ll in log.lines:
-            text = ll.text.strip()
-            if not text:
+            raw = ll.text
+            if not raw:
                 continue
-            if _ANSIBLE_FATAL_RE.match(text):
-                score = max(score, 0.96)
-            elif text.startswith("ERROR!") and (
-                "playbook" in text.lower()
-                or "yaml" in text.lower()
-                or "syntax" in text.lower()
-                or "ansible" in text.lower()
-            ):
-                score = max(score, 0.92)
-            elif _ANSIBLE_RECAP_LINE_RE.match(text):
+            if "!" in raw:
+                if "FAILED!" in raw or "UNREACHABLE!" in raw:
+                    text = raw.strip()
+                    if text.startswith(("fatal:", "failed:")) and _ANSIBLE_FATAL_RE.match(text):
+                        return 0.96
+                if "ERROR!" in raw:
+                    text = raw.strip()
+                    if text.startswith("ERROR!"):
+                        low = text.lower()
+                        if (
+                            "playbook" in low
+                            or "yaml" in low
+                            or "syntax" in low
+                            or "ansible" in low
+                        ):
+                            score = max(score, 0.92)
+            if "Error" in raw:
+                if "Error:" in raw:
+                    text = raw.strip()
+                    if text.startswith("Error:") and (
+                        ("template:" in text and _HELM_TEMPLATE_ERR_RE.match(text))
+                        or ("parse error at" in text and _HELM_PARSE_ERR_RE.match(text))
+                        or ("FAILED:" in text and _HELM_ACTION_FAIL_RE.match(text))
+                    ):
+                        score = max(score, 0.95)
+                if "Error from server" in raw:
+                    text = raw.strip()
+                    if text.startswith("Error from server") and _KUBECTL_SERVER_ERR_RE.match(text):
+                        score = max(score, 0.95)
+            if "ok=" in raw and "failed=" in raw:
+                text = raw.strip()
                 m = _ANSIBLE_RECAP_LINE_RE.match(text)
-                if m and (int(m.group("failed")) > 0 or int(m.group("unreach")) > 0):
-                    score = max(score, 0.92)
-                else:
-                    score = max(score, 0.35)
-            elif (
-                _HELM_TEMPLATE_ERR_RE.match(text)
-                or _HELM_PARSE_ERR_RE.match(text)
-                or _HELM_ACTION_FAIL_RE.match(text)
-            ):
-                score = max(score, 0.95)
-            elif _KUBECTL_SERVER_ERR_RE.match(text) or _KUBECTL_VALIDATE_ERR_RE.match(text):
-                score = max(score, 0.95)
+                if m:
+                    if int(m.group("failed")) > 0 or int(m.group("unreach")) > 0:
+                        score = max(score, 0.92)
+                    else:
+                        score = max(score, 0.35)
+            if "error validating" in raw:
+                text = raw.strip()
+                if text.startswith("error:") and _KUBECTL_VALIDATE_ERR_RE.match(text):
+                    score = max(score, 0.95)
         return score
 
     def parse(self, log: CleanedLog, *, max_context: int = 8) -> list[FailureItem]:

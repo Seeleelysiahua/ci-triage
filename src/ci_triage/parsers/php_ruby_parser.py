@@ -58,6 +58,9 @@ _RSPEC_EXCEPTION_RE = re.compile(
 )
 
 
+_DETECT_LEAD_CHARS = frozenset("PTFEOr0123456789")
+
+
 class PhpRubyParser(BaseParser):
     """Multi-framework parser for PHPUnit and RSpec CI test logs."""
 
@@ -66,43 +69,73 @@ class PhpRubyParser(BaseParser):
     priority = 47
 
     def detect(self, log: CleanedLog) -> float:
-        php_score = 0.0
-        rspec_score = 0.0
-        php_has_fail = False
-        rspec_has_fail = False
+        score = 0.0
+        lead_chars = _DETECT_LEAD_CHARS
 
         for ll in log.lines:
-            text = ll.text.strip()
-            if not text:
+            raw = ll.text
+            if not raw:
                 continue
-            if _PHPUNIT_BANNER_RE.match(text):
-                php_score = max(php_score, 0.45)
-            elif _PHPUNIT_SECTION_RE.match(text):
-                php_score = max(php_score, 0.90)
-                php_has_fail = True
-            elif _PHPUNIT_SUMMARY_FAIL_RE.match(text):
-                php_score = max(php_score, 0.95)
-                php_has_fail = True
-            elif _PHPUNIT_SUMMARY_OK_RE.match(text):
-                php_score = max(php_score, 0.40)
+            c0 = raw[0]
+            if c0 in lead_chars:
+                text = raw.rstrip()
+            elif c0.isascii():
+                if c0 not in " \t\r\n\v\f":
+                    continue
+                text = raw.strip()
+                if not text:
+                    continue
+                c0 = text[0]
+                if c0 not in lead_chars and (c0.isascii() or not c0.isdigit()):
+                    continue
+            else:
+                text = raw.strip()
+                if not text:
+                    continue
+                c0 = text[0]
+                if c0 not in lead_chars and (c0.isascii() or not c0.isdigit()):
+                    continue
 
-            if _RSPEC_FAILURES_HDR_RE.match(text):
-                rspec_score = max(rspec_score, 0.65)
-            elif _RSPEC_FAILED_EXAMPLES_HDR_RE.match(text):
-                rspec_score = max(rspec_score, 0.90)
-                rspec_has_fail = True
-            elif _RSPEC_FAILED_EX_RE.match(text):
-                rspec_score = max(rspec_score, 0.95)
-                rspec_has_fail = True
-            elif _RSPEC_SUMMARY_FAIL_RE.match(text):
-                rspec_score = max(rspec_score, 0.95)
-                rspec_has_fail = True
-            elif _RSPEC_FINISHED_RE.match(text) or _RSPEC_SUMMARY_OK_RE.match(text):
-                rspec_score = max(rspec_score, 0.40)
+            if c0 == "P":
+                if text.startswith("PHPUnit") and _PHPUNIT_BANNER_RE.match(text):
+                    if score < 0.45:
+                        score = 0.45
+            elif c0 == "T":
+                if text.startswith("Tests:") and _PHPUNIT_SUMMARY_FAIL_RE.match(text):
+                    return 0.95
+                if text.startswith("There") and text.endswith(":") and _PHPUNIT_SECTION_RE.match(text):
+                    if score < 0.90:
+                        score = 0.90
+            elif c0 == "F":
+                if text == "FAILURES!":
+                    return 0.95
+                if text == "Failed examples:":
+                    if score < 0.90:
+                        score = 0.90
+                elif text == "Failures:":
+                    if score < 0.65:
+                        score = 0.65
+                elif text.startswith("Finished in") and _RSPEC_FINISHED_RE.match(text):
+                    if score < 0.40:
+                        score = 0.40
+            elif c0 == "E":
+                if text == "ERRORS!":
+                    return 0.95
+            elif c0 == "O":
+                if text.startswith("OK") and "(" in text and _PHPUNIT_SUMMARY_OK_RE.match(text):
+                    if score < 0.40:
+                        score = 0.40
+            elif c0 == "r":
+                if text.startswith("rspec") and ".rb:" in text and _RSPEC_FAILED_EX_RE.match(text):
+                    return 0.95
+            else:
+                if "example" in text and "failure" in text:
+                    if _RSPEC_SUMMARY_FAIL_RE.match(text):
+                        return 0.95
+                    if score < 0.40 and _RSPEC_SUMMARY_OK_RE.match(text):
+                        score = 0.40
 
-        if php_has_fail or rspec_has_fail:
-            return max(php_score, rspec_score)
-        return max(php_score, rspec_score)
+        return score
 
     def parse(self, log: CleanedLog, *, max_context: int = 8) -> list[FailureItem]:
         items: list[FailureItem] = []

@@ -67,7 +67,18 @@ def parse_threshold(spec: str | None) -> ThresholdSpec:
 
 def _normalize_key(name: str) -> str:
     """Normalize a step or test name for resilient cross-run alignment."""
-    return " ".join(name.strip().split())
+    s = name.strip()
+    if (
+        "  " not in s
+        and "\t" not in s
+        and "\n" not in s
+        and "\r" not in s
+        and "\x0b" not in s
+        and "\x0c" not in s
+        and s.isascii()
+    ):
+        return s
+    return " ".join(s.split())
 
 
 def _index_timings(items: list[TimingItem]) -> dict[tuple[str, str, int], TimingItem]:
@@ -75,10 +86,15 @@ def _index_timings(items: list[TimingItem]) -> dict[tuple[str, str, int], Timing
     counts: dict[tuple[str, str], int] = {}
     indexed: dict[tuple[str, str, int], TimingItem] = {}
     for item in items:
-        base_key = (item.kind, _normalize_key(item.name))
-        occ = counts.get(base_key, 0)
-        counts[base_key] = occ + 1
-        indexed[(item.kind, base_key[1], occ)] = item
+        norm = _normalize_key(item.name)
+        first_key = (item.kind, norm, 0)
+        if first_key not in indexed:
+            indexed[first_key] = item
+        else:
+            base_key = (item.kind, norm)
+            occ = counts.get(base_key, 1)
+            counts[base_key] = occ + 1
+            indexed[(item.kind, norm, occ)] = item
     return indexed
 
 

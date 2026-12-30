@@ -116,6 +116,9 @@ def _has_ruff_markers(log: CleanedLog) -> bool:
     return False
 
 
+_DETECT_DIGIT_OR_WS = frozenset("0123456789 \t\r\n\v\f")
+
+
 class PyStaticParser(BaseParser):
     """Multi-framework parser for mypy, pyright/basedpyright, and flake8 CI logs."""
 
@@ -129,55 +132,56 @@ class PyStaticParser(BaseParser):
         has_ruff_marker = False
         has_mypy_ok = False
         has_pyright_ok = False
+        digit_or_ws = _DETECT_DIGIT_OR_WS
 
         for ll in log.lines:
             text = ll.text
             if not text:
                 continue
 
-            # Fast Ruff markers check
-            if not has_ruff_marker:
-                if text.startswith("Found ") and _RUFF_FOUND_RE.match(text):
-                    has_ruff_marker = True
-                elif text.startswith("[*]") and _RUFF_FIXABLE_RE.match(text):
-                    has_ruff_marker = True
-                elif "-->" in text and _RUFF_LOC_RE.match(text):
-                    has_ruff_marker = True
-                elif "[*]" in text and ".py" in text and _RUFF_STAR_LINE_RE.match(text):
-                    has_ruff_marker = True
-
-            # Mypy error / summary / success
-            if ": error:" in text and ".py" in text and _MYPY_ERR_RE.match(text):
-                return 0.95
-            if text.startswith("Found ") and _MYPY_FOUND_RE.match(text):
-                score = max(score, 0.85)
-                continue
-            if text.startswith("Success:") and _MYPY_SUCCESS_RE.match(text):
-                has_mypy_ok = True
-                continue
-
-            # Pyright / basedpyright diagnostic / summary
-            if " - " in text and ".py" in text:
-                pm = _PYRIGHT_DIAG_RE.match(text)
-                if pm:
-                    if pm.group("sev") == "error":
+            if ":" in text:
+                if ".py" in text:
+                    if ": error:" in text and _MYPY_ERR_RE.match(text):
                         return 0.95
-                    has_pyright_ok = True
-                    continue
-            if "error" in text and "warning" in text:
-                stripped = text.strip()
-                if _PYRIGHT_SUMMARY_FAIL_RE.match(stripped):
-                    score = max(score, 0.85)
-                    continue
-                if _PYRIGHT_SUMMARY_OK_RE.match(stripped):
-                    has_pyright_ok = True
+                    if " - " in text:
+                        pm = _PYRIGHT_DIAG_RE.match(text)
+                        if pm:
+                            if pm.group("sev") == "error":
+                                return 0.95
+                            has_pyright_ok = True
+                            continue
+                    if not has_ruff_marker:
+                        if "-->" in text and _RUFF_LOC_RE.match(text):
+                            has_ruff_marker = True
+                        elif "[*]" in text and _RUFF_STAR_LINE_RE.match(text):
+                            has_ruff_marker = True
+                    if not has_flake8_err and ": " in text:
+                        fm = _FLAKE8_RE.match(text)
+                        if fm and not fm.group("msg").startswith("[*]"):
+                            has_flake8_err = True
+                elif text.startswith("Success:") and _MYPY_SUCCESS_RE.match(text):
+                    has_mypy_ok = True
                     continue
 
-            # Flake8 diagnostic line (excluding Ruff `[*]` fixable marker)
-            if not has_flake8_err and ".py" in text and ": " in text:
-                fm = _FLAKE8_RE.match(text)
-                if fm and not fm.group("msg").startswith("[*]"):
-                    has_flake8_err = True
+            c0 = text[0]
+            if c0 == "F":
+                if text.startswith("Found "):
+                    if not has_ruff_marker and _RUFF_FOUND_RE.match(text):
+                        has_ruff_marker = True
+                    if _MYPY_FOUND_RE.match(text):
+                        if score < 0.85:
+                            score = 0.85
+            elif c0 == "[":
+                if not has_ruff_marker and text.startswith("[*]") and _RUFF_FIXABLE_RE.match(text):
+                    has_ruff_marker = True
+            elif c0 in digit_or_ws or (not c0.isascii() and (c0.isspace() or c0.isdigit())):
+                if "," in text and "warning" in text and "error" in text:
+                    stripped = text.strip()
+                    if _PYRIGHT_SUMMARY_FAIL_RE.match(stripped):
+                        if score < 0.85:
+                            score = 0.85
+                    elif _PYRIGHT_SUMMARY_OK_RE.match(stripped):
+                        has_pyright_ok = True
 
         has_mypy_cmd = False
         has_pyright_cmd = False

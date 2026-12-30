@@ -18,12 +18,17 @@ from ci_triage.platform_ci_ext import (
     parse_extended_platform_marker,
 )
 
-# Pre-compiled ANSI escape matcher (OSC, CSI 7-bit/8-bit, and 2-byte ESC)
+# Pre-compiled ANSI escape matchers (OSC, CSI 7-bit/8-bit, and 2-byte ESC)
 _ANSI_RE = re.compile(
     r"\x1b\][^\x07\x1b]*(?:\x07|\x1b\\)"
     r"|(?:\x1b\[|\x9b)[0-?]*[ -/]*[@-~]"
     r"|\x1b[@-Z\\-_]"
 )
+# Literal-\x1b prefix variants (enable C memchr fast-skip when 8-bit CSI \x9b is absent)
+_ANSI_ESC_ALL_RE = re.compile(
+    r"\x1b(?:\][^\x07\x1b]*(?:\x07|\x1b\\)|\[[0-?]*[ -/]*[@-~]|[@-Z\\-_])"
+)
+_ANSI_ESC_NO_OSC_RE = re.compile(r"\x1b(?:\[[0-?]*[ -/]*[@-~]|[@-Z\\-_])")
 
 # GitHub Actions ISO-8601 UTC timestamp prefix:
 # e.g. "2026-04-12T10:15:32.1234567Z " or "2026-04-12T10:15:32Z "
@@ -59,15 +64,32 @@ _PROGRESS_BAR_RE = re.compile(
     r")"
 )
 
-# Fast character sets for `_is_progress_noise` pre-guards (avoids O(N) hint loops)
+# Fast character sets & branch regexes for `_is_progress_noise` pre-guards
 _SPINNER_CHARS = frozenset("|/-\\⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏")
 _DOWNLOAD_FIRST_CHARS = frozenset("DEUFRCW")
+_HEX_CHARS = frozenset("0123456789abcdef")
+_JENKINS_TIME_FIRST_CHARS = frozenset("012")
+_PLAT_MARKER_FIRST_CHARS = frozenset("#-+~[")
+_PLAT_MARKER_PREFIXES = (
+    "##[section]",
+    "--- ",
+    "+++ ",
+    "~~~ ",
+    "[Pipeline]",
+    "##teamcity[",
+)
 _SPINNER_LINE_RE = re.compile(
     r"^[⠋⠙⠹⠸⠼⠴⠦⠧⠇⠏|/\\\-]\s*(?:Installing|Downloading|Fetching|Building|Resolving|Compiling|Loading|Waiting|Preparing)?\.{0,3}$"
 )
 _DOCKER_LAYER_RE = re.compile(
     r"^[0-9a-f]{12}:\s*(?:Pulling fs layer|Waiting|Downloading|Extracting|Verifying Checksum|Download complete|Pull complete|Already exists)\b"
 )
+_BRACKET_BAR_RE = re.compile(r"\[[=#\-*>.\s]{5,}\]\s*\d{1,3}(?:\.\d+)?%")
+_DOWNLOAD_PROGRESS_RE = re.compile(
+    r"^(?:Downloading|Extracting|Unpacking|Fetching|Resolving|Receiving objects|Compressing objects|Counting objects|Writing objects)\b.*(?:\d{1,3}%|\d+(?:\.\d+)?\s*(?:kB|KB|MB|GB|B)(?:/s|\s*/\s*\d+))"
+)
+_TQDM_BAR_RE = re.compile(r"^\d{1,3}%\s*\|[█▓▒░=#\-\s]{4,}\|")
+_BRACKET_ISO_ANY_RE = re.compile(r"\[\d{4}-\d{2}-\d{2}[T ]\d{2}:\d{2}:\d{2}")
 
 
 def _parse_iso_ts(base: str, frac: str | None) -> datetime | None:
@@ -106,28 +128,46 @@ def _is_progress_noise(text: str) -> bool:
     ch = stripped[0]
     # Spinner lines (both Braille and ASCII `| Installing...`, `/ Building...`, etc.)
     if ch in _SPINNER_CHARS:
-        if len(stripped) == 1:
-            return True
-        if _SPINNER_LINE_RE.match(stripped):
+        if len(stripped) == 1 or _SPINNER_LINE_RE.match(stripped):
             return True
     # Docker pull layer status lines (`<12-hex>: Pulling fs layer`)
-    if len(stripped) > 13 and stripped[12] == ":":
-        if _DOCKER_LAYER_RE.match(stripped):
-            return True
+    if len(stripped) > 13 and stripped[12] == ":" and _DOCKER_LAYER_RE.match(stripped):
+        return True
     # Progress bars & download counters always contain `%`, `/s`, or `<size>B / <total>`
-    if "%" in stripped or "/s" in stripped:
-        if _BLOCK_BAR_RE.search(stripped) and _PCT_OR_SPEED_RE.search(stripped):
+    has_pct = "%" in stripped
+    if has_pct or "/s" in stripped:
+        # Block-bar chars [█▓▒░━╸╺■□] are all non-ASCII (O(1) C-flag guard)
+        if (
+            not stripped.isascii()
+            and _BLOCK_BAR_RE.search(stripped)
+            and _PCT_OR_SPEED_RE.search(stripped)
+        ):
             return True
-        return bool(_PROGRESS_BAR_RE.search(stripped))
+        if has_pct:
+            if "[" in stripped and "]" in stripped and _BRACKET_BAR_RE.search(stripped):
+                return True
+            if (
+                "|" in stripped
+                and ("0" <= ch <= "9" or not stripped.isascii())
+                and _TQDM_BAR_RE.match(stripped)
+            ):
+                return True
+        if ch in _DOWNLOAD_FIRST_CHARS and _DOWNLOAD_PROGRESS_RE.match(stripped):
+            return True
+        return False
     if ch in _DOWNLOAD_FIRST_CHARS and "B" in stripped and "/" in stripped:
-        return bool(_PROGRESS_BAR_RE.search(stripped))
+        return bool(_DOWNLOAD_PROGRESS_RE.match(stripped))
     return False
 
 
 def strip_ansi(text: str) -> str:
     """Strip ANSI escape sequences from a string."""
-    if "\x1b" not in text and "\x9b" not in text:
+    has_esc = "\x1b" in text
+    has_csi8 = "\x9b" in text
+    if not has_esc and not has_csi8:
         return text
+    if not has_csi8:
+        return _ANSI_ESC_ALL_RE.sub("", text)
     return _ANSI_RE.sub("", text)
 
 
@@ -163,10 +203,44 @@ def clean_log(
     # Strip UTF-8 BOM if present on line 1
     if decoded.startswith("\ufeff"):
         decoded = decoded[1:]
+        if not decoded:
+            return CleanedLog(
+                source=source,
+                raw_line_count=0,
+                noise_lines_removed=0,
+                lines=[],
+            )
+
+    has_cr = "\r" in decoded
+    has_nul = "\x00" in decoded
+    has_esc = "\x1b" in decoded
+    has_csi8 = "\x9b" in decoded
+    has_ansi = has_esc or has_csi8
+    ansi_sub = _ANSI_RE.sub if has_csi8 else _ANSI_ESC_ALL_RE.sub
+    has_gitlab = "section_start:" in decoded or "section_end:" in decoded
+    has_bk_ts = "bk;" in decoded
+    has_bracket = "[" in decoded
+    has_bracket_ts = has_bracket and "-" in decoded
+
+    ends_with_nl = decoded.endswith("\n")
+    # Bulk ANSI strip when no OSC/CR/NUL/platform prefix can interact with ANSI codes
+    if (
+        has_ansi
+        and not has_cr
+        and not has_nul
+        and not has_gitlab
+        and not has_bk_ts
+        and "\x1b]" not in decoded
+        and not (has_bracket_ts and _BRACKET_ISO_ANY_RE.search(decoded))
+    ):
+        decoded = (_ANSI_RE if has_csi8 else _ANSI_ESC_NO_OSC_RE).sub("", decoded)
+        has_ansi = False
+        has_bracket = "[" in decoded
+        has_bracket_ts = False
 
     raw_lines = decoded.split("\n")
     # Ignore trailing empty split element after final newline
-    if raw_lines and raw_lines[-1] == "":
+    if ends_with_nl and raw_lines and raw_lines[-1] == "":
         raw_lines.pop()
 
     raw_line_count = len(raw_lines)
@@ -181,17 +255,66 @@ def clean_log(
     prev_blank = False
     last_ts: datetime | None = None
 
-    ansi_sub = _ANSI_RE.sub
+    has_tab = "\t" in decoded
+    has_colon = ":" in decoded
+    has_gha_ts = "Z" in decoded and "T" in decoded and "-" in decoded
+    has_non_ascii = not decoded.isascii()
+    has_pct = "%" in decoded
+    has_bracket_pair = has_bracket and "]" in decoded
+    has_pipe = "|" in decoded
+    has_slash_and_b = "/" in decoded and "B" in decoded
+    if not has_ansi and not has_nul:
+        has_speed = "/s" in decoded
+        has_gha_marker = "##[" in decoded
+        has_plat_marker = (
+            "##[section]" in decoded
+            or "--- " in decoded
+            or "+++ " in decoded
+            or "~~~ " in decoded
+            or "[Pipeline]" in decoded
+            or "##teamcity[" in decoded
+        )
+    else:
+        has_speed = "/" in decoded and "s" in decoded
+        has_gha_marker = "#" in decoded and "[" in decoded
+        has_plat_marker = (
+            ("#" in decoded and "[" in decoded)
+            or "-" in decoded
+            or "+" in decoded
+            or "~" in decoded
+            or has_bracket
+        )
+    has_pct_or_speed = has_pct or has_speed
+    has_any_bar_trigger = has_non_ascii or has_bracket_pair or has_pipe
+
     ts_match = _GHA_TS_RE.match
     gh_prefix_match = _GH_CLI_PREFIX_RE.match
+    spinner_chars = _SPINNER_CHARS
+    download_first_chars = _DOWNLOAD_FIRST_CHARS
+    hex_chars = _HEX_CHARS
+    jenkins_time_first_chars = _JENKINS_TIME_FIRST_CHARS
+    plat_marker_first_chars = _PLAT_MARKER_FIRST_CHARS
+    plat_marker_prefixes = _PLAT_MARKER_PREFIXES
+    spinner_match = _SPINNER_LINE_RE.match
+    docker_match = _DOCKER_LAYER_RE.match
+    block_bar_search = _BLOCK_BAR_RE.search
+    pct_or_speed_search = _PCT_OR_SPEED_RE.search
+    bracket_bar_search = _BRACKET_BAR_RE.search
+    download_progress_match = _DOWNLOAD_PROGRESS_RE.match
+    tqdm_match = _TQDM_BAR_RE.match
+    cleaned_append = cleaned_lines.append
+    annotations_append = annotations.append
+    log_line_cls = LogLine
+    ts_cache: dict[str, datetime | None] = {}
     active_gh_step: LogGroup | None = None
+    active_gh_name: str | None = None
     active_gh_key: tuple[str, str] | None = None
 
     for idx, line in enumerate(raw_lines, start=1):
         ts: datetime | None = None
 
         # 0. Pre-resolve GitLab CI section_start/section_end before \r overwrite collapses title
-        if "section_start:" in line or "section_end:" in line:
+        if has_gitlab and ("section_start:" in line or "section_end:" in line):
             pm_raw = parse_platform_marker(line)
             if pm_raw is not None and pm_raw.platform == "gitlab":
                 if pm_raw.timestamp is not None:
@@ -221,11 +344,8 @@ def clean_log(
 
         # 0b. Extract Buildkite `_bk;t=` / bracketed ISO timestamps before ANSI strip
         if (
-            "\x1b_bk;" in line
-            or "\x1b]bk;" in line
-            or "_bk;" in line
-            or "bk;t=" in line
-            or (len(line) >= 21 and line[0] == "[" and line[5] == "-")
+            (has_bk_ts and "bk;" in line)
+            or (has_bracket_ts and line and line[0] == "[" and len(line) >= 21 and line[5] == "-")
         ):
             line, plat_ts = clean_platform_line_prefix(line)
             if plat_ts is not None:
@@ -235,38 +355,73 @@ def clean_log(
                     last_ts = plat_ts
 
         # 1. Resolve \r\n and in-line \r terminal redraws
-        if "\r" in line:
+        if has_cr and "\r" in line:
             line = _resolve_carriage_returns(line)
 
         # 2. Strip NUL bytes
-        if "\x00" in line:
+        if has_nul and "\x00" in line:
             line = line.replace("\x00", "")
 
         # 3. Strip ANSI escape codes (fast guard)
-        if "\x1b" in line or "\x9b" in line:
+        if has_ansi and ("\x1b" in line or "\x9b" in line):
             line = ansi_sub("", line)
 
         # 3b. Handle `gh run view --log` `<job>\t<step>\t<ISO_TS>` prefix
         gh_step_label: tuple[str, str] | None = None
-        if "\t" in line:
+        if has_tab and "\t" in line:
             gm = gh_prefix_match(line)
             if gm:
                 gh_step_label = (gm.group("job").strip(), gm.group("step").strip())
                 line = line[gm.end() :]
 
-        # 4. Extract GitHub Actions ISO timestamp prefix (fast char guard)
-        if ts is None and len(line) >= 20 and line[4] == "-" and line[7] == "-" and line[10] == "T":
-            m = ts_match(line)
-            if m:
-                has_timestamps = True
-                if parse_timestamps:
-                    ts = _parse_iso_ts(m.group(1), m.group(2))
-                    if ts is not None:
-                        last_ts = ts
-                line = line[m.end() :]
-                # Strip ANSI again if ANSI appeared right after timestamp
-                if "\x1b" in line or "\x9b" in line:
-                    line = ansi_sub("", line)
+        # 4. Extract GitHub Actions ISO timestamp prefix (fast char guard + token cache)
+        if (
+            has_gha_ts
+            and ts is None
+            and len(line) >= 20
+            and line[10] == "T"
+            and line[4] == "-"
+            and line[7] == "-"
+        ):
+            sp = line.find(" ", 19, 36)
+            if sp != -1 and line[sp - 1] == "Z":
+                tok = line[:sp]
+                if tok in ts_cache:
+                    has_timestamps = True
+                    cached_ts = ts_cache[tok]
+                    if cached_ts is not None:
+                        ts = cached_ts
+                        last_ts = cached_ts
+                    line = line[sp + 1 :]
+                    if has_ansi and ("\x1b" in line or "\x9b" in line):
+                        line = ansi_sub("", line)
+                else:
+                    m = ts_match(line)
+                    if m:
+                        has_timestamps = True
+                        if parse_timestamps:
+                            ts = _parse_iso_ts(m.group(1), m.group(2))
+                            if ts is not None:
+                                last_ts = ts
+                        if m.end() == sp + 1:
+                            if len(ts_cache) >= 256:
+                                ts_cache.clear()
+                            ts_cache[tok] = ts
+                        line = line[m.end() :]
+                        if has_ansi and ("\x1b" in line or "\x9b" in line):
+                            line = ansi_sub("", line)
+            else:
+                m = ts_match(line)
+                if m:
+                    has_timestamps = True
+                    if parse_timestamps:
+                        ts = _parse_iso_ts(m.group(1), m.group(2))
+                        if ts is not None:
+                            last_ts = ts
+                    line = line[m.end() :]
+                    # Strip ANSI again if ANSI appeared right after timestamp
+                    if has_ansi and ("\x1b" in line or "\x9b" in line):
+                        line = ansi_sub("", line)
 
         # Track synthetic LogGroup spans from `gh run view --log` step transitions
         if gh_step_label is not None:
@@ -283,6 +438,7 @@ def clean_log(
                     start_time=ts or last_ts,
                     end_time=ts or last_ts,
                 )
+                active_gh_name = step_display
                 groups.append(active_gh_step)
                 active_gh_key = gh_step_label
             elif active_gh_step is not None:
@@ -291,7 +447,12 @@ def clean_log(
                     active_gh_step.end_time = ts
 
         # 4b. Handle Buildkite (`---`/`+++`/`~~~`), Azure (`##[section]`), Jenkins (`[Pipeline]`), TeamCity (`##teamcity[`)
-        if line.startswith(("##[section]", "--- ", "+++ ", "~~~ ", "[Pipeline]", "##teamcity[")):
+        if (
+            has_plat_marker
+            and line
+            and line[0] in plat_marker_first_chars
+            and line.startswith(plat_marker_prefixes)
+        ):
             pm = (
                 parse_extended_platform_marker(line)
                 if line.startswith(("[Pipeline]", "##teamcity["))
@@ -336,7 +497,15 @@ def clean_log(
                     groups.append(grp)
                 noise_removed += 1
                 continue
-        elif ts is None and len(line) >= 10 and line[2] == ":" and line[5] == ":":
+        elif (
+            has_colon
+            and ts is None
+            and line
+            and line[0] in jenkins_time_first_chars
+            and len(line) >= 10
+            and line[2] == ":"
+            and line[5] == ":"
+        ):
             line, j_ts = clean_jenkins_timestamp(line)
             if j_ts is not None:
                 has_timestamps = True
@@ -346,7 +515,7 @@ def clean_log(
 
         # 5. Handle GitHub Actions workflow markers
         annotation: str | None = None
-        if line.startswith("##["):
+        if has_gha_marker and line and line[0] == "#" and line.startswith("##["):
             if line.startswith(_GHA_GROUP_PREFIX):
                 grp_name = line[len(_GHA_GROUP_PREFIX) :].strip()
                 grp = LogGroup(
@@ -402,38 +571,76 @@ def clean_log(
             top_grp.end_line = idx
             if ts is not None:
                 top_grp.end_time = ts
+            active_group: str | None = top_grp.name
+        else:
+            active_group = active_gh_name
 
-        # 6. Drop progress-bar / spinner spam
-        if annotation is None and _is_progress_noise(line):
-            noise_removed += 1
-            continue
-
-        # 7. Collapse consecutive blank lines
-        if not line or line.isspace():
+        # 6 & 7. Right-strip once (also detects blanks without isspace()) and drop progress noise
+        line = line.rstrip()
+        if not line:
             if prev_blank:
                 noise_removed += 1
                 continue
             prev_blank = True
-            line = ""
         else:
+            if annotation is None:
+                ch0 = line[0]
+                stripped = line if ("!" <= ch0 <= "~") else line.lstrip()
+                ch = stripped[0]
+                if (
+                    (ch in spinner_chars and (len(stripped) == 1 or spinner_match(stripped)))
+                    or (
+                        has_colon
+                        and ch in hex_chars
+                        and len(stripped) > 13
+                        and stripped[12] == ":"
+                        and docker_match(stripped)
+                    )
+                ):
+                    noise_removed += 1
+                    continue
+                if ch in download_first_chars and (
+                    (has_pct and "%" in stripped)
+                    or (has_speed and "/s" in stripped)
+                    or (has_slash_and_b and "B" in stripped and "/" in stripped)
+                ):
+                    if download_progress_match(stripped):
+                        noise_removed += 1
+                        continue
+                if has_any_bar_trigger and has_pct_or_speed:
+                    line_has_pct = has_pct and "%" in stripped
+                    if line_has_pct or (has_speed and "/s" in stripped):
+                        if (
+                            has_non_ascii
+                            and not stripped.isascii()
+                            and block_bar_search(stripped)
+                            and pct_or_speed_search(stripped)
+                        ):
+                            noise_removed += 1
+                            continue
+                        if line_has_pct:
+                            if (
+                                has_bracket_pair
+                                and "[" in stripped
+                                and "]" in stripped
+                                and bracket_bar_search(stripped)
+                            ):
+                                noise_removed += 1
+                                continue
+                            if (
+                                has_pipe
+                                and "|" in stripped
+                                and ("0" <= ch <= "9" or (has_non_ascii and not stripped.isascii()))
+                                and tqdm_match(stripped)
+                            ):
+                                noise_removed += 1
+                                continue
             prev_blank = False
-            line = line.rstrip()
 
-        active_group = (
-            group_stack[-1].name
-            if group_stack
-            else (active_gh_step.name if active_gh_step is not None else None)
-        )
-        log_line = LogLine(
-            raw_line_no=idx,
-            text=line,
-            timestamp=ts,
-            group=active_group,
-            annotation=annotation,
-        )
-        cleaned_lines.append(log_line)
-        if annotation in ("error", "warning"):
-            annotations.append(log_line)
+        log_line = log_line_cls(idx, line, ts, active_group, annotation)
+        cleaned_append(log_line)
+        if annotation is not None and (annotation == "error" or annotation == "warning"):
+            annotations_append(log_line)
 
     # Close any unclosed groups cleanly at EOF
     for grp in group_stack:
