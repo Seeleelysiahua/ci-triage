@@ -2,9 +2,17 @@
 
 from __future__ import annotations
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 from ci_triage.analyzer import analyze_log, analyze_text
+from ci_triage.batch import (
+    BatchCluster,
+    BatchLogResult,
+    BatchReport,
+    BatchSummary,
+    analyze_batch,
+    discover_log_files,
+)
 from ci_triage.cleaner import clean_log
 from ci_triage.config import (
     CustomRule,
@@ -50,6 +58,10 @@ __all__ = [
     "__version__",
     "AnalysisReport",
     "AnalysisSummary",
+    "BatchCluster",
+    "BatchLogResult",
+    "BatchReport",
+    "BatchSummary",
     "CleanedLog",
     "CustomRule",
     "DiffEntry",
@@ -69,6 +81,7 @@ __all__ = [
     "TrendEntry",
     "TrendReport",
     "TriageConfig",
+    "analyze_batch",
     "analyze_log",
     "analyze_text",
     "apply_ignore_patterns",
@@ -78,6 +91,7 @@ __all__ = [
     "diff_failure_reports",
     "diff_logs",
     "diff_texts",
+    "discover_log_files",
     "extract_test_outcomes",
     "failure_fingerprint",
     "load_config",

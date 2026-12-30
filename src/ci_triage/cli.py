@@ -10,6 +10,7 @@ from typing import Sequence
 
 from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
+from ci_triage.batch import analyze_batch, format_batch_report
 from ci_triage.config import TriageConfig, load_config
 from ci_triage.differ import diff_texts, parse_threshold
 from ci_triage.failure_diff import diff_failure_logs, format_failure_diff_report
@@ -346,7 +347,7 @@ def _build_parser() -> argparse.ArgumentParser:
     gha_flaky_p.add_argument("-R", "--repo", default=None)
     gha_flaky_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "markdown", "html"),
         default=None,
     )
     gha_flaky_p.add_argument("--top", type=int, default=20)
@@ -366,7 +367,7 @@ def _build_parser() -> argparse.ArgumentParser:
     df_p.add_argument("current", help="Path to the current log file.")
     df_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "markdown", "html"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -393,7 +394,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     flaky_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "markdown", "html"),
         default=None,
     )
     flaky_p.add_argument("--top", type=int, default=20)
@@ -403,6 +404,43 @@ def _build_parser() -> argparse.ArgumentParser:
     flaky_p.add_argument("--config", default=None)
     flaky_p.add_argument("--color", action="store_true")
     flaky_p.add_argument("--no-color", action="store_true")
+
+    # Subcommand 7: batch (multi-log matrix failure clustering)
+    batch_p = subparsers.add_parser(
+        "batch",
+        help="Analyze multiple logs, directories, or globs and cluster identical failures across matrix runs.",
+    )
+    batch_p.add_argument(
+        "targets",
+        nargs="+",
+        help="One or more log file paths, directories (*.log/*.txt), or glob patterns.",
+    )
+    batch_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown"),
+        default=None,
+        help="Output format (default: text or config default).",
+    )
+    batch_p.add_argument(
+        "--framework",
+        default="auto",
+        help="Force a specific parser or 'auto' (default: auto).",
+    )
+    batch_p.add_argument(
+        "--max-failures",
+        type=int,
+        default=None,
+        help="Maximum unique failure clusters to display; 0 for unlimited (default: 20).",
+    )
+    batch_p.add_argument(
+        "--context",
+        type=int,
+        default=None,
+        help="Maximum folded context lines per cluster (default: 8).",
+    )
+    batch_p.add_argument("--config", default=None)
+    batch_p.add_argument("--color", action="store_true")
+    batch_p.add_argument("--no-color", action="store_true")
 
     return parser
 
@@ -660,7 +698,7 @@ def _run_gha(args: argparse.Namespace) -> int:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
-        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
         report = detect_flaky_texts(
             inputs,
             top=args.top,
@@ -694,7 +732,7 @@ def _run_diff_failures(args: argparse.Namespace) -> int:
         print("ci-triage: error: --context must be >= 0", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
     try:
         base_bytes, base_src = _read_input(args.baseline)
         curr_bytes, curr_src = _read_input(args.current)
@@ -737,7 +775,7 @@ def _run_flaky(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
     report = detect_flaky_texts(
         inputs,
         top=args.top,
@@ -749,6 +787,42 @@ def _run_flaky(args: argparse.Namespace) -> int:
     if args.fail_on_flaky and report.flaky_count > 0:
         return EXIT_FAILURES_FOUND
     return EXIT_OK
+
+
+def _run_batch(args: argparse.Namespace) -> int:
+    try:
+        cfg = load_config(args.config)
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    max_failures = args.max_failures if args.max_failures is not None else (
+        cfg.max_failures if cfg.max_failures is not None else 20
+    )
+    context = args.context if args.context is not None else (
+        cfg.context if cfg.context is not None else 8
+    )
+    if max_failures < 0 or context < 0:
+        print("ci-triage: error: --max-failures and --context must be >= 0", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    try:
+        report = analyze_batch(
+            args.targets,
+            framework=args.framework,
+            max_failures=max_failures,
+            max_context=context,
+            ignore_patterns=cfg.ignore_patterns,
+            custom_rules=cfg.custom_rules,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+
+    use_color = _should_use_color(args.no_color, args.color)
+    print(format_batch_report(report, fmt=fmt, color=use_color))
+    return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
 
 
 def main(argv: Sequence[str] | None = None) -> int:
@@ -776,6 +850,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_diff_failures(args)
     if args.subcommand == "flaky":
         return _run_flaky(args)
+    if args.subcommand == "batch":
+        return _run_batch(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR

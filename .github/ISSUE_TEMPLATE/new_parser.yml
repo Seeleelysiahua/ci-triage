@@ -1,0 +1,69 @@
+name: New Parser Request
+description: Request built-in failure extraction support for a CI, build, lint, or test framework.
+title: "[Parser]: "
+labels: ["enhancement", "parser"]
+
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Want `ci-triage` to support a new build tool, compiler, linter, or test runner?
+        Tip: For proprietary or urgent tools, you can also configure regex-based `[[custom_rules]]` in `.ci-triage.toml` right away.
+
+  - type: input
+    id: tool_name
+    attributes:
+      label: Framework / Tool Name
+      description: Name of the build, test, or lint tool (plus any common aliases).
+      placeholder: "e.g. Playwright, Mix (Elixir), CMake/Ninja, Buck2"
+    validations:
+      required: true
+
+  - type: input
+    id: cli_commands
+    attributes:
+      label: Typical CI Command(s)
+      description: Commands usually run in CI that produce these logs.
+      placeholder: "e.g. npx playwright test --reporter=list"
+    validations:
+      required: true
+
+  - type: textarea
+    id: failing_log
+    attributes:
+      label: Sample Failing CI Log (Redacted)
+      description: Paste realistic failing output including error headers, file:line locations, stack traces, and any CI timestamps/ANSI noise.
+      render: text
+    validations:
+      required: true
+
+  - type: textarea
+    id: passing_log
+    attributes:
+      label: Sample Passing CI Log (Optional)
+      description: A passing output snippet helps us verify zero false positives on green builds.
+      render: text
+    validations:
+      required: false
+
+  - type: textarea
+    id: expected_output
+    attributes:
+      label: Expected Root-Cause Fields
+      description: What should `ci-triage` extract from the sample above? (Target/test name, file:line location, error type, and concise message.)
+      placeholder: |
+        - Target: tests/checkout.spec.ts::applies promo code
+        - Location: tests/checkout.spec.ts:48
+        - Error: ExpectError: expected "$10.00" to equal "$9.00"
+    validations:
+      required: true
+
+  - type: checkboxes
+    id: contribution
+    attributes:
+      label: Contribution Interest
+      options:
+        - label: I can provide a 3,000+ line anonymized CI log fixture for testing.
+          required: false
+        - label: I am interested in opening a PR to implement this parser (see CONTRIBUTING.md).
+          required: false

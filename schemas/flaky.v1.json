@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/flaky.v1.json",
+  "title": "ci-triage flaky JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage flaky --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "sources",
+    "summary",
+    "entries"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "flaky",
+      "description": "Subcommand that produced this report."
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string"
+      },
+      "description": "Ordered list of chronological log or JUnit XML sources."
+    },
+    "summary": {
+      "$ref": "#/$defs/FlakySummary"
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FlakyEntry"
+      }
+    }
+  },
+  "$defs": {
+    "FlakySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runs",
+        "total_tests",
+        "flaky_count",
+        "always_failing_count"
+      ],
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "total_tests": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flaky_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "always_failing_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "FlakyEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "runs",
+        "pass_count",
+        "fail_count",
+        "skip_count",
+        "flips",
+        "flip_rate",
+        "pass_rate",
+        "history",
+        "is_flaky"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "runs": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "pass_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fail_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "skip_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flips": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "flip_rate": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "pass_rate": {
+          "type": "number",
+          "minimum": 0.0,
+          "maximum": 1.0
+        },
+        "history": {
+          "type": "string",
+          "minLength": 2,
+          "pattern": "^[✓✗s·]+$",
+          "description": "Chronological per-run outcome ribbon (✓ pass, ✗ fail, s skip, · absent)."
+        },
+        "is_flaky": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

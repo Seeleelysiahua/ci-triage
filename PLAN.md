@@ -199,3 +199,12 @@ ci-triage/
 - [x] `v0.4.0`: Multi-CI platform support in `cleaner.py` & `platform_ci.py` (GitLab CI, Buildkite, Azure Pipelines)
 - [x] `v0.4.0`: Sticky PR comment management (`pr_comment.py`) & `post-pr-comment` + `upload-sarif` support in `action.yml`
 - [x] `v0.4.0`: Wire CLI, verify 334+ tests + AST zero-dependency scan, open PR #6, and publish `v0.4.0`
+
+### v0.5.0 Pre-1.0 Mega-Swarm Milestone: Formal JSON Schemas, Batch Matrix Triage, Bazel & PHP/Ruby Parsers, HTML5 v0.4 Reports, OSS Community & Fuzz Hardening
+- [x] Publish formal Draft 2020-12 JSON Schema contracts (`schemas/{analyze,diff,trend,diff-failures,flaky}.v1.json`) with zero-dependency stdlib validator tests (`tests/test_json_schemas.py`)
+- [x] Add multi-log matrix aggregator (`ci-triage batch <TARGETS...>`, `src/ci_triage/batch.py`) collapsing identical cross-job failures via deterministic SHA-256 fingerprints
+- [x] Add `BazelParser` (`bazel`/`bazelisk`/`bzl`) and `PhpRubyParser` (`phpunit`/`rspec`/`php`/`ruby`) with strict alias scoping, Windows path support, and 3,200+ line realistic fixtures
+- [x] Add interactive XSS-safe HTML5 reports (`--format html`) for `diff-failures`, `flaky`, and `gha flaky` (`src/ci_triage/formatters/html_reports_v4.py`)
+- [x] Add open-source community health files (`CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, GitHub Issue Forms, PR template) and opt-in PyPI OIDC Trusted Publishing in `release.yml`
+- [x] Complete adversarial fuzzing & ReDoS audit (`tests/test_v040_fuzz_and_perf.py`): patched 5 P0 ReDoS patterns in `cleaner.py`/`flaky.py` + 3 P1 fixes in `cleaner.py`/`pr_comment.py`, verified 50k-line scaling & AST zero-dependency enforcement across all `src/ci_triage/**/*.py`
+- [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off)

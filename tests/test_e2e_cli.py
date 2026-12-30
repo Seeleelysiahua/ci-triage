@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.4.0" in proc.stdout
+    assert b"ci-triage 0.5.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -56,6 +56,10 @@ def test_e2e_version_flag() -> None:
         ("dotnet/dotnet_test_and_build_noisy_gha.log", "dotnet", 1),
         ("terraform/terraform_plan_noisy_gha.log", "terraform", 1),
         ("swift/swift_test_xcodebuild_noisy_gha.log", "swift", 1),
+        ("bazel/bazel_build_fail.log", "bazel", 1),
+        ("bazel/bazel_test_fail.log", "bazel", 1),
+        ("php_ruby/phpunit_fail.log", "phpunit", 1),
+        ("php_ruby/rspec_fail.log", "rspec", 1),
         ("generic/cmake_make_failure_noisy.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
     ],
@@ -156,7 +160,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.4.0"
+    assert run["tool"]["driver"]["version"] == "0.5.0"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]
@@ -226,3 +230,52 @@ def test_e2e_config_ignore_patterns_and_custom_rules(tmp_path: Path) -> None:
     ok_data = json.loads(proc_ok.stdout.decode("utf-8"))
     assert ok_data["status"] == "passed"
     assert ok_data["failures"] == []
+
+
+def test_e2e_v050_batch_html_and_php_ruby_aliases(tmp_path: Path) -> None:
+    # 1. Batch CLI across two copies of a failing log + one passing log
+    log_dir = tmp_path / "matrix"
+    log_dir.mkdir()
+    (log_dir / "py311.log").write_bytes((FIXTURES / "pytest" / "gha_multi_failure_noisy.log").read_bytes())
+    (log_dir / "py312.log").write_bytes((FIXTURES / "pytest" / "gha_multi_failure_noisy.log").read_bytes())
+    (log_dir / "lint.log").write_bytes((FIXTURES / "generic" / "passing_ci.log").read_bytes())
+
+    p_batch = _run_cli(["batch", str(log_dir), "--format", "json"])
+    assert p_batch.returncode == 1
+    batch_data = json.loads(p_batch.stdout.decode("utf-8"))
+    assert batch_data["command"] == "batch"
+    assert batch_data["summary"]["total_logs"] == 3
+    assert batch_data["summary"]["failed_logs"] == 2
+    assert batch_data["summary"]["passed_logs"] == 1
+    assert batch_data["clusters"][0]["affected_count"] == 2
+
+    # 2. diff-failures --format html
+    p_df = _run_cli(
+        [
+            "diff-failures",
+            str(FIXTURES / "generic" / "passing_ci.log"),
+            str(FIXTURES / "pytest" / "gha_multi_failure_noisy.log"),
+            "--format",
+            "html",
+            "--fail-on-new",
+        ]
+    )
+    assert p_df.returncode == 1
+    assert p_df.stdout.decode("utf-8").lstrip().startswith("<!DOCTYPE html>")
+
+    # 3. flaky --format html
+    r1 = tmp_path / "run1.log"
+    r2 = tmp_path / "run2.log"
+    r1.write_text("tests/test_a.py::test_x PASSED [100%]\n", encoding="utf-8")
+    r2.write_text("tests/test_a.py::test_x FAILED [100%]\n", encoding="utf-8")
+    p_flaky = _run_cli(["flaky", str(r1), str(r2), "--format", "html", "--fail-on-flaky"])
+    assert p_flaky.returncode == 1
+    assert "test_x" in p_flaky.stdout.decode("utf-8")
+    assert p_flaky.stdout.decode("utf-8").lstrip().startswith("<!DOCTYPE html>")
+
+    # 4. Strict alias scoping: `--framework phpunit` ignores RSpec log
+    rspec_bytes = (FIXTURES / "php_ruby" / "rspec_fail.log").read_bytes()
+    p_scoped = _run_cli(["analyze", "-", "--framework", "phpunit", "--format", "json"], stdin_bytes=rspec_bytes)
+    assert p_scoped.returncode == 0
+    scoped_data = json.loads(p_scoped.stdout.decode("utf-8"))
+    assert scoped_data["failures"] == []

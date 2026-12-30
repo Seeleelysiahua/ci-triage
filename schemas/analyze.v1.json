@@ -1,0 +1,188 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/analyze.v1.json",
+  "title": "ci-triage analyze JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage analyze --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "status",
+    "source",
+    "frameworks",
+    "summary",
+    "failures"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "analyze",
+      "description": "Subcommand that produced this report."
+    },
+    "status": {
+      "type": "string",
+      "enum": ["failed", "passed"],
+      "description": "Overall analysis status."
+    },
+    "source": {
+      "type": "string",
+      "description": "Input log file path, stdin marker, or remote run identifier."
+    },
+    "frameworks": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "Detected or explicitly selected CI/test frameworks."
+    },
+    "summary": {
+      "$ref": "#/$defs/AnalysisSummary"
+    },
+    "failures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FailureItem"
+      },
+      "description": "Extracted (and optionally deduplicated) failure root causes."
+    }
+  },
+  "$defs": {
+    "AnalysisSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "raw_lines",
+        "cleaned_lines",
+        "noise_lines_removed",
+        "total_failures",
+        "unique_failures",
+        "parse_time_ms"
+      ],
+      "properties": {
+        "raw_lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "cleaned_lines": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "noise_lines_removed": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "total_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "unique_failures": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "parse_time_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line", "column", "function"],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "column": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "function": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "FailureItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "framework",
+        "step",
+        "command",
+        "target",
+        "location",
+        "error_type",
+        "error_code",
+        "message",
+        "occurrences",
+        "related_targets",
+        "context",
+        "raw_line_start",
+        "raw_line_end"
+      ],
+      "properties": {
+        "framework": {
+          "type": "string"
+        },
+        "step": {
+          "type": ["string", "null"]
+        },
+        "command": {
+          "type": ["string", "null"]
+        },
+        "target": {
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            { "$ref": "#/$defs/Location" },
+            { "type": "null" }
+          ]
+        },
+        "error_type": {
+          "type": ["string", "null"]
+        },
+        "error_code": {
+          "type": ["string", "null"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "occurrences": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "related_targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "raw_line_start": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "raw_line_end": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

@@ -68,15 +68,16 @@ def wrap_sticky_body(
     marker = make_sticky_marker(tag)
     prefix = f"{marker}\n"
 
-    stripped_leading = markdown.lstrip()
-    if stripped_leading.startswith(marker):
+    rest = markdown
+    while True:
+        stripped_leading = rest.lstrip()
+        if not stripped_leading.startswith(marker):
+            break
         rest = stripped_leading[len(marker) :]
         if rest.startswith("\r\n"):
             rest = rest[2:]
         elif rest.startswith("\n"):
             rest = rest[1:]
-    else:
-        rest = markdown
 
     full = f"{prefix}{rest}"
     if len(full) <= limit:

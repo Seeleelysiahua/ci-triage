@@ -3,6 +3,10 @@
 from __future__ import annotations
 
 from ci_triage.formatters.html_fmt import format_analysis_html, format_diff_html
+from ci_triage.formatters.html_reports_v4 import (
+    format_failure_diff_html,
+    format_flaky_html,
+)
 from ci_triage.formatters.json_fmt import (
     format_analysis_json,
     format_diff_json,
@@ -88,6 +92,8 @@ __all__ = [
     "format_diff_markdown",
     "format_diff_report",
     "format_diff_text",
+    "format_failure_diff_html",
+    "format_flaky_html",
     "format_trend_json",
     "format_trend_markdown",
     "format_trend_report",

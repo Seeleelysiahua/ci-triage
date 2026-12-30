@@ -1,0 +1,209 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/diff.v1.json",
+  "title": "ci-triage diff JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage diff --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "baseline",
+    "current",
+    "threshold",
+    "summary",
+    "regressions",
+    "improvements",
+    "added",
+    "removed"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "diff",
+      "description": "Subcommand that produced this report."
+    },
+    "baseline": {
+      "type": "string",
+      "description": "Baseline log source identifier."
+    },
+    "current": {
+      "type": "string",
+      "description": "Current log source identifier."
+    },
+    "threshold": {
+      "$ref": "#/$defs/ThresholdSpec"
+    },
+    "summary": {
+      "$ref": "#/$defs/DiffSummary"
+    },
+    "regressions": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DiffEntry"
+      }
+    },
+    "improvements": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/DiffEntry"
+      }
+    },
+    "added": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/AddedTiming"
+      }
+    },
+    "removed": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/RemovedTiming"
+      }
+    }
+  },
+  "$defs": {
+    "ThresholdSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_pct", "min_delta_ms"],
+      "properties": {
+        "min_pct": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "min_delta_ms": {
+          "type": ["number", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "DiffSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "matched_count",
+        "regressed_count",
+        "improved_count",
+        "added_count",
+        "removed_count",
+        "baseline_total_ms",
+        "current_total_ms",
+        "total_delta_ms",
+        "total_pct_change"
+      ],
+      "properties": {
+        "matched_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "regressed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "improved_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "added_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "removed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "baseline_total_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "current_total_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "total_delta_ms": {
+          "type": "number"
+        },
+        "total_pct_change": {
+          "type": ["number", "null"]
+        }
+      }
+    },
+    "DiffEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "baseline_ms",
+        "current_ms",
+        "delta_ms",
+        "pct_change"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["step", "test"]
+        },
+        "baseline_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "current_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_ms": {
+          "type": "number"
+        },
+        "pct_change": {
+          "type": ["number", "null"]
+        }
+      }
+    },
+    "AddedTiming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "current_ms"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["step", "test"]
+        },
+        "current_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    },
+    "RemovedTiming": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["name", "kind", "baseline_ms"],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["step", "test"]
+        },
+        "baseline_ms": {
+          "type": "number",
+          "minimum": 0
+        }
+      }
+    }
+  }
+}

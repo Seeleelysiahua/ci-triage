@@ -538,6 +538,10 @@ def format_failure_diff_report(
         return format_failure_diff_json(report)
     if fmt == "markdown":
         return format_failure_diff_markdown(report)
+    if fmt == "html":
+        from ci_triage.formatters.html_reports_v4 import format_failure_diff_html
+
+        return format_failure_diff_html(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
