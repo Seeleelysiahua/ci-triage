@@ -1,0 +1,154 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/trend.v1.json",
+  "title": "ci-triage trend JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage trend --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "sources",
+    "threshold",
+    "summary",
+    "trends"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "trend",
+      "description": "Subcommand that produced this report."
+    },
+    "sources": {
+      "type": "array",
+      "minItems": 2,
+      "items": {
+        "type": "string"
+      },
+      "description": "Ordered list of chronological log/JUnit XML sources."
+    },
+    "threshold": {
+      "$ref": "#/$defs/ThresholdSpec"
+    },
+    "summary": {
+      "$ref": "#/$defs/TrendSummary"
+    },
+    "trends": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/TrendEntry"
+      }
+    }
+  },
+  "$defs": {
+    "ThresholdSpec": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["min_pct", "min_delta_ms"],
+      "properties": {
+        "min_pct": {
+          "type": ["number", "null"],
+          "minimum": 0
+        },
+        "min_delta_ms": {
+          "type": ["number", "null"],
+          "minimum": 0
+        }
+      }
+    },
+    "TrendSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "runs",
+        "total_tracked",
+        "regressed_count",
+        "run_totals_ms"
+      ],
+      "properties": {
+        "runs": {
+          "type": "integer",
+          "minimum": 2
+        },
+        "total_tracked": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "regressed_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "run_totals_ms": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": "number",
+            "minimum": 0
+          }
+        }
+      }
+    },
+    "TrendEntry": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "kind",
+        "series_ms",
+        "first_ms",
+        "median_ms",
+        "last_ms",
+        "delta_ms",
+        "pct_change",
+        "sparkline",
+        "monotonic_slowdown"
+      ],
+      "properties": {
+        "name": {
+          "type": "string"
+        },
+        "kind": {
+          "type": "string",
+          "enum": ["step", "test"]
+        },
+        "series_ms": {
+          "type": "array",
+          "minItems": 2,
+          "items": {
+            "type": ["number", "null"],
+            "minimum": 0
+          }
+        },
+        "first_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "median_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "last_ms": {
+          "type": "number",
+          "minimum": 0
+        },
+        "delta_ms": {
+          "type": "number"
+        },
+        "pct_change": {
+          "type": ["number", "null"]
+        },
+        "sparkline": {
+          "type": "string"
+        },
+        "monotonic_slowdown": {
+          "type": "boolean"
+        }
+      }
+    }
+  }
+}

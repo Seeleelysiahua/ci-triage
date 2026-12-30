@@ -1,0 +1,193 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://ci-triage.dev/schemas/diff-failures.v1.json",
+  "title": "ci-triage diff-failures JSON output (v1.0)",
+  "description": "Formal JSON Schema contract for `ci-triage diff-failures --format json` (schema_version 1.0).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "command",
+    "baseline",
+    "current",
+    "summary",
+    "new_failures",
+    "existing_failures",
+    "fixed_failures"
+  ],
+  "properties": {
+    "schema_version": {
+      "type": "string",
+      "const": "1.0",
+      "description": "Contract schema version."
+    },
+    "command": {
+      "type": "string",
+      "const": "diff-failures",
+      "description": "Subcommand that produced this report."
+    },
+    "baseline": {
+      "type": "string",
+      "description": "Baseline log source identifier."
+    },
+    "current": {
+      "type": "string",
+      "description": "Current log source identifier."
+    },
+    "summary": {
+      "$ref": "#/$defs/FailureDiffSummary"
+    },
+    "new_failures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FingerprintedFailure"
+      }
+    },
+    "existing_failures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FingerprintedFailure"
+      }
+    },
+    "fixed_failures": {
+      "type": "array",
+      "items": {
+        "$ref": "#/$defs/FingerprintedFailure"
+      }
+    }
+  },
+  "$defs": {
+    "FailureDiffSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "baseline_count",
+        "current_count",
+        "new_count",
+        "existing_count",
+        "fixed_count"
+      ],
+      "properties": {
+        "baseline_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "current_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "new_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "existing_count": {
+          "type": "integer",
+          "minimum": 0
+        },
+        "fixed_count": {
+          "type": "integer",
+          "minimum": 0
+        }
+      }
+    },
+    "Location": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "line", "column", "function"],
+      "properties": {
+        "file": {
+          "type": "string"
+        },
+        "line": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "column": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "function": {
+          "type": ["string", "null"]
+        }
+      }
+    },
+    "FingerprintedFailure": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "fingerprint",
+        "framework",
+        "step",
+        "command",
+        "target",
+        "location",
+        "error_type",
+        "error_code",
+        "message",
+        "occurrences",
+        "related_targets",
+        "context",
+        "raw_line_start",
+        "raw_line_end"
+      ],
+      "properties": {
+        "fingerprint": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{16}$",
+          "description": "Deterministic 16-character lowercase hex SHA-256 prefix."
+        },
+        "framework": {
+          "type": "string"
+        },
+        "step": {
+          "type": ["string", "null"]
+        },
+        "command": {
+          "type": ["string", "null"]
+        },
+        "target": {
+          "type": "string"
+        },
+        "location": {
+          "anyOf": [
+            { "$ref": "#/$defs/Location" },
+            { "type": "null" }
+          ]
+        },
+        "error_type": {
+          "type": ["string", "null"]
+        },
+        "error_code": {
+          "type": ["string", "null"]
+        },
+        "message": {
+          "type": "string"
+        },
+        "occurrences": {
+          "type": "integer",
+          "minimum": 1
+        },
+        "related_targets": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "context": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "raw_line_start": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        },
+        "raw_line_end": {
+          "type": ["integer", "null"],
+          "minimum": 0
+        }
+      }
+    }
+  }
+}
