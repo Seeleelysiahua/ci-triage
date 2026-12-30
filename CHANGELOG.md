@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Holding formal `v1.0.0` release for maintainer final sign-off.
 
+## [0.7.0] - 2026-12-30
+
+### Added
+
+- **Deterministic Remediation Hints (`src/ci_triage/hints.py`, `analyze --hints`)**: Zero-LLM classification across 12 failure categories (`oom_kill`, `disk_space`, `timeout`, `network`, `auth_secrets`, `docker_cache`, `permission`, `dependency`, `syntax_error`, `linker`, `type_error`, `assertion`) with actionable remediation suggestions.
+- **Developer Experience Subcommands**:
+  - `ci-triage parsers [--format text|json]` to inspect all 18 registered parsers, priorities, aliases, and loaded custom rules.
+  - `ci-triage init [--path .ci-triage.toml] [--force]` repo-aware configuration scaffolder detecting 16 project ecosystems.
+  - `ci-triage completion bash|zsh|fish` zero-dependency shell completion generator (`bash -n` and `zsh -n` verified).
+- **Python Static & Cloud-Native Infra Parsers**:
+  - **Python Static Analysis** (`py-static`, aliases `mypy`, `pyright`, `basedpyright`, `flake8`) with note capture and warning filtering.
+  - **Cloud-Native Infra** (`infra`, aliases `ansible`, `helm`, `kubectl`, `k8s`) for Ansible task/unreachable/YAML errors, Helm template/parse/upgrade failures, and kubectl server/validation errors.
+
+### Security & Quality
+
+- Eliminated 5 P0/P1 ReDoS backtracking patterns in `elixir_dart_parser.py` and `cpp_parser.py` uncovered by adversarial fuzz auditing (`tests/test_v060_fuzz_and_security.py`), verified GHA workflow-command injection immunity across all 4 `--format gha` renderers, and verified JUnit XML control-char sanitization.
+
 ## [0.6.0] - 2026-12-30
 
 ### Added
@@ -104,7 +121,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Built-in root-cause parsers for `pytest`, `tsc`, `jest`/`vitest`, `cargo`/`rustc`, `docker` BuildKit, and `generic` fallback, with periodic stack folding and root-cause deduplication.
 - `ci-triage analyze` and `ci-triage diff` subcommands supporting `text`, `json` (`schema_version: "1.0"`), and `markdown` outputs, deterministic exit codes (`0`/`1`/`2`), and 10,000-line latency benchmarks (< 500 ms).
 
-[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.6.0...HEAD
+[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.7.0...HEAD
+[0.7.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.3.1...v0.4.0
