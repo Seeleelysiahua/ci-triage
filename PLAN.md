@@ -215,4 +215,10 @@ ci-triage/
 - [x] Add native `CppBuildParser` (GCC/Clang/MSVC/Linker/CMake/CTest) and `ElixirDartParser` (ExUnit/`mix`/Dart/Flutter) with 3,200+ line realistic fixtures & strict alias scoping
 - [x] Upgrade `action.yml` with `emit-annotations`, `junit-output`, `targets`, and `batch`/`diff-failures`/`flaky` modes with bash syntax & injection tests (`tests/test_action_v6.py`)
 - [x] Add reproducible zero-dependency benchmark runner (`scripts/benchmark.py`) and all-parser ReDoS torture + passing-log false-positive audit (`tests/test_v050_fuzz_and_bench.py`)
+
+### v0.7.0 Pre-1.0 Mega-Swarm Milestone: Remediation Hints, DX Subcommands (`parsers`/`init`/`completion`), Mypy/Pyright & Infra Parsers, Security Hardening
+- [x] Add deterministic zero-LLM failure classification & remediation hints (`src/ci_triage/hints.py`, `analyze --hints`) across 12 root-cause categories
+- [x] Add `ci-triage parsers`, repo-aware `ci-triage init`, and `ci-triage completion bash|zsh|fish` (`src/ci_triage/introspect.py`, `src/ci_triage/completions.py`)
+- [x] Add `PyStaticParser` (`mypy`/`pyright`/`basedpyright`/`flake8`) and `InfraParser` (`ansible`/`helm`/`kubectl`/`k8s`) with 3,200+ line realistic fixtures & strict sub-framework alias scoping
+- [x] Complete `v0.6.0` adversarial security & ReDoS audit (`tests/test_v060_fuzz_and_security.py`): eliminated 5 P0/P1 ReDoS regexes in `elixir_dart_parser.py` & `cpp_parser.py`, verified GHA workflow-command injection immunity and JUnit XML sanitization
 - [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off)

@@ -12,10 +12,9 @@ from ci_triage.folding import fold_context
 from ci_triage.models import CleanedLog, FailureItem, Location
 from ci_triage.parsers.base import BaseParser
 
-# Elixir / ExUnit patterns (strictly O(N))
-_EXUNIT_FAIL_HDR_RE = re.compile(
-    r"^\s*(\d+)\)\s+(test\s+.+?)\s+\(([A-Z][A-Za-z0-9_.]+)\)\s*$"
-)
+# Elixir / ExUnit patterns (strictly O(N), zero ReDoS backtracking)
+_EXUNIT_NUM_PREFIX_RE = re.compile(r"^(?P<num>\d+)\)\s+test\s+")
+_EXUNIT_MOD_RE = re.compile(r"^[A-Z][A-Za-z0-9_.]+$")
 _EXUNIT_LOC_RE = re.compile(
     r"^\s*(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+\.exs?):(?P<line>\d+)\s*$"
 )
@@ -30,17 +29,67 @@ _ELIXIR_EXC_RE = re.compile(
     r"^\*\*\s+\((?P<etype>[A-Za-z0-9_.]+)\)\s+(?:(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+\.exs?):(?P<line>\d+):\s*)?(?P<msg>.+)$"
 )
 
-# Dart / Flutter patterns (strictly O(N))
-_DART_TEST_FAIL_RE = re.compile(
-    r"^\d{2}:\d{2}\s+\+\d+(?:\s+~\d+)?\s+-\d+:\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+\.dart):\s+(?P<name>.+?)\s+\[E\]\s*$"
+# Dart / Flutter patterns (strictly O(N), zero ReDoS backtracking)
+_DART_TEST_PREFIX_RE = re.compile(
+    r"^\d{2}:\d{2}\s+\+\d+(?:\s+~\d+)?\s+-\d+:\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+\.dart):\s+"
 )
-_DART_ANALYZER_ERR_RE = re.compile(
-    r"^\s*error\s+[•\-]\s+(?P<msg>.+?)\s+[•\-]\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+\.dart):(?P<line>\d+):(?P<col>\d+)(?:\s+[•\-]\s+(?P<code>\S+))?\s*$"
+_DART_FILE_LINE_COL_RE = re.compile(
+    r"^(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+\.dart):(?P<line>\d+):(?P<col>\d+)$"
 )
 _DART_STACK_LOC_RE = re.compile(
-    r"(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:()]+\.dart)\s+(?P<line>\d+):(?P<col>\d+)"
+    r"(?:^|[\s(])(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:()]+\.dart)\s+(?P<line>\d+):(?P<col>\d+)"
 )
 _DART_ALL_PASSED_RE = re.compile(r"^\d{2}:\d{2}\s+\+\d+:\s+All tests passed!$")
+
+
+def _match_exunit_fail_hdr(text: str) -> tuple[str, str] | None:
+    """Parse `1) test desc (Mod.Name)` in strictly O(N) time."""
+    if not text.endswith(")") or ") " not in text or " (" not in text:
+        return None
+    if not _EXUNIT_NUM_PREFIX_RE.match(text):
+        return None
+    head, mod = text[:-1].rsplit(" (", 1)
+    if not _EXUNIT_MOD_RE.match(mod):
+        return None
+    _num, _sep, rest = head.partition(")")
+    test_desc = rest.strip()
+    if not test_desc.startswith("test "):
+        return None
+    return test_desc, mod
+
+
+def _match_dart_test_fail(text: str) -> tuple[str, str] | None:
+    """Parse `MM:SS +N -M: path.dart: test name [E]` in strictly O(N) time."""
+    if not text.endswith("[E]") or ".dart:" not in text:
+        return None
+    m = _DART_TEST_PREFIX_RE.match(text)
+    if not m:
+        return None
+    name = text[m.end() : -3].strip()
+    if not name:
+        return None
+    return m.group("file"), name
+
+
+def _match_dart_analyzer_err(text: str) -> tuple[str, str, int, int, str | None] | None:
+    """Parse `error • msg • file.dart:line:col [• code]` in strictly O(N) time."""
+    if ".dart:" not in text or not text.startswith("error"):
+        return None
+    for sep in (" • ", " - "):
+        if sep in text:
+            parts = [p.strip() for p in text.split(sep)]
+            if len(parts) >= 3 and parts[0] == "error":
+                loc_m = _DART_FILE_LINE_COL_RE.match(parts[2])
+                if loc_m:
+                    code = parts[3] if len(parts) >= 4 and parts[3] else None
+                    return (
+                        parts[1],
+                        loc_m.group("file"),
+                        int(loc_m.group("line")),
+                        int(loc_m.group("col")),
+                        code,
+                    )
+    return None
 
 
 class ElixirDartParser(BaseParser):
@@ -56,13 +105,13 @@ class ElixirDartParser(BaseParser):
             text = ll.text.strip()
             if not text:
                 continue
-            if _EXUNIT_FAIL_HDR_RE.match(text) or _ELIXIR_COMPILE_HDR_RE.match(text):
+            if _match_exunit_fail_hdr(text) is not None or _ELIXIR_COMPILE_HDR_RE.match(text):
                 score = max(score, 0.95)
             elif _EXUNIT_SUMMARY_FAIL_RE.match(text):
                 score = max(score, 0.90)
             elif _EXUNIT_SUMMARY_OK_RE.match(text):
                 score = max(score, 0.35)
-            elif _DART_TEST_FAIL_RE.match(text) or _DART_ANALYZER_ERR_RE.match(text):
+            elif _match_dart_test_fail(text) is not None or _match_dart_analyzer_err(text) is not None:
                 score = max(score, 0.95)
             elif text == "Some tests failed.":
                 score = max(score, 0.70)
@@ -104,7 +153,7 @@ class ElixirDartParser(BaseParser):
                     if not nxt_s:
                         j += 1
                         continue
-                    if _ELIXIR_COMPILE_HDR_RE.match(nxt_s) or _EXUNIT_FAIL_HDR_RE.match(nxt_s):
+                    if _ELIXIR_COMPILE_HDR_RE.match(nxt_s) or _match_exunit_fail_hdr(nxt_s) is not None:
                         break
                     ctx.append(nxt)
                     end_raw = lines[j].raw_line_no
@@ -135,10 +184,9 @@ class ElixirDartParser(BaseParser):
                 continue
 
             # 2. ExUnit numbered test failure
-            hm = _EXUNIT_FAIL_HDR_RE.match(text)
-            if hm:
-                test_desc = hm.group(2).strip()
-                mod_name = hm.group(3).strip()
+            hm = _match_exunit_fail_hdr(text)
+            if hm is not None:
+                test_desc, mod_name = hm
                 target = f"{mod_name}: {test_desc}"
                 start_raw = lines[i].raw_line_no
                 end_raw = start_raw
@@ -152,7 +200,7 @@ class ElixirDartParser(BaseParser):
                     nxt = lines[j].text
                     nxt_s = nxt.strip()
                     if (
-                        _EXUNIT_FAIL_HDR_RE.match(nxt_s)
+                        _match_exunit_fail_hdr(nxt_s) is not None
                         or _EXUNIT_SUMMARY_FAIL_RE.match(nxt_s)
                         or _ELIXIR_COMPILE_HDR_RE.match(nxt_s)
                         or nxt_s.startswith("Finished in ")
@@ -212,17 +260,14 @@ class ElixirDartParser(BaseParser):
                 continue
 
             # 1. `dart analyze` error line
-            am = _DART_ANALYZER_ERR_RE.match(text)
-            if am:
-                file_p = am.group("file")
-                line_no = int(am.group("line"))
-                col_no = int(am.group("col"))
-                code = am.group("code")
+            am = _match_dart_analyzer_err(text)
+            if am is not None:
+                a_msg, file_p, line_no, col_no, code = am
                 items.append(
                     FailureItem(
                         framework="dart",
                         target=f"{file_p}:{line_no}",
-                        message=am.group("msg").strip(),
+                        message=a_msg,
                         location=Location(file=file_p, line=line_no, column=col_no),
                         error_type="DartAnalyzerError",
                         error_code=code,
@@ -236,10 +281,9 @@ class ElixirDartParser(BaseParser):
                 continue
 
             # 2. `dart test` / `flutter test` `[E]` failure block
-            dm = _DART_TEST_FAIL_RE.match(text)
-            if dm:
-                file_p = dm.group("file")
-                test_name = dm.group("name").strip()
+            dm = _match_dart_test_fail(text)
+            if dm is not None:
+                file_p, test_name = dm
                 target = f"{file_p} :: {test_name}"
                 start_raw = lines[i].raw_line_no
                 end_raw = start_raw
@@ -256,15 +300,15 @@ class ElixirDartParser(BaseParser):
                         j += 1
                         continue
                     if (
-                        _DART_TEST_FAIL_RE.match(nxt_s)
-                        or _DART_ANALYZER_ERR_RE.match(nxt_s)
+                        _match_dart_test_fail(nxt_s) is not None
+                        or _match_dart_analyzer_err(nxt_s) is not None
                         or nxt_s == "Some tests failed."
                         or (len(nxt_s) >= 6 and nxt_s[2] == ":" and nxt_s[:2].isdigit() and " +" in nxt_s)
                     ):
                         break
                     ctx.append(nxt)
                     end_raw = lines[j].raw_line_no
-                    sm = _DART_STACK_LOC_RE.search(nxt_s)
+                    sm = _DART_STACK_LOC_RE.search(nxt_s) if ".dart" in nxt_s else None
                     if sm and loc is not None and loc.line is None:
                         loc = Location(
                             file=sm.group("file"),

@@ -11,6 +11,7 @@ from typing import Sequence
 from ci_triage import __version__
 from ci_triage.analyzer import analyze_text
 from ci_triage.batch import analyze_batch, format_batch_report
+from ci_triage.completions import generate_completion
 from ci_triage.config import TriageConfig, load_config
 from ci_triage.differ import diff_texts, parse_threshold
 from ci_triage.failure_diff import diff_failure_logs, format_failure_diff_report
@@ -21,6 +22,13 @@ from ci_triage.formatters import (
     format_trend_report,
 )
 from ci_triage.gha import GhCliError, fetch_gha_run_log, list_gha_run_ids
+from ci_triage.hints import summarize_hints
+from ci_triage.introspect import (
+    format_parsers_json,
+    format_parsers_text,
+    list_parsers_data,
+    write_starter_config,
+)
 from ci_triage.trend import trend_texts
 
 EXIT_OK = 0
@@ -120,6 +128,11 @@ def _build_parser() -> argparse.ArgumentParser:
         "--no-dedupe",
         action="store_true",
         help="Disable root-cause grouping across multiple targets.",
+    )
+    analyze_p.add_argument(
+        "--hints",
+        action="store_true",
+        help="Append deterministic remediation hints in text/markdown output.",
     )
     analyze_p.add_argument(
         "--color",
@@ -442,6 +455,48 @@ def _build_parser() -> argparse.ArgumentParser:
     batch_p.add_argument("--color", action="store_true")
     batch_p.add_argument("--no-color", action="store_true")
 
+    # Subcommand 8: parsers (registry & config introspection)
+    parsers_p = subparsers.add_parser(
+        "parsers",
+        help="List all registered framework parsers, priorities, aliases, and loaded custom rules.",
+    )
+    parsers_p.add_argument(
+        "--format",
+        choices=("text", "json"),
+        default="text",
+        help="Output format (default: text).",
+    )
+    parsers_p.add_argument("--config", default=None)
+    parsers_p.add_argument("--color", action="store_true")
+    parsers_p.add_argument("--no-color", action="store_true")
+
+    # Subcommand 9: init (repo-aware starter .ci-triage.toml scaffolder)
+    init_p = subparsers.add_parser(
+        "init",
+        help="Inspect the repository and generate a starter .ci-triage.toml configuration file.",
+    )
+    init_p.add_argument(
+        "--path",
+        default=".ci-triage.toml",
+        help="Target path for generated configuration (default: .ci-triage.toml).",
+    )
+    init_p.add_argument(
+        "--force",
+        action="store_true",
+        help="Overwrite an existing configuration file.",
+    )
+
+    # Subcommand 10: completion (zero-dependency shell completions)
+    comp_p = subparsers.add_parser(
+        "completion",
+        help="Generate shell completion script for bash, zsh, or fish.",
+    )
+    comp_p.add_argument(
+        "shell",
+        choices=("bash", "zsh", "fish"),
+        help="Target shell.",
+    )
+
     return parser
 
 
@@ -504,6 +559,23 @@ def _run_analyze(args: argparse.Namespace) -> int:
 
     use_color = _should_use_color(args.no_color, args.color)
     rendered = format_analysis_report(report, fmt=fmt, color=use_color)
+    if args.hints and report.failures and fmt in ("text", "markdown"):
+        hint_rows = summarize_hints(report.failures)
+        if hint_rows:
+            if fmt == "markdown":
+                hint_lines = ["", "#### Remediation Hints", ""]
+                for h in hint_rows:
+                    hint_lines.append(
+                        f"- **{h['title']}** (`{h['category']}`, ×{h['count']}): {h['suggestion']}"
+                    )
+                rendered = rendered + "\n" + "\n".join(hint_lines)
+            else:
+                hint_lines = ["", "Remediation Hints:"]
+                for h in hint_rows:
+                    hint_lines.append(
+                        f"  • [{h['category']}] {h['title']} (x{h['count']}): {h['suggestion']}"
+                    )
+                rendered = rendered + "\n" + "\n".join(hint_lines)
     print(rendered)
 
     return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
@@ -829,6 +901,47 @@ def _run_batch(args: argparse.Namespace) -> int:
     return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
 
 
+def _run_parsers(args: argparse.Namespace) -> int:
+    try:
+        cfg = load_config(args.config)
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    data = list_parsers_data(cfg)
+    if args.format == "json":
+        print(format_parsers_json(data))
+    else:
+        use_color = _should_use_color(args.no_color, args.color)
+        print(format_parsers_text(data, color=use_color))
+    return EXIT_OK
+
+
+def _run_init(args: argparse.Namespace) -> int:
+    target = Path(args.path)
+    try:
+        written, ecosystems = write_starter_config(
+            target,
+            root=target.parent if target.parent != Path("") else Path.cwd(),
+            force=args.force,
+        )
+    except (OSError, FileExistsError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    eco_str = ", ".join(ecosystems) if ecosystems else "generic"
+    print(f"Created {written} (detected ecosystems: {eco_str})")
+    return EXIT_OK
+
+
+def _run_completion(args: argparse.Namespace) -> int:
+    try:
+        script = generate_completion(args.shell)
+    except ValueError as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    print(script)
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning POSIX exit code."""
     parser = _build_parser()
@@ -856,6 +969,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_flaky(args)
     if args.subcommand == "batch":
         return _run_batch(args)
+    if args.subcommand == "parsers":
+        return _run_parsers(args)
+    if args.subcommand == "init":
+        return _run_init(args)
+    if args.subcommand == "completion":
+        return _run_completion(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR

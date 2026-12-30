@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.6.0"
+__version__ = "0.7.0"
 
 from ci_triage.analyzer import analyze_log, analyze_text
 from ci_triage.batch import (
@@ -14,6 +14,7 @@ from ci_triage.batch import (
     discover_log_files,
 )
 from ci_triage.cleaner import clean_log
+from ci_triage.completions import generate_completion
 from ci_triage.config import (
     CustomRule,
     TriageConfig,
@@ -34,6 +35,13 @@ from ci_triage.flaky import (
     FlakyReport,
     detect_flaky_texts,
     extract_test_outcomes,
+)
+from ci_triage.hints import FailureHint, classify_failure, summarize_hints
+from ci_triage.introspect import (
+    detect_repo_ecosystems,
+    list_parsers_data,
+    render_starter_config,
+    write_starter_config,
 )
 from ci_triage.models import (
     AnalysisReport,
@@ -69,6 +77,7 @@ __all__ = [
     "DiffSummary",
     "FailureDiffReport",
     "FailureDiffSummary",
+    "FailureHint",
     "FailureItem",
     "FingerprintedFailure",
     "FlakyEntry",
@@ -86,7 +95,9 @@ __all__ = [
     "analyze_text",
     "apply_ignore_patterns",
     "clean_log",
+    "classify_failure",
     "detect_flaky_texts",
+    "detect_repo_ecosystems",
     "diff_failure_logs",
     "diff_failure_reports",
     "diff_logs",
@@ -94,11 +105,16 @@ __all__ = [
     "discover_log_files",
     "extract_test_outcomes",
     "failure_fingerprint",
+    "generate_completion",
+    "list_parsers_data",
     "load_config",
     "make_sticky_marker",
     "parse_threshold",
+    "render_starter_config",
+    "summarize_hints",
     "trend_logs",
     "trend_texts",
     "upsert_pr_comment",
     "wrap_sticky_body",
+    "write_starter_config",
 ]
