@@ -18,23 +18,12 @@ _OUTCOME_PRIORITY: dict[str, int] = {
     "failed": 2,
 }
 
-# Pytest verbose line:
-#   "tests/test_api.py::test_login PASSED [ 25%]"
-#   "tests/test_api.py::TestAuth::test_x[case 1] SKIPPED (reason) [ 50%]"
-_PYTEST_VERBOSE_RE = re.compile(
-    r"^(?P<node>\S+?::.+?)\s+(?P<status>PASSED|FAILED|ERROR|SKIPPED)"
-    r"(?:\s+\([^)]*\))?(?:\s+\[\s*\d+%\])?\s*$"
-)
-
-# Pytest xdist or short summary line:
-#   "[gw0] [ 25%] PASSED tests/test_api.py::test_login"
-#   "FAILED tests/test_api.py::test_retry - AssertionError: timeout"
-_PYTEST_PREFIX_STATUS_RE = re.compile(
-    r"^(?:\[gw\d+\]\s+)?(?:\[\s*\d+%\]\s+)?"
-    r"(?P<status>PASSED|FAILED|ERROR|SKIPPED)\s+"
-    r"(?P<node>\S+?::\S+(?:\[[^\]]*\])?)"
-    r"(?:\s+-\s+.*)?\s*$"
-)
+# Pytest linear-time helper regexes (strictly O(N), zero ReDoS backtracking)
+_PYTEST_PCT_SUFFIX_RE = re.compile(r"(?<=\S)\s+\[\s*\d+%\]$")
+_PYTEST_REASON_SUFFIX_RE = re.compile(r"(?<=\S)\s+\([^()]*\)$")
+_PYTEST_GW_PREFIX_RE = re.compile(r"^\[gw\d+\]\s+")
+_PYTEST_PCT_PREFIX_RE = re.compile(r"^\[\s*\d+%\]\s+")
+_PYTEST_STATUSES = frozenset({"PASSED", "FAILED", "ERROR", "SKIPPED"})
 
 # Go test verbose line:
 #   "--- PASS: TestOrderCheckout (0.42s)"
@@ -44,29 +33,22 @@ _GO_TEST_OUTCOME_RE = re.compile(
     r"^\s*---\s+(?P<status>PASS|FAIL|SKIP):\s+(?P<name>\S+)(?:\s+\([^)]*\))?\s*$"
 )
 
-# Cargo test line:
-#   "test engine::foo ... ok"
-#   "test engine::bar ... FAILED"
-#   "test engine::baz ... ignored"
-#   "test engine::foo ... ok <0.02s>"
-_CARGO_TEST_OUTCOME_RE = re.compile(
-    r"^test\s+(?P<name>.+?)\s+\.\.\.\s+(?P<status>ok|FAILED|ignored)(?:,.*|\s+<[^>]+>)?\s*$"
+# Cargo test status suffix checker (strictly O(N))
+_CARGO_STATUS_SUFFIX_RE = re.compile(
+    r"^(?P<status>ok|FAILED|ignored)(?:,.*|\s+<[^>]+>)?$"
 )
 
-# Jest / Vitest test result line:
+# Jest / Vitest test result line suffix helpers (strictly O(N)):
 #   "  ✓ calculates discount (184 ms)"
 #   "  ✕ applies coupon (42 ms)"
 #   "  × src/auth.test.ts > Auth > refreshes token 184ms"
 #   "  ○ skipped test"
 #   "  ↓ src/auth.test.ts > Auth > pending"
-_JS_TEST_OUTCOME_RE = re.compile(
-    r"^\s*(?P<sym>[✓✔√✕×✘○↓])\s+(?P<name>.+?)\s*$"
-)
-_JS_JEST_DUR_SUFFIX_RE = re.compile(r"\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\)\s*$")
+_JS_JEST_DUR_SUFFIX_RE = re.compile(r"(?<=\S)\s+\(\d+(?:\.\d+)?\s*(?:ms|s)\)$")
 _JS_VITEST_DUR_SUFFIX_RE = re.compile(
-    r"(?:\s+\(\d+\s+tests?[^)]*\))?\s+\d+(?:\.\d+)?(?:ms|s)\s*$"
+    r"(?<=\S)(?:\s+\(\d+\s+tests?[^)]*\))?\s+\d+(?:\.\d+)?(?:ms|s)$"
 )
-_JS_SKIP_TAG_SUFFIX_RE = re.compile(r"\s+\[(?:skipped|todo)\]\s*$", re.IGNORECASE)
+_JS_SKIP_TAG_SUFFIX_RE = re.compile(r"(?<=\S)\s+\[(?:skipped|todo)\]$", re.IGNORECASE)
 _JS_SUMMARY_GUARD_RE = re.compile(
     r"^\d+\s+(?:tests?\s+)?(?:passed|failed|skipped|total)\b", re.IGNORECASE
 )
@@ -223,12 +205,77 @@ def _extract_junit_outcomes(xml_text: str) -> dict[str, str]:
 
 
 def _clean_js_test_name(raw_name: str) -> str:
-    """Strip trailing Jest/Vitest duration and skip annotations from a test name."""
+    """Strip trailing Jest/Vitest duration and skip annotations from a test name in O(N)."""
     name = raw_name.strip()
-    name = _JS_SKIP_TAG_SUFFIX_RE.sub("", name).strip()
-    name = _JS_JEST_DUR_SUFFIX_RE.sub("", name).strip()
-    name = _JS_VITEST_DUR_SUFFIX_RE.sub("", name).strip()
+    if name.endswith("]"):
+        name = _JS_SKIP_TAG_SUFFIX_RE.sub("", name).strip()
+    if name.endswith(("ms)", "s)")):
+        name = _JS_JEST_DUR_SUFFIX_RE.sub("", name).strip()
+    if name.endswith(("ms", "s")):
+        name = _JS_VITEST_DUR_SUFFIX_RE.sub("", name).strip()
     return name
+
+
+def _parse_cargo_outcome(text: str) -> tuple[str, str] | None:
+    """Parse `test mod::fn ... ok|FAILED|ignored` in strictly O(N) time."""
+    if not text.startswith("test "):
+        return None
+    body = text[5:].strip()
+    name_part, sep, rest = body.partition(" ... ")
+    if not sep:
+        return None
+    name = name_part.strip()
+    if not name:
+        return None
+    m = _CARGO_STATUS_SUFFIX_RE.match(rest.strip())
+    if not m:
+        return None
+    return name, m.group("status")
+
+
+def _parse_pytest_verbose(stripped: str) -> tuple[str, str] | None:
+    """Parse `node::id PASSED|FAILED|ERROR|SKIPPED [(reason)] [ NN%]` in strictly O(N) time."""
+    s = stripped
+    if s.endswith("%]"):
+        s = _PYTEST_PCT_SUFFIX_RE.sub("", s)
+    if s.endswith(")"):
+        s = _PYTEST_REASON_SUFFIX_RE.sub("", s)
+    parts = s.rsplit(None, 1)
+    if len(parts) != 2:
+        return None
+    node, status = parts[0].strip(), parts[1]
+    if status not in _PYTEST_STATUSES or "::" not in node:
+        return None
+    prefix, sep, tail = node.partition("::")
+    if not prefix or not tail or any(ch.isspace() for ch in prefix):
+        return None
+    return node, status
+
+
+def _parse_pytest_prefix(stripped: str) -> tuple[str, str] | None:
+    """Parse `[gw0] [ 25%] PASSED node::id [- reason]` in strictly O(N) time."""
+    s = stripped
+    if s.startswith("[gw"):
+        s = _PYTEST_GW_PREFIX_RE.sub("", s, count=1)
+    if s.startswith("["):
+        s = _PYTEST_PCT_PREFIX_RE.sub("", s, count=1)
+    parts = s.split(None, 1)
+    if len(parts) != 2:
+        return None
+    status, rest = parts[0], parts[1].strip()
+    if status not in _PYTEST_STATUSES or "::" not in rest:
+        return None
+    node = rest.split(" - ", 1)[0].strip()
+    prefix, _sep, tail = node.partition("::")
+    if not prefix or not tail or any(ch.isspace() for ch in prefix):
+        return None
+    if "[" in tail:
+        before_bracket, _, after_bracket = tail.partition("[")
+        if any(ch.isspace() for ch in before_bracket) or not after_bracket.endswith("]"):
+            return None
+    elif any(ch.isspace() for ch in tail):
+        return None
+    return node, status
 
 
 def extract_test_outcomes(
@@ -266,15 +313,15 @@ def extract_test_outcomes(
 
         # 1. Cargo test: "test mod::fn ... ok|FAILED|ignored"
         if text.startswith("test ") and " ... " in text:
-            cm = _CARGO_TEST_OUTCOME_RE.match(text)
-            if cm:
-                st_raw = cm.group("status")
+            cargo_res = _parse_cargo_outcome(text)
+            if cargo_res is not None:
+                c_name, st_raw = cargo_res
                 status = (
                     "passed"
                     if st_raw == "ok"
                     else ("failed" if st_raw == "FAILED" else "skipped")
                 )
-                _record_outcome(outcomes, cm.group("name").strip(), status)
+                _record_outcome(outcomes, c_name, status)
                 continue
 
         # 2. Go test -v: "--- PASS: TestX" / "--- FAIL: TestX" / "--- SKIP: TestX"
@@ -292,42 +339,40 @@ def extract_test_outcomes(
 
         # 3. Pytest -v / xdist / short summary
         if "::" in stripped:
-            pm = _PYTEST_VERBOSE_RE.match(stripped)
-            if pm:
-                st_raw = pm.group("status")
+            pv = _parse_pytest_verbose(stripped)
+            if pv is not None:
+                p_node, st_raw = pv
                 status = (
                     "passed"
                     if st_raw == "PASSED"
                     else ("skipped" if st_raw == "SKIPPED" else "failed")
                 )
-                _record_outcome(outcomes, pm.group("node").strip(), status)
+                _record_outcome(outcomes, p_node, status)
                 continue
-            pm2 = _PYTEST_PREFIX_STATUS_RE.match(stripped)
-            if pm2:
-                st_raw = pm2.group("status")
+            pp = _parse_pytest_prefix(stripped)
+            if pp is not None:
+                p_node, st_raw = pp
                 status = (
                     "passed"
                     if st_raw == "PASSED"
                     else ("skipped" if st_raw == "SKIPPED" else "failed")
                 )
-                _record_outcome(outcomes, pm2.group("node").strip(), status)
+                _record_outcome(outcomes, p_node, status)
                 continue
 
         # 4. Jest / Vitest test lines: "✓ ...", "✕ ...", "× ...", "○ ...", "↓ ..."
-        if stripped[0] in "✓✔√✕×✘○↓":
-            jm = _JS_TEST_OUTCOME_RE.match(stripped)
-            if jm:
-                sym = jm.group("sym")
-                name = _clean_js_test_name(jm.group("name"))
-                if not name or _JS_SUMMARY_GUARD_RE.match(name):
-                    continue
-                if sym in "✓✔√":
-                    status = "passed"
-                elif sym in "✕×✘":
-                    status = "failed"
-                else:
-                    status = "skipped"
-                _record_outcome(outcomes, name, status)
+        if len(stripped) >= 3 and stripped[0] in "✓✔√✕×✘○↓" and stripped[1].isspace():
+            sym = stripped[0]
+            name = _clean_js_test_name(stripped[1:])
+            if not name or _JS_SUMMARY_GUARD_RE.match(name):
+                continue
+            if sym in "✓✔√":
+                status = "passed"
+            elif sym in "✕×✘":
+                status = "failed"
+            else:
+                status = "skipped"
+            _record_outcome(outcomes, name, status)
 
     return outcomes
 
@@ -564,6 +609,10 @@ def format_flaky_report(
         return format_flaky_json(report)
     if fmt == "markdown":
         return format_flaky_markdown(report)
+    if fmt == "html":
+        from ci_triage.formatters.html_reports_v4 import format_flaky_html
+
+        return format_flaky_html(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 

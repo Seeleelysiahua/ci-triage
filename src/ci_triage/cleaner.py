@@ -41,10 +41,13 @@ _GHA_NOTICE_PREFIX = "##[notice]"
 _GHA_DEBUG_PREFIX = "##[debug]"
 
 # Progress bar & download spam patterns (checked only after fast substring guards)
+_BLOCK_BAR_RE = re.compile(r"[█▓▒░━╸╺■□]{4,}")
+_PCT_OR_SPEED_RE = re.compile(
+    r"(?:\d{1,3}(?:\.\d+)?%|\d+(?:\.\d+)?\s*(?:kB|KB|MB|GB|B)/s)"
+)
 _PROGRESS_BAR_RE = re.compile(
     r"(?:"
     r"\[[=#\-*>.\s]{5,}\]\s*\d{1,3}(?:\.\d+)?%"  # [=====>   ] 42%
-    r"|[█▓▒░━╸╺■□]{4,}.*(?:\d{1,3}(?:\.\d+)?%|\d+(?:\.\d+)?\s*(?:kB|KB|MB|GB|B)/s)"
     r"|^\s*(?:Downloading|Extracting|Unpacking|Fetching|Resolving|Receiving objects|Compressing objects|Counting objects|Writing objects)\b.*(?:\d{1,3}%|\d+(?:\.\d+)?\s*(?:kB|KB|MB|GB|B)(?:/s|\s*/\s*\d+))"
     r"|^[0-9a-f]{12}:\s*(?:Pulling fs layer|Waiting|Downloading|Extracting|Verifying Checksum|Download complete|Pull complete|Already exists)\b"
     r"|^\s*\d{1,3}%\s*\|[█▓▒░=#\-\s]{4,}\|"  # tqdm style: 42% |████    |
@@ -109,6 +112,8 @@ def _is_progress_noise(text: str) -> bool:
             return True
     # Progress bars & download counters always contain `%`, `/s`, or `<size>B / <total>`
     if "%" in stripped or "/s" in stripped:
+        if _BLOCK_BAR_RE.search(stripped) and _PCT_OR_SPEED_RE.search(stripped):
+            return True
         return bool(_PROGRESS_BAR_RE.search(stripped))
     if ch in _DOWNLOAD_FIRST_CHARS and "B" in stripped and "/" in stripped:
         return bool(_PROGRESS_BAR_RE.search(stripped))
@@ -214,8 +219,9 @@ def clean_log(
         if (
             "\x1b_bk;" in line
             or "\x1b]bk;" in line
-            or "_bk;t=" in line
-            or (len(line) >= 22 and line[0] == "[" and line[5] == "-")
+            or "_bk;" in line
+            or "bk;t=" in line
+            or (len(line) >= 21 and line[0] == "[" and line[5] == "-")
         ):
             line, plat_ts = clean_platform_line_prefix(line)
             if plat_ts is not None:
@@ -375,12 +381,12 @@ def clean_log(
                 line = line[len(_GHA_NOTICE_PREFIX) :].strip()
                 annotation = "notice"
 
-        # Update end boundary of open groups
+        # Update end boundary of innermost open group in O(1); outer groups finalize on pop/EOF
         if group_stack:
-            for grp in group_stack:
-                grp.end_line = idx
-                if ts is not None:
-                    grp.end_time = ts
+            top_grp = group_stack[-1]
+            top_grp.end_line = idx
+            if ts is not None:
+                top_grp.end_time = ts
 
         # 6. Drop progress-bar / spinner spam
         if annotation is None and _is_progress_noise(line):
@@ -417,7 +423,7 @@ def clean_log(
     # Close any unclosed groups cleanly at EOF
     for grp in group_stack:
         grp.end_line = raw_line_count
-        if grp.end_time is None:
+        if last_ts is not None:
             grp.end_time = last_ts
 
     return CleanedLog(
