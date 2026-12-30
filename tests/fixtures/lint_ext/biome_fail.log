@@ -1,0 +1,6260 @@
+##[group]Run npx biome check src
+npx biome check src
+src/mod_0.ts:14:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v0 is unused.
+  
+    13 │ function f() {
+  > 14 │   const v0 = 1;
+       │         ^^
+    15 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_0.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_0.ts:2:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  2 │ let x = 1;
+
+Processed chunk 0: 12 files, cache warm, nothing odd here
+src/mod_1.ts:15:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v1 is unused.
+  
+    14 │ function f() {
+  > 15 │   const v1 = 1;
+       │         ^^
+    16 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_1.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_1.ts:3:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  3 │ let x = 1;
+
+Processed chunk 1: 12 files, cache warm, nothing odd here
+src/mod_2.ts:16:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v2 is unused.
+  
+    15 │ function f() {
+  > 16 │   const v2 = 1;
+       │         ^^
+    17 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_2.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_2.ts:4:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  4 │ let x = 1;
+
+Processed chunk 2: 12 files, cache warm, nothing odd here
+src/mod_3.ts:17:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v3 is unused.
+  
+    16 │ function f() {
+  > 17 │   const v3 = 1;
+       │         ^^
+    18 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_3.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_3.ts:5:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  5 │ let x = 1;
+
+Processed chunk 3: 12 files, cache warm, nothing odd here
+src/mod_4.ts:18:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v4 is unused.
+  
+    17 │ function f() {
+  > 18 │   const v4 = 1;
+       │         ^^
+    19 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_4.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_4.ts:6:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  6 │ let x = 1;
+
+Processed chunk 4: 12 files, cache warm, nothing odd here
+src/mod_5.ts:19:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v5 is unused.
+  
+    18 │ function f() {
+  > 19 │   const v5 = 1;
+       │         ^^
+    20 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_5.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_5.ts:7:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  7 │ let x = 1;
+
+Processed chunk 5: 12 files, cache warm, nothing odd here
+src/mod_6.ts:20:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v6 is unused.
+  
+    19 │ function f() {
+  > 20 │   const v6 = 1;
+       │         ^^
+    21 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_6.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_6.ts:8:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  8 │ let x = 1;
+
+Processed chunk 6: 12 files, cache warm, nothing odd here
+src/mod_7.ts:21:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v7 is unused.
+  
+    20 │ function f() {
+  > 21 │   const v7 = 1;
+       │         ^^
+    22 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_7.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_7.ts:9:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  9 │ let x = 1;
+
+Processed chunk 7: 12 files, cache warm, nothing odd here
+src/mod_8.ts:22:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v8 is unused.
+  
+    21 │ function f() {
+  > 22 │   const v8 = 1;
+       │         ^^
+    23 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_8.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_8.ts:10:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  10 │ let x = 1;
+
+Processed chunk 8: 12 files, cache warm, nothing odd here
+src/mod_9.ts:23:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v9 is unused.
+  
+    22 │ function f() {
+  > 23 │   const v9 = 1;
+       │         ^^
+    24 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_9.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_9.ts:11:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  11 │ let x = 1;
+
+Processed chunk 9: 12 files, cache warm, nothing odd here
+src/mod_10.ts:24:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v10 is unused.
+  
+    23 │ function f() {
+  > 24 │   const v10 = 1;
+       │         ^^
+    25 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_10.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_10.ts:12:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  12 │ let x = 1;
+
+Processed chunk 10: 12 files, cache warm, nothing odd here
+src/mod_11.ts:25:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v11 is unused.
+  
+    24 │ function f() {
+  > 25 │   const v11 = 1;
+       │         ^^
+    26 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_11.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_11.ts:13:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  13 │ let x = 1;
+
+Processed chunk 11: 12 files, cache warm, nothing odd here
+src/mod_12.ts:26:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v12 is unused.
+  
+    25 │ function f() {
+  > 26 │   const v12 = 1;
+       │         ^^
+    27 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_12.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_12.ts:14:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  14 │ let x = 1;
+
+Processed chunk 12: 12 files, cache warm, nothing odd here
+src/mod_13.ts:27:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v13 is unused.
+  
+    26 │ function f() {
+  > 27 │   const v13 = 1;
+       │         ^^
+    28 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_13.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_13.ts:15:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  15 │ let x = 1;
+
+Processed chunk 13: 12 files, cache warm, nothing odd here
+src/mod_14.ts:28:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v14 is unused.
+  
+    27 │ function f() {
+  > 28 │   const v14 = 1;
+       │         ^^
+    29 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_14.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_14.ts:16:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  16 │ let x = 1;
+
+Processed chunk 14: 12 files, cache warm, nothing odd here
+src/mod_15.ts:29:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v15 is unused.
+  
+    28 │ function f() {
+  > 29 │   const v15 = 1;
+       │         ^^
+    30 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_15.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_15.ts:17:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  17 │ let x = 1;
+
+Processed chunk 15: 12 files, cache warm, nothing odd here
+src/mod_16.ts:30:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v16 is unused.
+  
+    29 │ function f() {
+  > 30 │   const v16 = 1;
+       │         ^^
+    31 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_16.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_16.ts:18:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  18 │ let x = 1;
+
+Processed chunk 16: 12 files, cache warm, nothing odd here
+src/mod_17.ts:31:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v17 is unused.
+  
+    30 │ function f() {
+  > 31 │   const v17 = 1;
+       │         ^^
+    32 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_17.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_17.ts:19:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  19 │ let x = 1;
+
+Processed chunk 17: 12 files, cache warm, nothing odd here
+src/mod_18.ts:32:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v18 is unused.
+  
+    31 │ function f() {
+  > 32 │   const v18 = 1;
+       │         ^^
+    33 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_18.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_18.ts:20:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  20 │ let x = 1;
+
+Processed chunk 18: 12 files, cache warm, nothing odd here
+src/mod_19.ts:33:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v19 is unused.
+  
+    32 │ function f() {
+  > 33 │   const v19 = 1;
+       │         ^^
+    34 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_19.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_19.ts:21:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  21 │ let x = 1;
+
+Processed chunk 19: 12 files, cache warm, nothing odd here
+src/mod_20.ts:34:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v20 is unused.
+  
+    33 │ function f() {
+  > 34 │   const v20 = 1;
+       │         ^^
+    35 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_20.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_20.ts:22:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  22 │ let x = 1;
+
+Processed chunk 20: 12 files, cache warm, nothing odd here
+src/mod_21.ts:35:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v21 is unused.
+  
+    34 │ function f() {
+  > 35 │   const v21 = 1;
+       │         ^^
+    36 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_21.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_21.ts:23:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  23 │ let x = 1;
+
+Processed chunk 21: 12 files, cache warm, nothing odd here
+src/mod_22.ts:36:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v22 is unused.
+  
+    35 │ function f() {
+  > 36 │   const v22 = 1;
+       │         ^^
+    37 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_22.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_22.ts:24:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  24 │ let x = 1;
+
+Processed chunk 22: 12 files, cache warm, nothing odd here
+src/mod_23.ts:37:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v23 is unused.
+  
+    36 │ function f() {
+  > 37 │   const v23 = 1;
+       │         ^^
+    38 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_23.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_23.ts:25:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  25 │ let x = 1;
+
+Processed chunk 23: 12 files, cache warm, nothing odd here
+src/mod_24.ts:38:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v24 is unused.
+  
+    37 │ function f() {
+  > 38 │   const v24 = 1;
+       │         ^^
+    39 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_24.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_24.ts:26:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  26 │ let x = 1;
+
+Processed chunk 24: 12 files, cache warm, nothing odd here
+src/mod_25.ts:39:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v25 is unused.
+  
+    38 │ function f() {
+  > 39 │   const v25 = 1;
+       │         ^^
+    40 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_25.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_25.ts:27:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  27 │ let x = 1;
+
+Processed chunk 25: 12 files, cache warm, nothing odd here
+src/mod_26.ts:40:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v26 is unused.
+  
+    39 │ function f() {
+  > 40 │   const v26 = 1;
+       │         ^^
+    41 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_26.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_26.ts:28:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  28 │ let x = 1;
+
+Processed chunk 26: 12 files, cache warm, nothing odd here
+src/mod_27.ts:41:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v27 is unused.
+  
+    40 │ function f() {
+  > 41 │   const v27 = 1;
+       │         ^^
+    42 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_27.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_27.ts:29:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  29 │ let x = 1;
+
+Processed chunk 27: 12 files, cache warm, nothing odd here
+src/mod_28.ts:42:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v28 is unused.
+  
+    41 │ function f() {
+  > 42 │   const v28 = 1;
+       │         ^^
+    43 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_28.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_28.ts:30:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  30 │ let x = 1;
+
+Processed chunk 28: 12 files, cache warm, nothing odd here
+src/mod_29.ts:43:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v29 is unused.
+  
+    42 │ function f() {
+  > 43 │   const v29 = 1;
+       │         ^^
+    44 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_29.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_29.ts:31:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  31 │ let x = 1;
+
+Processed chunk 29: 12 files, cache warm, nothing odd here
+src/mod_30.ts:44:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v30 is unused.
+  
+    43 │ function f() {
+  > 44 │   const v30 = 1;
+       │         ^^
+    45 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_30.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_30.ts:32:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  32 │ let x = 1;
+
+Processed chunk 30: 12 files, cache warm, nothing odd here
+src/mod_31.ts:45:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v31 is unused.
+  
+    44 │ function f() {
+  > 45 │   const v31 = 1;
+       │         ^^
+    46 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_31.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_31.ts:33:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  33 │ let x = 1;
+
+Processed chunk 31: 12 files, cache warm, nothing odd here
+src/mod_32.ts:46:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v32 is unused.
+  
+    45 │ function f() {
+  > 46 │   const v32 = 1;
+       │         ^^
+    47 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_32.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_32.ts:34:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  34 │ let x = 1;
+
+Processed chunk 32: 12 files, cache warm, nothing odd here
+src/mod_33.ts:47:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v33 is unused.
+  
+    46 │ function f() {
+  > 47 │   const v33 = 1;
+       │         ^^
+    48 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_33.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_33.ts:35:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  35 │ let x = 1;
+
+Processed chunk 33: 12 files, cache warm, nothing odd here
+src/mod_34.ts:48:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v34 is unused.
+  
+    47 │ function f() {
+  > 48 │   const v34 = 1;
+       │         ^^
+    49 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_34.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_34.ts:36:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  36 │ let x = 1;
+
+Processed chunk 34: 12 files, cache warm, nothing odd here
+src/mod_35.ts:49:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v35 is unused.
+  
+    48 │ function f() {
+  > 49 │   const v35 = 1;
+       │         ^^
+    50 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_35.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_35.ts:37:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  37 │ let x = 1;
+
+Processed chunk 35: 12 files, cache warm, nothing odd here
+src/mod_36.ts:50:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v36 is unused.
+  
+    49 │ function f() {
+  > 50 │   const v36 = 1;
+       │         ^^
+    51 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_36.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_36.ts:38:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  38 │ let x = 1;
+
+Processed chunk 36: 12 files, cache warm, nothing odd here
+src/mod_37.ts:51:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v37 is unused.
+  
+    50 │ function f() {
+  > 51 │   const v37 = 1;
+       │         ^^
+    52 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_37.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_37.ts:39:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  39 │ let x = 1;
+
+Processed chunk 37: 12 files, cache warm, nothing odd here
+src/mod_38.ts:52:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v38 is unused.
+  
+    51 │ function f() {
+  > 52 │   const v38 = 1;
+       │         ^^
+    53 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_38.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_38.ts:40:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  40 │ let x = 1;
+
+Processed chunk 38: 12 files, cache warm, nothing odd here
+src/mod_39.ts:53:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v39 is unused.
+  
+    52 │ function f() {
+  > 53 │   const v39 = 1;
+       │         ^^
+    54 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_39.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_39.ts:41:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  41 │ let x = 1;
+
+Processed chunk 39: 12 files, cache warm, nothing odd here
+src/mod_40.ts:54:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v40 is unused.
+  
+    53 │ function f() {
+  > 54 │   const v40 = 1;
+       │         ^^
+    55 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_40.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_40.ts:42:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  42 │ let x = 1;
+
+Processed chunk 40: 12 files, cache warm, nothing odd here
+src/mod_41.ts:55:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v41 is unused.
+  
+    54 │ function f() {
+  > 55 │   const v41 = 1;
+       │         ^^
+    56 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_41.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_41.ts:43:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  43 │ let x = 1;
+
+Processed chunk 41: 12 files, cache warm, nothing odd here
+src/mod_42.ts:56:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v42 is unused.
+  
+    55 │ function f() {
+  > 56 │   const v42 = 1;
+       │         ^^
+    57 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_42.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_42.ts:44:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  44 │ let x = 1;
+
+Processed chunk 42: 12 files, cache warm, nothing odd here
+src/mod_43.ts:57:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v43 is unused.
+  
+    56 │ function f() {
+  > 57 │   const v43 = 1;
+       │         ^^
+    58 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_43.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_43.ts:45:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  45 │ let x = 1;
+
+Processed chunk 43: 12 files, cache warm, nothing odd here
+src/mod_44.ts:58:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v44 is unused.
+  
+    57 │ function f() {
+  > 58 │   const v44 = 1;
+       │         ^^
+    59 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_44.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_44.ts:46:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  46 │ let x = 1;
+
+Processed chunk 44: 12 files, cache warm, nothing odd here
+src/mod_45.ts:59:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v45 is unused.
+  
+    58 │ function f() {
+  > 59 │   const v45 = 1;
+       │         ^^
+    60 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_45.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_45.ts:47:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  47 │ let x = 1;
+
+Processed chunk 45: 12 files, cache warm, nothing odd here
+src/mod_46.ts:60:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v46 is unused.
+  
+    59 │ function f() {
+  > 60 │   const v46 = 1;
+       │         ^^
+    61 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_46.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_46.ts:48:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  48 │ let x = 1;
+
+Processed chunk 46: 12 files, cache warm, nothing odd here
+src/mod_47.ts:61:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v47 is unused.
+  
+    60 │ function f() {
+  > 61 │   const v47 = 1;
+       │         ^^
+    62 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_47.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_47.ts:49:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  49 │ let x = 1;
+
+Processed chunk 47: 12 files, cache warm, nothing odd here
+src/mod_48.ts:62:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v48 is unused.
+  
+    61 │ function f() {
+  > 62 │   const v48 = 1;
+       │         ^^
+    63 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_48.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_48.ts:50:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  50 │ let x = 1;
+
+Processed chunk 48: 12 files, cache warm, nothing odd here
+src/mod_49.ts:63:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v49 is unused.
+  
+    62 │ function f() {
+  > 63 │   const v49 = 1;
+       │         ^^
+    64 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_49.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_49.ts:51:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  51 │ let x = 1;
+
+Processed chunk 49: 12 files, cache warm, nothing odd here
+src/mod_50.ts:64:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v50 is unused.
+  
+    63 │ function f() {
+  > 64 │   const v50 = 1;
+       │         ^^
+    65 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_50.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_50.ts:52:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  52 │ let x = 1;
+
+Processed chunk 50: 12 files, cache warm, nothing odd here
+src/mod_51.ts:65:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v51 is unused.
+  
+    64 │ function f() {
+  > 65 │   const v51 = 1;
+       │         ^^
+    66 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_51.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_51.ts:53:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  53 │ let x = 1;
+
+Processed chunk 51: 12 files, cache warm, nothing odd here
+src/mod_52.ts:66:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v52 is unused.
+  
+    65 │ function f() {
+  > 66 │   const v52 = 1;
+       │         ^^
+    67 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_52.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_52.ts:54:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  54 │ let x = 1;
+
+Processed chunk 52: 12 files, cache warm, nothing odd here
+src/mod_53.ts:67:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v53 is unused.
+  
+    66 │ function f() {
+  > 67 │   const v53 = 1;
+       │         ^^
+    68 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_53.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_53.ts:55:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  55 │ let x = 1;
+
+Processed chunk 53: 12 files, cache warm, nothing odd here
+src/mod_54.ts:68:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v54 is unused.
+  
+    67 │ function f() {
+  > 68 │   const v54 = 1;
+       │         ^^
+    69 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_54.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_54.ts:56:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  56 │ let x = 1;
+
+Processed chunk 54: 12 files, cache warm, nothing odd here
+src/mod_55.ts:69:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v55 is unused.
+  
+    68 │ function f() {
+  > 69 │   const v55 = 1;
+       │         ^^
+    70 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_55.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_55.ts:57:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  57 │ let x = 1;
+
+Processed chunk 55: 12 files, cache warm, nothing odd here
+src/mod_56.ts:70:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v56 is unused.
+  
+    69 │ function f() {
+  > 70 │   const v56 = 1;
+       │         ^^
+    71 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_56.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_56.ts:58:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  58 │ let x = 1;
+
+Processed chunk 56: 12 files, cache warm, nothing odd here
+src/mod_57.ts:71:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v57 is unused.
+  
+    70 │ function f() {
+  > 71 │   const v57 = 1;
+       │         ^^
+    72 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_57.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_57.ts:59:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  59 │ let x = 1;
+
+Processed chunk 57: 12 files, cache warm, nothing odd here
+src/mod_58.ts:72:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v58 is unused.
+  
+    71 │ function f() {
+  > 72 │   const v58 = 1;
+       │         ^^
+    73 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_58.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_58.ts:60:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  60 │ let x = 1;
+
+Processed chunk 58: 12 files, cache warm, nothing odd here
+src/mod_59.ts:73:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v59 is unused.
+  
+    72 │ function f() {
+  > 73 │   const v59 = 1;
+       │         ^^
+    74 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_59.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_59.ts:61:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  61 │ let x = 1;
+
+Processed chunk 59: 12 files, cache warm, nothing odd here
+src/mod_60.ts:74:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v60 is unused.
+  
+    73 │ function f() {
+  > 74 │   const v60 = 1;
+       │         ^^
+    75 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_60.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_60.ts:62:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  62 │ let x = 1;
+
+Processed chunk 60: 12 files, cache warm, nothing odd here
+src/mod_61.ts:75:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v61 is unused.
+  
+    74 │ function f() {
+  > 75 │   const v61 = 1;
+       │         ^^
+    76 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_61.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_61.ts:63:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  63 │ let x = 1;
+
+Processed chunk 61: 12 files, cache warm, nothing odd here
+src/mod_62.ts:76:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v62 is unused.
+  
+    75 │ function f() {
+  > 76 │   const v62 = 1;
+       │         ^^
+    77 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_62.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_62.ts:64:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  64 │ let x = 1;
+
+Processed chunk 62: 12 files, cache warm, nothing odd here
+src/mod_63.ts:77:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v63 is unused.
+  
+    76 │ function f() {
+  > 77 │   const v63 = 1;
+       │         ^^
+    78 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_63.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_63.ts:65:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  65 │ let x = 1;
+
+Processed chunk 63: 12 files, cache warm, nothing odd here
+src/mod_64.ts:78:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v64 is unused.
+  
+    77 │ function f() {
+  > 78 │   const v64 = 1;
+       │         ^^
+    79 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_64.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_64.ts:66:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  66 │ let x = 1;
+
+Processed chunk 64: 12 files, cache warm, nothing odd here
+src/mod_65.ts:79:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v65 is unused.
+  
+    78 │ function f() {
+  > 79 │   const v65 = 1;
+       │         ^^
+    80 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_65.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_65.ts:67:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  67 │ let x = 1;
+
+Processed chunk 65: 12 files, cache warm, nothing odd here
+src/mod_66.ts:80:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v66 is unused.
+  
+    79 │ function f() {
+  > 80 │   const v66 = 1;
+       │         ^^
+    81 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_66.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_66.ts:68:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  68 │ let x = 1;
+
+Processed chunk 66: 12 files, cache warm, nothing odd here
+src/mod_67.ts:81:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v67 is unused.
+  
+    80 │ function f() {
+  > 81 │   const v67 = 1;
+       │         ^^
+    82 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_67.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_67.ts:69:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  69 │ let x = 1;
+
+Processed chunk 67: 12 files, cache warm, nothing odd here
+src/mod_68.ts:82:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v68 is unused.
+  
+    81 │ function f() {
+  > 82 │   const v68 = 1;
+       │         ^^
+    83 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_68.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_68.ts:70:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  70 │ let x = 1;
+
+Processed chunk 68: 12 files, cache warm, nothing odd here
+src/mod_69.ts:83:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v69 is unused.
+  
+    82 │ function f() {
+  > 83 │   const v69 = 1;
+       │         ^^
+    84 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_69.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_69.ts:71:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  71 │ let x = 1;
+
+Processed chunk 69: 12 files, cache warm, nothing odd here
+src/mod_70.ts:84:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v70 is unused.
+  
+    83 │ function f() {
+  > 84 │   const v70 = 1;
+       │         ^^
+    85 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_70.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_70.ts:72:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  72 │ let x = 1;
+
+Processed chunk 70: 12 files, cache warm, nothing odd here
+src/mod_71.ts:85:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v71 is unused.
+  
+    84 │ function f() {
+  > 85 │   const v71 = 1;
+       │         ^^
+    86 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_71.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_71.ts:73:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  73 │ let x = 1;
+
+Processed chunk 71: 12 files, cache warm, nothing odd here
+src/mod_72.ts:86:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v72 is unused.
+  
+    85 │ function f() {
+  > 86 │   const v72 = 1;
+       │         ^^
+    87 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_72.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_72.ts:74:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  74 │ let x = 1;
+
+Processed chunk 72: 12 files, cache warm, nothing odd here
+src/mod_73.ts:87:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v73 is unused.
+  
+    86 │ function f() {
+  > 87 │   const v73 = 1;
+       │         ^^
+    88 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_73.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_73.ts:75:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  75 │ let x = 1;
+
+Processed chunk 73: 12 files, cache warm, nothing odd here
+src/mod_74.ts:88:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v74 is unused.
+  
+    87 │ function f() {
+  > 88 │   const v74 = 1;
+       │         ^^
+    89 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_74.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_74.ts:76:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  76 │ let x = 1;
+
+Processed chunk 74: 12 files, cache warm, nothing odd here
+src/mod_75.ts:89:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v75 is unused.
+  
+    88 │ function f() {
+  > 89 │   const v75 = 1;
+       │         ^^
+    90 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_75.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_75.ts:77:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  77 │ let x = 1;
+
+Processed chunk 75: 12 files, cache warm, nothing odd here
+src/mod_76.ts:90:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v76 is unused.
+  
+    89 │ function f() {
+  > 90 │   const v76 = 1;
+       │         ^^
+    91 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_76.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_76.ts:78:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  78 │ let x = 1;
+
+Processed chunk 76: 12 files, cache warm, nothing odd here
+src/mod_77.ts:91:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v77 is unused.
+  
+    90 │ function f() {
+  > 91 │   const v77 = 1;
+       │         ^^
+    92 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_77.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_77.ts:79:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  79 │ let x = 1;
+
+Processed chunk 77: 12 files, cache warm, nothing odd here
+src/mod_78.ts:92:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v78 is unused.
+  
+    91 │ function f() {
+  > 92 │   const v78 = 1;
+       │         ^^
+    93 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_78.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_78.ts:80:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  80 │ let x = 1;
+
+Processed chunk 78: 12 files, cache warm, nothing odd here
+src/mod_79.ts:93:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v79 is unused.
+  
+    92 │ function f() {
+  > 93 │   const v79 = 1;
+       │         ^^
+    94 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_79.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_79.ts:81:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  81 │ let x = 1;
+
+Processed chunk 79: 12 files, cache warm, nothing odd here
+src/mod_80.ts:94:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v80 is unused.
+  
+    93 │ function f() {
+  > 94 │   const v80 = 1;
+       │         ^^
+    95 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_80.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_80.ts:82:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  82 │ let x = 1;
+
+Processed chunk 80: 12 files, cache warm, nothing odd here
+src/mod_81.ts:95:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v81 is unused.
+  
+    94 │ function f() {
+  > 95 │   const v81 = 1;
+       │         ^^
+    96 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_81.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_81.ts:83:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  83 │ let x = 1;
+
+Processed chunk 81: 12 files, cache warm, nothing odd here
+src/mod_82.ts:96:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v82 is unused.
+  
+    95 │ function f() {
+  > 96 │   const v82 = 1;
+       │         ^^
+    97 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_82.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_82.ts:84:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  84 │ let x = 1;
+
+Processed chunk 82: 12 files, cache warm, nothing odd here
+src/mod_83.ts:97:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v83 is unused.
+  
+    96 │ function f() {
+  > 97 │   const v83 = 1;
+       │         ^^
+    98 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_83.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_83.ts:85:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  85 │ let x = 1;
+
+Processed chunk 83: 12 files, cache warm, nothing odd here
+src/mod_84.ts:98:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v84 is unused.
+  
+    97 │ function f() {
+  > 98 │   const v84 = 1;
+       │         ^^
+    99 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_84.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_84.ts:86:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  86 │ let x = 1;
+
+Processed chunk 84: 12 files, cache warm, nothing odd here
+src/mod_85.ts:99:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v85 is unused.
+  
+    98 │ function f() {
+  > 99 │   const v85 = 1;
+       │         ^^
+    100 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_85.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_85.ts:87:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  87 │ let x = 1;
+
+Processed chunk 85: 12 files, cache warm, nothing odd here
+src/mod_86.ts:100:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v86 is unused.
+  
+    99 │ function f() {
+  > 100 │   const v86 = 1;
+       │         ^^
+    101 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_86.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_86.ts:88:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  88 │ let x = 1;
+
+Processed chunk 86: 12 files, cache warm, nothing odd here
+src/mod_87.ts:101:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v87 is unused.
+  
+    100 │ function f() {
+  > 101 │   const v87 = 1;
+       │         ^^
+    102 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_87.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_87.ts:89:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  89 │ let x = 1;
+
+Processed chunk 87: 12 files, cache warm, nothing odd here
+src/mod_88.ts:102:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v88 is unused.
+  
+    101 │ function f() {
+  > 102 │   const v88 = 1;
+       │         ^^
+    103 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_88.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_88.ts:90:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  90 │ let x = 1;
+
+Processed chunk 88: 12 files, cache warm, nothing odd here
+src/mod_89.ts:103:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v89 is unused.
+  
+    102 │ function f() {
+  > 103 │   const v89 = 1;
+       │         ^^
+    104 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_89.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_89.ts:91:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  91 │ let x = 1;
+
+Processed chunk 89: 12 files, cache warm, nothing odd here
+src/mod_90.ts:104:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v90 is unused.
+  
+    103 │ function f() {
+  > 104 │   const v90 = 1;
+       │         ^^
+    105 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_90.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_90.ts:92:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  92 │ let x = 1;
+
+Processed chunk 90: 12 files, cache warm, nothing odd here
+src/mod_91.ts:105:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v91 is unused.
+  
+    104 │ function f() {
+  > 105 │   const v91 = 1;
+       │         ^^
+    106 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_91.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_91.ts:93:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  93 │ let x = 1;
+
+Processed chunk 91: 12 files, cache warm, nothing odd here
+src/mod_92.ts:106:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v92 is unused.
+  
+    105 │ function f() {
+  > 106 │   const v92 = 1;
+       │         ^^
+    107 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_92.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_92.ts:94:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  94 │ let x = 1;
+
+Processed chunk 92: 12 files, cache warm, nothing odd here
+src/mod_93.ts:107:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v93 is unused.
+  
+    106 │ function f() {
+  > 107 │   const v93 = 1;
+       │         ^^
+    108 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_93.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_93.ts:95:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  95 │ let x = 1;
+
+Processed chunk 93: 12 files, cache warm, nothing odd here
+src/mod_94.ts:108:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v94 is unused.
+  
+    107 │ function f() {
+  > 108 │   const v94 = 1;
+       │         ^^
+    109 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_94.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_94.ts:96:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  96 │ let x = 1;
+
+Processed chunk 94: 12 files, cache warm, nothing odd here
+src/mod_95.ts:109:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v95 is unused.
+  
+    108 │ function f() {
+  > 109 │   const v95 = 1;
+       │         ^^
+    110 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_95.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_95.ts:97:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  97 │ let x = 1;
+
+Processed chunk 95: 12 files, cache warm, nothing odd here
+src/mod_96.ts:110:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v96 is unused.
+  
+    109 │ function f() {
+  > 110 │   const v96 = 1;
+       │         ^^
+    111 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_96.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_96.ts:98:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  98 │ let x = 1;
+
+Processed chunk 96: 12 files, cache warm, nothing odd here
+src/mod_97.ts:111:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v97 is unused.
+  
+    110 │ function f() {
+  > 111 │   const v97 = 1;
+       │         ^^
+    112 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_97.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_97.ts:99:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  99 │ let x = 1;
+
+Processed chunk 97: 12 files, cache warm, nothing odd here
+src/mod_98.ts:112:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v98 is unused.
+  
+    111 │ function f() {
+  > 112 │   const v98 = 1;
+       │         ^^
+    113 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_98.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_98.ts:100:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  100 │ let x = 1;
+
+Processed chunk 98: 12 files, cache warm, nothing odd here
+src/mod_99.ts:113:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v99 is unused.
+  
+    112 │ function f() {
+  > 113 │   const v99 = 1;
+       │         ^^
+    114 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_99.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_99.ts:101:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  101 │ let x = 1;
+
+Processed chunk 99: 12 files, cache warm, nothing odd here
+src/mod_100.ts:114:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v100 is unused.
+  
+    113 │ function f() {
+  > 114 │   const v100 = 1;
+       │         ^^
+    115 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_100.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_100.ts:102:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  102 │ let x = 1;
+
+Processed chunk 100: 12 files, cache warm, nothing odd here
+src/mod_101.ts:115:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v101 is unused.
+  
+    114 │ function f() {
+  > 115 │   const v101 = 1;
+       │         ^^
+    116 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_101.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_101.ts:103:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  103 │ let x = 1;
+
+Processed chunk 101: 12 files, cache warm, nothing odd here
+src/mod_102.ts:116:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v102 is unused.
+  
+    115 │ function f() {
+  > 116 │   const v102 = 1;
+       │         ^^
+    117 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_102.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_102.ts:104:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  104 │ let x = 1;
+
+Processed chunk 102: 12 files, cache warm, nothing odd here
+src/mod_103.ts:117:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v103 is unused.
+  
+    116 │ function f() {
+  > 117 │   const v103 = 1;
+       │         ^^
+    118 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_103.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_103.ts:105:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  105 │ let x = 1;
+
+Processed chunk 103: 12 files, cache warm, nothing odd here
+src/mod_104.ts:118:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v104 is unused.
+  
+    117 │ function f() {
+  > 118 │   const v104 = 1;
+       │         ^^
+    119 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_104.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_104.ts:106:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  106 │ let x = 1;
+
+Processed chunk 104: 12 files, cache warm, nothing odd here
+src/mod_105.ts:119:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v105 is unused.
+  
+    118 │ function f() {
+  > 119 │   const v105 = 1;
+       │         ^^
+    120 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_105.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_105.ts:107:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  107 │ let x = 1;
+
+Processed chunk 105: 12 files, cache warm, nothing odd here
+src/mod_106.ts:120:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v106 is unused.
+  
+    119 │ function f() {
+  > 120 │   const v106 = 1;
+       │         ^^
+    121 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_106.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_106.ts:108:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  108 │ let x = 1;
+
+Processed chunk 106: 12 files, cache warm, nothing odd here
+src/mod_107.ts:121:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v107 is unused.
+  
+    120 │ function f() {
+  > 121 │   const v107 = 1;
+       │         ^^
+    122 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_107.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_107.ts:109:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  109 │ let x = 1;
+
+Processed chunk 107: 12 files, cache warm, nothing odd here
+src/mod_108.ts:122:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v108 is unused.
+  
+    121 │ function f() {
+  > 122 │   const v108 = 1;
+       │         ^^
+    123 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_108.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_108.ts:110:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  110 │ let x = 1;
+
+Processed chunk 108: 12 files, cache warm, nothing odd here
+src/mod_109.ts:123:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v109 is unused.
+  
+    122 │ function f() {
+  > 123 │   const v109 = 1;
+       │         ^^
+    124 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_109.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_109.ts:111:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  111 │ let x = 1;
+
+Processed chunk 109: 12 files, cache warm, nothing odd here
+src/mod_110.ts:124:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v110 is unused.
+  
+    123 │ function f() {
+  > 124 │   const v110 = 1;
+       │         ^^
+    125 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_110.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_110.ts:112:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  112 │ let x = 1;
+
+Processed chunk 110: 12 files, cache warm, nothing odd here
+src/mod_111.ts:125:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v111 is unused.
+  
+    124 │ function f() {
+  > 125 │   const v111 = 1;
+       │         ^^
+    126 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_111.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_111.ts:113:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  113 │ let x = 1;
+
+Processed chunk 111: 12 files, cache warm, nothing odd here
+src/mod_112.ts:126:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v112 is unused.
+  
+    125 │ function f() {
+  > 126 │   const v112 = 1;
+       │         ^^
+    127 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_112.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_112.ts:114:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  114 │ let x = 1;
+
+Processed chunk 112: 12 files, cache warm, nothing odd here
+src/mod_113.ts:127:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v113 is unused.
+  
+    126 │ function f() {
+  > 127 │   const v113 = 1;
+       │         ^^
+    128 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_113.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_113.ts:115:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  115 │ let x = 1;
+
+Processed chunk 113: 12 files, cache warm, nothing odd here
+src/mod_114.ts:128:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v114 is unused.
+  
+    127 │ function f() {
+  > 128 │   const v114 = 1;
+       │         ^^
+    129 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_114.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_114.ts:116:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  116 │ let x = 1;
+
+Processed chunk 114: 12 files, cache warm, nothing odd here
+src/mod_115.ts:129:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v115 is unused.
+  
+    128 │ function f() {
+  > 129 │   const v115 = 1;
+       │         ^^
+    130 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_115.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_115.ts:117:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  117 │ let x = 1;
+
+Processed chunk 115: 12 files, cache warm, nothing odd here
+src/mod_116.ts:130:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v116 is unused.
+  
+    129 │ function f() {
+  > 130 │   const v116 = 1;
+       │         ^^
+    131 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_116.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_116.ts:118:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  118 │ let x = 1;
+
+Processed chunk 116: 12 files, cache warm, nothing odd here
+src/mod_117.ts:131:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v117 is unused.
+  
+    130 │ function f() {
+  > 131 │   const v117 = 1;
+       │         ^^
+    132 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_117.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_117.ts:119:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  119 │ let x = 1;
+
+Processed chunk 117: 12 files, cache warm, nothing odd here
+src/mod_118.ts:132:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v118 is unused.
+  
+    131 │ function f() {
+  > 132 │   const v118 = 1;
+       │         ^^
+    133 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_118.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_118.ts:120:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  120 │ let x = 1;
+
+Processed chunk 118: 12 files, cache warm, nothing odd here
+src/mod_119.ts:133:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v119 is unused.
+  
+    132 │ function f() {
+  > 133 │   const v119 = 1;
+       │         ^^
+    134 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_119.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_119.ts:121:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  121 │ let x = 1;
+
+Processed chunk 119: 12 files, cache warm, nothing odd here
+src/mod_120.ts:134:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v120 is unused.
+  
+    133 │ function f() {
+  > 134 │   const v120 = 1;
+       │         ^^
+    135 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_120.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_120.ts:122:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  122 │ let x = 1;
+
+Processed chunk 120: 12 files, cache warm, nothing odd here
+src/mod_121.ts:135:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v121 is unused.
+  
+    134 │ function f() {
+  > 135 │   const v121 = 1;
+       │         ^^
+    136 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_121.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_121.ts:123:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  123 │ let x = 1;
+
+Processed chunk 121: 12 files, cache warm, nothing odd here
+src/mod_122.ts:136:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v122 is unused.
+  
+    135 │ function f() {
+  > 136 │   const v122 = 1;
+       │         ^^
+    137 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_122.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_122.ts:124:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  124 │ let x = 1;
+
+Processed chunk 122: 12 files, cache warm, nothing odd here
+src/mod_123.ts:137:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v123 is unused.
+  
+    136 │ function f() {
+  > 137 │   const v123 = 1;
+       │         ^^
+    138 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_123.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_123.ts:125:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  125 │ let x = 1;
+
+Processed chunk 123: 12 files, cache warm, nothing odd here
+src/mod_124.ts:138:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v124 is unused.
+  
+    137 │ function f() {
+  > 138 │   const v124 = 1;
+       │         ^^
+    139 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_124.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_124.ts:126:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  126 │ let x = 1;
+
+Processed chunk 124: 12 files, cache warm, nothing odd here
+src/mod_125.ts:139:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v125 is unused.
+  
+    138 │ function f() {
+  > 139 │   const v125 = 1;
+       │         ^^
+    140 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_125.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_125.ts:127:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  127 │ let x = 1;
+
+Processed chunk 125: 12 files, cache warm, nothing odd here
+src/mod_126.ts:140:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v126 is unused.
+  
+    139 │ function f() {
+  > 140 │   const v126 = 1;
+       │         ^^
+    141 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_126.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_126.ts:128:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  128 │ let x = 1;
+
+Processed chunk 126: 12 files, cache warm, nothing odd here
+src/mod_127.ts:141:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v127 is unused.
+  
+    140 │ function f() {
+  > 141 │   const v127 = 1;
+       │         ^^
+    142 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_127.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_127.ts:129:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  129 │ let x = 1;
+
+Processed chunk 127: 12 files, cache warm, nothing odd here
+src/mod_128.ts:142:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v128 is unused.
+  
+    141 │ function f() {
+  > 142 │   const v128 = 1;
+       │         ^^
+    143 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_128.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_128.ts:130:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  130 │ let x = 1;
+
+Processed chunk 128: 12 files, cache warm, nothing odd here
+src/mod_129.ts:143:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v129 is unused.
+  
+    142 │ function f() {
+  > 143 │   const v129 = 1;
+       │         ^^
+    144 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_129.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_129.ts:131:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  131 │ let x = 1;
+
+Processed chunk 129: 12 files, cache warm, nothing odd here
+src/mod_130.ts:144:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v130 is unused.
+  
+    143 │ function f() {
+  > 144 │   const v130 = 1;
+       │         ^^
+    145 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_130.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_130.ts:132:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  132 │ let x = 1;
+
+Processed chunk 130: 12 files, cache warm, nothing odd here
+src/mod_131.ts:145:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v131 is unused.
+  
+    144 │ function f() {
+  > 145 │   const v131 = 1;
+       │         ^^
+    146 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_131.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_131.ts:133:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  133 │ let x = 1;
+
+Processed chunk 131: 12 files, cache warm, nothing odd here
+src/mod_132.ts:146:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v132 is unused.
+  
+    145 │ function f() {
+  > 146 │   const v132 = 1;
+       │         ^^
+    147 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_132.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_132.ts:134:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  134 │ let x = 1;
+
+Processed chunk 132: 12 files, cache warm, nothing odd here
+src/mod_133.ts:147:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v133 is unused.
+  
+    146 │ function f() {
+  > 147 │   const v133 = 1;
+       │         ^^
+    148 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_133.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_133.ts:135:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  135 │ let x = 1;
+
+Processed chunk 133: 12 files, cache warm, nothing odd here
+src/mod_134.ts:148:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v134 is unused.
+  
+    147 │ function f() {
+  > 148 │   const v134 = 1;
+       │         ^^
+    149 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_134.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_134.ts:136:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  136 │ let x = 1;
+
+Processed chunk 134: 12 files, cache warm, nothing odd here
+src/mod_135.ts:149:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v135 is unused.
+  
+    148 │ function f() {
+  > 149 │   const v135 = 1;
+       │         ^^
+    150 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_135.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_135.ts:137:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  137 │ let x = 1;
+
+Processed chunk 135: 12 files, cache warm, nothing odd here
+src/mod_136.ts:150:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v136 is unused.
+  
+    149 │ function f() {
+  > 150 │   const v136 = 1;
+       │         ^^
+    151 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_136.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_136.ts:138:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  138 │ let x = 1;
+
+Processed chunk 136: 12 files, cache warm, nothing odd here
+src/mod_137.ts:151:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v137 is unused.
+  
+    150 │ function f() {
+  > 151 │   const v137 = 1;
+       │         ^^
+    152 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_137.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_137.ts:139:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  139 │ let x = 1;
+
+Processed chunk 137: 12 files, cache warm, nothing odd here
+src/mod_138.ts:152:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v138 is unused.
+  
+    151 │ function f() {
+  > 152 │   const v138 = 1;
+       │         ^^
+    153 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_138.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_138.ts:140:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  140 │ let x = 1;
+
+Processed chunk 138: 12 files, cache warm, nothing odd here
+src/mod_139.ts:153:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v139 is unused.
+  
+    152 │ function f() {
+  > 153 │   const v139 = 1;
+       │         ^^
+    154 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_139.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_139.ts:141:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  141 │ let x = 1;
+
+Processed chunk 139: 12 files, cache warm, nothing odd here
+src/mod_140.ts:154:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v140 is unused.
+  
+    153 │ function f() {
+  > 154 │   const v140 = 1;
+       │         ^^
+    155 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_140.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_140.ts:142:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  142 │ let x = 1;
+
+Processed chunk 140: 12 files, cache warm, nothing odd here
+src/mod_141.ts:155:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v141 is unused.
+  
+    154 │ function f() {
+  > 155 │   const v141 = 1;
+       │         ^^
+    156 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_141.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_141.ts:143:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  143 │ let x = 1;
+
+Processed chunk 141: 12 files, cache warm, nothing odd here
+src/mod_142.ts:156:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v142 is unused.
+  
+    155 │ function f() {
+  > 156 │   const v142 = 1;
+       │         ^^
+    157 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_142.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_142.ts:144:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  144 │ let x = 1;
+
+Processed chunk 142: 12 files, cache warm, nothing odd here
+src/mod_143.ts:157:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v143 is unused.
+  
+    156 │ function f() {
+  > 157 │   const v143 = 1;
+       │         ^^
+    158 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_143.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_143.ts:145:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  145 │ let x = 1;
+
+Processed chunk 143: 12 files, cache warm, nothing odd here
+src/mod_144.ts:158:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v144 is unused.
+  
+    157 │ function f() {
+  > 158 │   const v144 = 1;
+       │         ^^
+    159 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_144.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_144.ts:146:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  146 │ let x = 1;
+
+Processed chunk 144: 12 files, cache warm, nothing odd here
+src/mod_145.ts:159:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v145 is unused.
+  
+    158 │ function f() {
+  > 159 │   const v145 = 1;
+       │         ^^
+    160 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_145.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_145.ts:147:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  147 │ let x = 1;
+
+Processed chunk 145: 12 files, cache warm, nothing odd here
+src/mod_146.ts:160:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v146 is unused.
+  
+    159 │ function f() {
+  > 160 │   const v146 = 1;
+       │         ^^
+    161 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_146.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_146.ts:148:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  148 │ let x = 1;
+
+Processed chunk 146: 12 files, cache warm, nothing odd here
+src/mod_147.ts:161:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v147 is unused.
+  
+    160 │ function f() {
+  > 161 │   const v147 = 1;
+       │         ^^
+    162 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_147.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_147.ts:149:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  149 │ let x = 1;
+
+Processed chunk 147: 12 files, cache warm, nothing odd here
+src/mod_148.ts:162:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v148 is unused.
+  
+    161 │ function f() {
+  > 162 │   const v148 = 1;
+       │         ^^
+    163 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_148.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_148.ts:150:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  150 │ let x = 1;
+
+Processed chunk 148: 12 files, cache warm, nothing odd here
+src/mod_149.ts:163:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v149 is unused.
+  
+    162 │ function f() {
+  > 163 │   const v149 = 1;
+       │         ^^
+    164 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_149.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_149.ts:151:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  151 │ let x = 1;
+
+Processed chunk 149: 12 files, cache warm, nothing odd here
+src/mod_150.ts:164:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v150 is unused.
+  
+    163 │ function f() {
+  > 164 │   const v150 = 1;
+       │         ^^
+    165 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_150.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_150.ts:152:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  152 │ let x = 1;
+
+Processed chunk 150: 12 files, cache warm, nothing odd here
+src/mod_151.ts:165:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v151 is unused.
+  
+    164 │ function f() {
+  > 165 │   const v151 = 1;
+       │         ^^
+    166 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_151.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_151.ts:153:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  153 │ let x = 1;
+
+Processed chunk 151: 12 files, cache warm, nothing odd here
+src/mod_152.ts:166:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v152 is unused.
+  
+    165 │ function f() {
+  > 166 │   const v152 = 1;
+       │         ^^
+    167 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_152.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_152.ts:154:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  154 │ let x = 1;
+
+Processed chunk 152: 12 files, cache warm, nothing odd here
+src/mod_153.ts:167:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v153 is unused.
+  
+    166 │ function f() {
+  > 167 │   const v153 = 1;
+       │         ^^
+    168 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_153.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_153.ts:155:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  155 │ let x = 1;
+
+Processed chunk 153: 12 files, cache warm, nothing odd here
+src/mod_154.ts:168:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v154 is unused.
+  
+    167 │ function f() {
+  > 168 │   const v154 = 1;
+       │         ^^
+    169 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_154.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_154.ts:156:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  156 │ let x = 1;
+
+Processed chunk 154: 12 files, cache warm, nothing odd here
+src/mod_155.ts:169:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v155 is unused.
+  
+    168 │ function f() {
+  > 169 │   const v155 = 1;
+       │         ^^
+    170 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_155.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_155.ts:157:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  157 │ let x = 1;
+
+Processed chunk 155: 12 files, cache warm, nothing odd here
+src/mod_156.ts:170:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v156 is unused.
+  
+    169 │ function f() {
+  > 170 │   const v156 = 1;
+       │         ^^
+    171 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_156.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_156.ts:158:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  158 │ let x = 1;
+
+Processed chunk 156: 12 files, cache warm, nothing odd here
+src/mod_157.ts:171:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v157 is unused.
+  
+    170 │ function f() {
+  > 171 │   const v157 = 1;
+       │         ^^
+    172 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_157.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_157.ts:159:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  159 │ let x = 1;
+
+Processed chunk 157: 12 files, cache warm, nothing odd here
+src/mod_158.ts:172:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v158 is unused.
+  
+    171 │ function f() {
+  > 172 │   const v158 = 1;
+       │         ^^
+    173 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_158.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_158.ts:160:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  160 │ let x = 1;
+
+Processed chunk 158: 12 files, cache warm, nothing odd here
+src/mod_159.ts:173:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v159 is unused.
+  
+    172 │ function f() {
+  > 173 │   const v159 = 1;
+       │         ^^
+    174 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_159.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_159.ts:161:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  161 │ let x = 1;
+
+Processed chunk 159: 12 files, cache warm, nothing odd here
+src/mod_160.ts:174:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v160 is unused.
+  
+    173 │ function f() {
+  > 174 │   const v160 = 1;
+       │         ^^
+    175 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_160.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_160.ts:162:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  162 │ let x = 1;
+
+Processed chunk 160: 12 files, cache warm, nothing odd here
+src/mod_161.ts:175:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v161 is unused.
+  
+    174 │ function f() {
+  > 175 │   const v161 = 1;
+       │         ^^
+    176 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_161.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_161.ts:163:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  163 │ let x = 1;
+
+Processed chunk 161: 12 files, cache warm, nothing odd here
+src/mod_162.ts:176:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v162 is unused.
+  
+    175 │ function f() {
+  > 176 │   const v162 = 1;
+       │         ^^
+    177 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_162.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_162.ts:164:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  164 │ let x = 1;
+
+Processed chunk 162: 12 files, cache warm, nothing odd here
+src/mod_163.ts:177:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v163 is unused.
+  
+    176 │ function f() {
+  > 177 │   const v163 = 1;
+       │         ^^
+    178 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_163.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_163.ts:165:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  165 │ let x = 1;
+
+Processed chunk 163: 12 files, cache warm, nothing odd here
+src/mod_164.ts:178:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v164 is unused.
+  
+    177 │ function f() {
+  > 178 │   const v164 = 1;
+       │         ^^
+    179 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_164.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_164.ts:166:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  166 │ let x = 1;
+
+Processed chunk 164: 12 files, cache warm, nothing odd here
+src/mod_165.ts:179:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v165 is unused.
+  
+    178 │ function f() {
+  > 179 │   const v165 = 1;
+       │         ^^
+    180 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_165.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_165.ts:167:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  167 │ let x = 1;
+
+Processed chunk 165: 12 files, cache warm, nothing odd here
+src/mod_166.ts:180:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v166 is unused.
+  
+    179 │ function f() {
+  > 180 │   const v166 = 1;
+       │         ^^
+    181 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_166.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_166.ts:168:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  168 │ let x = 1;
+
+Processed chunk 166: 12 files, cache warm, nothing odd here
+src/mod_167.ts:181:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v167 is unused.
+  
+    180 │ function f() {
+  > 181 │   const v167 = 1;
+       │         ^^
+    182 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_167.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_167.ts:169:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  169 │ let x = 1;
+
+Processed chunk 167: 12 files, cache warm, nothing odd here
+src/mod_168.ts:182:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v168 is unused.
+  
+    181 │ function f() {
+  > 182 │   const v168 = 1;
+       │         ^^
+    183 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_168.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_168.ts:170:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  170 │ let x = 1;
+
+Processed chunk 168: 12 files, cache warm, nothing odd here
+src/mod_169.ts:183:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v169 is unused.
+  
+    182 │ function f() {
+  > 183 │   const v169 = 1;
+       │         ^^
+    184 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_169.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_169.ts:171:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  171 │ let x = 1;
+
+Processed chunk 169: 12 files, cache warm, nothing odd here
+src/mod_170.ts:184:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v170 is unused.
+  
+    183 │ function f() {
+  > 184 │   const v170 = 1;
+       │         ^^
+    185 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_170.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_170.ts:172:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  172 │ let x = 1;
+
+Processed chunk 170: 12 files, cache warm, nothing odd here
+src/mod_171.ts:185:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v171 is unused.
+  
+    184 │ function f() {
+  > 185 │   const v171 = 1;
+       │         ^^
+    186 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_171.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_171.ts:173:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  173 │ let x = 1;
+
+Processed chunk 171: 12 files, cache warm, nothing odd here
+src/mod_172.ts:186:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v172 is unused.
+  
+    185 │ function f() {
+  > 186 │   const v172 = 1;
+       │         ^^
+    187 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_172.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_172.ts:174:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  174 │ let x = 1;
+
+Processed chunk 172: 12 files, cache warm, nothing odd here
+src/mod_173.ts:187:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v173 is unused.
+  
+    186 │ function f() {
+  > 187 │   const v173 = 1;
+       │         ^^
+    188 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_173.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_173.ts:175:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  175 │ let x = 1;
+
+Processed chunk 173: 12 files, cache warm, nothing odd here
+src/mod_174.ts:188:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v174 is unused.
+  
+    187 │ function f() {
+  > 188 │   const v174 = 1;
+       │         ^^
+    189 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_174.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_174.ts:176:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  176 │ let x = 1;
+
+Processed chunk 174: 12 files, cache warm, nothing odd here
+src/mod_175.ts:189:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v175 is unused.
+  
+    188 │ function f() {
+  > 189 │   const v175 = 1;
+       │         ^^
+    190 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_175.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_175.ts:177:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  177 │ let x = 1;
+
+Processed chunk 175: 12 files, cache warm, nothing odd here
+src/mod_176.ts:190:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v176 is unused.
+  
+    189 │ function f() {
+  > 190 │   const v176 = 1;
+       │         ^^
+    191 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_176.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_176.ts:178:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  178 │ let x = 1;
+
+Processed chunk 176: 12 files, cache warm, nothing odd here
+src/mod_177.ts:191:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v177 is unused.
+  
+    190 │ function f() {
+  > 191 │   const v177 = 1;
+       │         ^^
+    192 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_177.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_177.ts:179:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  179 │ let x = 1;
+
+Processed chunk 177: 12 files, cache warm, nothing odd here
+src/mod_178.ts:192:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v178 is unused.
+  
+    191 │ function f() {
+  > 192 │   const v178 = 1;
+       │         ^^
+    193 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_178.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_178.ts:180:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  180 │ let x = 1;
+
+Processed chunk 178: 12 files, cache warm, nothing odd here
+src/mod_179.ts:193:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v179 is unused.
+  
+    192 │ function f() {
+  > 193 │   const v179 = 1;
+       │         ^^
+    194 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_179.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_179.ts:181:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  181 │ let x = 1;
+
+Processed chunk 179: 12 files, cache warm, nothing odd here
+src/mod_180.ts:194:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v180 is unused.
+  
+    193 │ function f() {
+  > 194 │   const v180 = 1;
+       │         ^^
+    195 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_180.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_180.ts:182:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  182 │ let x = 1;
+
+Processed chunk 180: 12 files, cache warm, nothing odd here
+src/mod_181.ts:195:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v181 is unused.
+  
+    194 │ function f() {
+  > 195 │   const v181 = 1;
+       │         ^^
+    196 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_181.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_181.ts:183:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  183 │ let x = 1;
+
+Processed chunk 181: 12 files, cache warm, nothing odd here
+src/mod_182.ts:196:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v182 is unused.
+  
+    195 │ function f() {
+  > 196 │   const v182 = 1;
+       │         ^^
+    197 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_182.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_182.ts:184:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  184 │ let x = 1;
+
+Processed chunk 182: 12 files, cache warm, nothing odd here
+src/mod_183.ts:197:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v183 is unused.
+  
+    196 │ function f() {
+  > 197 │   const v183 = 1;
+       │         ^^
+    198 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_183.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_183.ts:185:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  185 │ let x = 1;
+
+Processed chunk 183: 12 files, cache warm, nothing odd here
+src/mod_184.ts:198:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v184 is unused.
+  
+    197 │ function f() {
+  > 198 │   const v184 = 1;
+       │         ^^
+    199 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_184.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_184.ts:186:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  186 │ let x = 1;
+
+Processed chunk 184: 12 files, cache warm, nothing odd here
+src/mod_185.ts:199:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v185 is unused.
+  
+    198 │ function f() {
+  > 199 │   const v185 = 1;
+       │         ^^
+    200 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_185.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_185.ts:187:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  187 │ let x = 1;
+
+Processed chunk 185: 12 files, cache warm, nothing odd here
+src/mod_186.ts:200:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v186 is unused.
+  
+    199 │ function f() {
+  > 200 │   const v186 = 1;
+       │         ^^
+    201 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_186.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_186.ts:188:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  188 │ let x = 1;
+
+Processed chunk 186: 12 files, cache warm, nothing odd here
+src/mod_187.ts:201:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v187 is unused.
+  
+    200 │ function f() {
+  > 201 │   const v187 = 1;
+       │         ^^
+    202 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_187.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_187.ts:189:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  189 │ let x = 1;
+
+Processed chunk 187: 12 files, cache warm, nothing odd here
+src/mod_188.ts:202:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v188 is unused.
+  
+    201 │ function f() {
+  > 202 │   const v188 = 1;
+       │         ^^
+    203 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_188.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_188.ts:190:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  190 │ let x = 1;
+
+Processed chunk 188: 12 files, cache warm, nothing odd here
+src/mod_189.ts:203:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v189 is unused.
+  
+    202 │ function f() {
+  > 203 │   const v189 = 1;
+       │         ^^
+    204 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_189.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_189.ts:191:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  191 │ let x = 1;
+
+Processed chunk 189: 12 files, cache warm, nothing odd here
+src/mod_190.ts:204:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v190 is unused.
+  
+    203 │ function f() {
+  > 204 │   const v190 = 1;
+       │         ^^
+    205 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_190.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_190.ts:192:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  192 │ let x = 1;
+
+Processed chunk 190: 12 files, cache warm, nothing odd here
+src/mod_191.ts:205:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v191 is unused.
+  
+    204 │ function f() {
+  > 205 │   const v191 = 1;
+       │         ^^
+    206 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_191.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_191.ts:193:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  193 │ let x = 1;
+
+Processed chunk 191: 12 files, cache warm, nothing odd here
+src/mod_192.ts:206:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v192 is unused.
+  
+    205 │ function f() {
+  > 206 │   const v192 = 1;
+       │         ^^
+    207 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_192.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_192.ts:194:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  194 │ let x = 1;
+
+Processed chunk 192: 12 files, cache warm, nothing odd here
+src/mod_193.ts:207:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v193 is unused.
+  
+    206 │ function f() {
+  > 207 │   const v193 = 1;
+       │         ^^
+    208 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_193.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_193.ts:195:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  195 │ let x = 1;
+
+Processed chunk 193: 12 files, cache warm, nothing odd here
+src/mod_194.ts:208:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v194 is unused.
+  
+    207 │ function f() {
+  > 208 │   const v194 = 1;
+       │         ^^
+    209 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_194.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_194.ts:196:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  196 │ let x = 1;
+
+Processed chunk 194: 12 files, cache warm, nothing odd here
+src/mod_195.ts:209:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v195 is unused.
+  
+    208 │ function f() {
+  > 209 │   const v195 = 1;
+       │         ^^
+    210 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_195.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_195.ts:197:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  197 │ let x = 1;
+
+Processed chunk 195: 12 files, cache warm, nothing odd here
+src/mod_196.ts:210:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v196 is unused.
+  
+    209 │ function f() {
+  > 210 │   const v196 = 1;
+       │         ^^
+    211 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_196.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_196.ts:198:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  198 │ let x = 1;
+
+Processed chunk 196: 12 files, cache warm, nothing odd here
+src/mod_197.ts:211:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v197 is unused.
+  
+    210 │ function f() {
+  > 211 │   const v197 = 1;
+       │         ^^
+    212 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_197.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_197.ts:199:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  199 │ let x = 1;
+
+Processed chunk 197: 12 files, cache warm, nothing odd here
+src/mod_198.ts:212:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v198 is unused.
+  
+    211 │ function f() {
+  > 212 │   const v198 = 1;
+       │         ^^
+    213 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_198.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_198.ts:200:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  200 │ let x = 1;
+
+Processed chunk 198: 12 files, cache warm, nothing odd here
+src/mod_199.ts:213:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v199 is unused.
+  
+    212 │ function f() {
+  > 213 │   const v199 = 1;
+       │         ^^
+    214 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_199.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_199.ts:201:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  201 │ let x = 1;
+
+Processed chunk 199: 12 files, cache warm, nothing odd here
+src/mod_200.ts:214:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v200 is unused.
+  
+    213 │ function f() {
+  > 214 │   const v200 = 1;
+       │         ^^
+    215 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_200.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_200.ts:202:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  202 │ let x = 1;
+
+Processed chunk 200: 12 files, cache warm, nothing odd here
+src/mod_201.ts:215:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v201 is unused.
+  
+    214 │ function f() {
+  > 215 │   const v201 = 1;
+       │         ^^
+    216 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_201.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_201.ts:203:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  203 │ let x = 1;
+
+Processed chunk 201: 12 files, cache warm, nothing odd here
+src/mod_202.ts:216:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v202 is unused.
+  
+    215 │ function f() {
+  > 216 │   const v202 = 1;
+       │         ^^
+    217 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_202.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_202.ts:204:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  204 │ let x = 1;
+
+Processed chunk 202: 12 files, cache warm, nothing odd here
+src/mod_203.ts:217:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v203 is unused.
+  
+    216 │ function f() {
+  > 217 │   const v203 = 1;
+       │         ^^
+    218 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_203.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_203.ts:205:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  205 │ let x = 1;
+
+Processed chunk 203: 12 files, cache warm, nothing odd here
+src/mod_204.ts:218:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v204 is unused.
+  
+    217 │ function f() {
+  > 218 │   const v204 = 1;
+       │         ^^
+    219 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_204.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_204.ts:206:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  206 │ let x = 1;
+
+Processed chunk 204: 12 files, cache warm, nothing odd here
+src/mod_205.ts:219:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v205 is unused.
+  
+    218 │ function f() {
+  > 219 │   const v205 = 1;
+       │         ^^
+    220 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_205.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_205.ts:207:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  207 │ let x = 1;
+
+Processed chunk 205: 12 files, cache warm, nothing odd here
+src/mod_206.ts:220:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v206 is unused.
+  
+    219 │ function f() {
+  > 220 │   const v206 = 1;
+       │         ^^
+    221 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_206.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_206.ts:208:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  208 │ let x = 1;
+
+Processed chunk 206: 12 files, cache warm, nothing odd here
+src/mod_207.ts:221:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v207 is unused.
+  
+    220 │ function f() {
+  > 221 │   const v207 = 1;
+       │         ^^
+    222 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_207.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_207.ts:209:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  209 │ let x = 1;
+
+Processed chunk 207: 12 files, cache warm, nothing odd here
+src/mod_208.ts:222:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v208 is unused.
+  
+    221 │ function f() {
+  > 222 │   const v208 = 1;
+       │         ^^
+    223 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_208.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_208.ts:210:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  210 │ let x = 1;
+
+Processed chunk 208: 12 files, cache warm, nothing odd here
+src/mod_209.ts:223:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v209 is unused.
+  
+    222 │ function f() {
+  > 223 │   const v209 = 1;
+       │         ^^
+    224 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_209.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_209.ts:211:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  211 │ let x = 1;
+
+Processed chunk 209: 12 files, cache warm, nothing odd here
+src/mod_210.ts:224:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v210 is unused.
+  
+    223 │ function f() {
+  > 224 │   const v210 = 1;
+       │         ^^
+    225 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_210.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_210.ts:212:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  212 │ let x = 1;
+
+Processed chunk 210: 12 files, cache warm, nothing odd here
+src/mod_211.ts:225:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v211 is unused.
+  
+    224 │ function f() {
+  > 225 │   const v211 = 1;
+       │         ^^
+    226 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_211.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_211.ts:213:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  213 │ let x = 1;
+
+Processed chunk 211: 12 files, cache warm, nothing odd here
+src/mod_212.ts:226:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v212 is unused.
+  
+    225 │ function f() {
+  > 226 │   const v212 = 1;
+       │         ^^
+    227 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_212.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_212.ts:214:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  214 │ let x = 1;
+
+Processed chunk 212: 12 files, cache warm, nothing odd here
+src/mod_213.ts:227:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v213 is unused.
+  
+    226 │ function f() {
+  > 227 │   const v213 = 1;
+       │         ^^
+    228 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_213.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_213.ts:215:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  215 │ let x = 1;
+
+Processed chunk 213: 12 files, cache warm, nothing odd here
+src/mod_214.ts:228:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v214 is unused.
+  
+    227 │ function f() {
+  > 228 │   const v214 = 1;
+       │         ^^
+    229 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_214.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_214.ts:216:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  216 │ let x = 1;
+
+Processed chunk 214: 12 files, cache warm, nothing odd here
+src/mod_215.ts:229:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v215 is unused.
+  
+    228 │ function f() {
+  > 229 │   const v215 = 1;
+       │         ^^
+    230 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_215.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_215.ts:217:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  217 │ let x = 1;
+
+Processed chunk 215: 12 files, cache warm, nothing odd here
+src/mod_216.ts:230:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v216 is unused.
+  
+    229 │ function f() {
+  > 230 │   const v216 = 1;
+       │         ^^
+    231 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_216.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_216.ts:218:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  218 │ let x = 1;
+
+Processed chunk 216: 12 files, cache warm, nothing odd here
+src/mod_217.ts:231:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v217 is unused.
+  
+    230 │ function f() {
+  > 231 │   const v217 = 1;
+       │         ^^
+    232 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_217.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_217.ts:219:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  219 │ let x = 1;
+
+Processed chunk 217: 12 files, cache warm, nothing odd here
+src/mod_218.ts:232:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v218 is unused.
+  
+    231 │ function f() {
+  > 232 │   const v218 = 1;
+       │         ^^
+    233 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_218.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_218.ts:220:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  220 │ let x = 1;
+
+Processed chunk 218: 12 files, cache warm, nothing odd here
+src/mod_219.ts:233:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v219 is unused.
+  
+    232 │ function f() {
+  > 233 │   const v219 = 1;
+       │         ^^
+    234 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_219.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_219.ts:221:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  221 │ let x = 1;
+
+Processed chunk 219: 12 files, cache warm, nothing odd here
+src/mod_220.ts:234:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v220 is unused.
+  
+    233 │ function f() {
+  > 234 │   const v220 = 1;
+       │         ^^
+    235 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_220.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_220.ts:222:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  222 │ let x = 1;
+
+Processed chunk 220: 12 files, cache warm, nothing odd here
+src/mod_221.ts:235:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v221 is unused.
+  
+    234 │ function f() {
+  > 235 │   const v221 = 1;
+       │         ^^
+    236 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_221.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_221.ts:223:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  223 │ let x = 1;
+
+Processed chunk 221: 12 files, cache warm, nothing odd here
+src/mod_222.ts:236:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v222 is unused.
+  
+    235 │ function f() {
+  > 236 │   const v222 = 1;
+       │         ^^
+    237 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_222.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_222.ts:224:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  224 │ let x = 1;
+
+Processed chunk 222: 12 files, cache warm, nothing odd here
+src/mod_223.ts:237:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v223 is unused.
+  
+    236 │ function f() {
+  > 237 │   const v223 = 1;
+       │         ^^
+    238 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_223.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_223.ts:225:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  225 │ let x = 1;
+
+Processed chunk 223: 12 files, cache warm, nothing odd here
+src/mod_224.ts:238:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v224 is unused.
+  
+    237 │ function f() {
+  > 238 │   const v224 = 1;
+       │         ^^
+    239 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_224.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_224.ts:226:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  226 │ let x = 1;
+
+Processed chunk 224: 12 files, cache warm, nothing odd here
+src/mod_225.ts:239:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v225 is unused.
+  
+    238 │ function f() {
+  > 239 │   const v225 = 1;
+       │         ^^
+    240 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_225.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_225.ts:227:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  227 │ let x = 1;
+
+Processed chunk 225: 12 files, cache warm, nothing odd here
+src/mod_226.ts:240:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v226 is unused.
+  
+    239 │ function f() {
+  > 240 │   const v226 = 1;
+       │         ^^
+    241 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_226.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_226.ts:228:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  228 │ let x = 1;
+
+Processed chunk 226: 12 files, cache warm, nothing odd here
+src/mod_227.ts:241:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v227 is unused.
+  
+    240 │ function f() {
+  > 241 │   const v227 = 1;
+       │         ^^
+    242 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_227.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_227.ts:229:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  229 │ let x = 1;
+
+Processed chunk 227: 12 files, cache warm, nothing odd here
+src/mod_228.ts:242:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v228 is unused.
+  
+    241 │ function f() {
+  > 242 │   const v228 = 1;
+       │         ^^
+    243 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_228.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_228.ts:230:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  230 │ let x = 1;
+
+Processed chunk 228: 12 files, cache warm, nothing odd here
+src/mod_229.ts:243:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v229 is unused.
+  
+    242 │ function f() {
+  > 243 │   const v229 = 1;
+       │         ^^
+    244 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_229.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_229.ts:231:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  231 │ let x = 1;
+
+Processed chunk 229: 12 files, cache warm, nothing odd here
+src/mod_230.ts:244:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v230 is unused.
+  
+    243 │ function f() {
+  > 244 │   const v230 = 1;
+       │         ^^
+    245 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_230.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_230.ts:232:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  232 │ let x = 1;
+
+Processed chunk 230: 12 files, cache warm, nothing odd here
+src/mod_231.ts:245:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v231 is unused.
+  
+    244 │ function f() {
+  > 245 │   const v231 = 1;
+       │         ^^
+    246 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_231.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_231.ts:233:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  233 │ let x = 1;
+
+Processed chunk 231: 12 files, cache warm, nothing odd here
+src/mod_232.ts:246:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v232 is unused.
+  
+    245 │ function f() {
+  > 246 │   const v232 = 1;
+       │         ^^
+    247 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_232.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_232.ts:234:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  234 │ let x = 1;
+
+Processed chunk 232: 12 files, cache warm, nothing odd here
+src/mod_233.ts:247:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v233 is unused.
+  
+    246 │ function f() {
+  > 247 │   const v233 = 1;
+       │         ^^
+    248 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_233.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_233.ts:235:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  235 │ let x = 1;
+
+Processed chunk 233: 12 files, cache warm, nothing odd here
+src/mod_234.ts:248:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v234 is unused.
+  
+    247 │ function f() {
+  > 248 │   const v234 = 1;
+       │         ^^
+    249 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_234.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_234.ts:236:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  236 │ let x = 1;
+
+Processed chunk 234: 12 files, cache warm, nothing odd here
+src/mod_235.ts:249:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v235 is unused.
+  
+    248 │ function f() {
+  > 249 │   const v235 = 1;
+       │         ^^
+    250 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_235.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_235.ts:237:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  237 │ let x = 1;
+
+Processed chunk 235: 12 files, cache warm, nothing odd here
+src/mod_236.ts:250:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v236 is unused.
+  
+    249 │ function f() {
+  > 250 │   const v236 = 1;
+       │         ^^
+    251 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_236.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_236.ts:238:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  238 │ let x = 1;
+
+Processed chunk 236: 12 files, cache warm, nothing odd here
+src/mod_237.ts:251:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v237 is unused.
+  
+    250 │ function f() {
+  > 251 │   const v237 = 1;
+       │         ^^
+    252 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_237.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_237.ts:239:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  239 │ let x = 1;
+
+Processed chunk 237: 12 files, cache warm, nothing odd here
+src/mod_238.ts:252:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v238 is unused.
+  
+    251 │ function f() {
+  > 252 │   const v238 = 1;
+       │         ^^
+    253 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_238.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_238.ts:240:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  240 │ let x = 1;
+
+Processed chunk 238: 12 files, cache warm, nothing odd here
+src/mod_239.ts:253:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v239 is unused.
+  
+    252 │ function f() {
+  > 253 │   const v239 = 1;
+       │         ^^
+    254 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_239.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_239.ts:241:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  241 │ let x = 1;
+
+Processed chunk 239: 12 files, cache warm, nothing odd here
+src/mod_240.ts:254:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v240 is unused.
+  
+    253 │ function f() {
+  > 254 │   const v240 = 1;
+       │         ^^
+    255 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_240.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_240.ts:242:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  242 │ let x = 1;
+
+Processed chunk 240: 12 files, cache warm, nothing odd here
+src/mod_241.ts:255:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v241 is unused.
+  
+    254 │ function f() {
+  > 255 │   const v241 = 1;
+       │         ^^
+    256 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_241.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_241.ts:243:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  243 │ let x = 1;
+
+Processed chunk 241: 12 files, cache warm, nothing odd here
+src/mod_242.ts:256:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v242 is unused.
+  
+    255 │ function f() {
+  > 256 │   const v242 = 1;
+       │         ^^
+    257 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_242.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_242.ts:244:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  244 │ let x = 1;
+
+Processed chunk 242: 12 files, cache warm, nothing odd here
+src/mod_243.ts:257:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v243 is unused.
+  
+    256 │ function f() {
+  > 257 │   const v243 = 1;
+       │         ^^
+    258 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_243.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_243.ts:245:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  245 │ let x = 1;
+
+Processed chunk 243: 12 files, cache warm, nothing odd here
+src/mod_244.ts:258:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v244 is unused.
+  
+    257 │ function f() {
+  > 258 │   const v244 = 1;
+       │         ^^
+    259 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_244.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_244.ts:246:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  246 │ let x = 1;
+
+Processed chunk 244: 12 files, cache warm, nothing odd here
+src/mod_245.ts:259:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v245 is unused.
+  
+    258 │ function f() {
+  > 259 │   const v245 = 1;
+       │         ^^
+    260 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_245.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_245.ts:247:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  247 │ let x = 1;
+
+Processed chunk 245: 12 files, cache warm, nothing odd here
+src/mod_246.ts:260:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v246 is unused.
+  
+    259 │ function f() {
+  > 260 │   const v246 = 1;
+       │         ^^
+    261 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_246.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_246.ts:248:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  248 │ let x = 1;
+
+Processed chunk 246: 12 files, cache warm, nothing odd here
+src/mod_247.ts:261:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v247 is unused.
+  
+    260 │ function f() {
+  > 261 │   const v247 = 1;
+       │         ^^
+    262 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_247.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_247.ts:249:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  249 │ let x = 1;
+
+Processed chunk 247: 12 files, cache warm, nothing odd here
+src/mod_248.ts:262:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v248 is unused.
+  
+    261 │ function f() {
+  > 262 │   const v248 = 1;
+       │         ^^
+    263 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_248.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_248.ts:250:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  250 │ let x = 1;
+
+Processed chunk 248: 12 files, cache warm, nothing odd here
+src/mod_249.ts:263:5 lint/correctness/noUnusedVariables ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × This variable v249 is unused.
+  
+    262 │ function f() {
+  > 263 │   const v249 = 1;
+       │         ^^
+    264 │ }
+
+  i Unused variables are often the result of typos.
+
+src/fmt_249.ts format ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+  × Formatter would have printed the following content:
+
+    1  │ - const a=1
+      1 │ + const a = 1;
+
+src/w_249.ts:251:1 lint/style/useConst  FIXABLE  ━━━━━━━━━━━━━━━
+
+ ! This let is never reassigned.
+
+  251 │ let x = 1;
+
+Processed chunk 249: 12 files, cache warm, nothing odd here
+C:\repo\src\win.ts:3:1 parse ━━━━━━━━━━━━━━━━
+
+  × Expected a semicolon or an implicit semicolon after a statement, but found none
+
+Checked 750 files in 812ms. Fixed 0 files.
+Found 750 errors.
+##[endgroup]
+##[error]Process completed with exit code 1.

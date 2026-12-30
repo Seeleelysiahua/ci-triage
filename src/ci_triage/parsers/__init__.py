@@ -14,7 +14,9 @@ from ci_triage.parsers.generic_parser import GenericParser
 from ci_triage.parsers.go_parser import GoParser
 from ci_triage.parsers.infra_parser import InfraParser
 from ci_triage.parsers.jest_parser import JestParser
+from ci_triage.parsers.junit_xml_parser import JUnitXmlParser
 from ci_triage.parsers.jvm_parser import JvmBuildParser
+from ci_triage.parsers.lint_ext_parser import LintExtParser
 from ci_triage.parsers.linter_parser import LinterParser
 from ci_triage.parsers.php_ruby_parser import PhpRubyParser
 from ci_triage.parsers.py_static_parser import PyStaticParser
@@ -29,11 +31,13 @@ def create_default_registry() -> ParserRegistry:
     """Create a ParserRegistry populated with all built-in parsers."""
     registry = ParserRegistry()
     registry.register(PytestParser())
+    registry.register(JUnitXmlParser())
     registry.register(TscParser())
     registry.register(JestParser())
     registry.register(GoParser())
     registry.register(CargoParser())
     registry.register(LinterParser())
+    registry.register(LintExtParser())
     registry.register(PyStaticParser())
     registry.register(DockerParser())
     registry.register(DotnetParser())
@@ -62,8 +66,10 @@ __all__ = [
     "GenericParser",
     "GoParser",
     "InfraParser",
+    "JUnitXmlParser",
     "JestParser",
     "JvmBuildParser",
+    "LintExtParser",
     "LinterParser",
     "PhpRubyParser",
     "PyStaticParser",
