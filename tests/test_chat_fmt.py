@@ -150,15 +150,27 @@ def test_discord_passing_report():
 
 
 def test_discord_limits():
+    # 1. Per-embed 25-field cap with normal-sized entries
+    r_short = _report([_item(i, message="boom") for i in range(1, 60)])
+    e_short = json.loads(format_analysis_discord(r_short, max_items=100))["embeds"][0]
+    assert len(e_short["fields"]) == 25
+    assert "34 more" in e_short["footer"]["text"]
+
+    # 2. Hard 6,000-char total embed cap & per-field truncation on giant inputs
     r = _report([_item(i, message="x" * 10_000) for i in range(1, 60)])
     r.source = "d" * 10_000
     e = json.loads(format_analysis_discord(r, max_items=100))["embeds"][0]
     assert len(e["description"]) <= 4096
-    assert len(e["fields"]) == 25
+    assert 1 <= len(e["fields"]) <= 25
     assert all(len(f["value"]) <= 1024 and len(f["name"]) <= 256 for f in e["fields"])
     assert e["fields"][0]["value"].endswith("...")
-    assert "34 more" in e["footer"]["text"]
-    assert len(json.loads(format_analysis_discord(r, max_items=2))["embeds"][0]["fields"]) == 2
+    total = (
+        len(e["title"]) + len(e["description"]) + len(e["footer"]["text"])
+        + sum(len(f["name"]) + len(f["value"]) for f in e["fields"])
+    )
+    assert total <= 6000
+    assert "more" in e["footer"]["text"]
+    assert len(json.loads(format_analysis_discord(r, max_items=2))["embeds"][0]["fields"]) <= 2
 
 
 def _diff(regs: list[DiffEntry]) -> DiffReport:

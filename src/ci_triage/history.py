@@ -100,7 +100,8 @@ def query_history(
         return data
     where, params = ("WHERE r.branch = ?", [branch]) if branch is not None else ("", [])
     try:
-        with closing(sqlite3.connect(f"file:{db_path}?mode=ro", uri=True)) as conn:
+        db_uri = f"{db_path.resolve().as_uri()}?mode=ro"
+        with closing(sqlite3.connect(db_uri, uri=True)) as conn:
             conn.row_factory = sqlite3.Row
             totals = conn.execute(
                 "SELECT COUNT(*) AS n, COALESCE(SUM(r.status = 'passed'), 0) AS p "
@@ -226,6 +227,9 @@ def format_history_report(data: dict[str, Any], *, fmt: str = "text", color: boo
         return format_history_json(data)
     if fmt in ("markdown", "md"):
         return format_history_markdown(data)
+    if fmt == "html":
+        from ci_triage.formatters.html_history import format_history_html
+        return format_history_html(data)
     if fmt == "text":
         return format_history_text(data, color=color)
     raise ValueError(f"unsupported history format: {fmt!r}")
