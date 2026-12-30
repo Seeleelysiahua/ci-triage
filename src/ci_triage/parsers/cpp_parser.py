@@ -71,19 +71,25 @@ class CppBuildParser(BaseParser):
                 or ".swift:" in text
             ):
                 has_swift_xcode = True
-            if _MSVC_ERR_RE.match(text) or ("LNK" in text.upper() and _MSVC_LNK_RE.match(text)):
-                return 0.95
-            if _CMAKE_ERR_RE.match(text):
+            if text.startswith("CMake Error") and _CMAKE_ERR_RE.match(text):
                 score = max(score, 0.92)
-            elif _CTEST_FAIL_HDR_RE.match(text):
+                continue
+            if text == "The following tests FAILED:":
                 score = max(score, 0.92)
-            elif _GCC_CLANG_ERR_RE.match(text):
-                score = max(score, 0.90)
-            elif "undefined reference to " in text:
+                continue
+            if ":" in text and ("error" in text or "ERROR" in text or "Error" in text):
+                if "(" in text and _MSVC_ERR_RE.match(text):
+                    return 0.95
+                if ("LNK" in text or "lnk" in text) and _MSVC_LNK_RE.match(text):
+                    return 0.95
+                if _GCC_CLANG_ERR_RE.match(text):
+                    score = max(score, 0.90)
+                    continue
+            if "undefined reference to " in text:
                 score = max(score, 0.85)
             elif text.startswith("ld: symbol(s) not found"):
                 has_ld_only = True
-            elif _CTEST_OK_RE.match(text):
+            elif text.startswith("100%") and _CTEST_OK_RE.match(text):
                 score = max(score, 0.35)
         if has_ld_only and not has_swift_xcode:
             score = max(score, 0.85)
