@@ -19,24 +19,24 @@ _ANSIBLE_FATAL_RE = re.compile(
     r"^(?:fatal|failed):\s+\[(?P<host>[^\]]+)\]:\s+(?P<status>FAILED!|UNREACHABLE!)\s*=>\s*(?P<payload>.*)$"
 )
 _ANSIBLE_RECAP_LINE_RE = re.compile(
-    r"^(?P<host>\S+)\s*:\s*ok=\d+\s+changed=\d+\s+unreachable=(?P<unreach>\d+)\s+failed=(?P<failed>\d+)"
+    r"^(?P<host>\S+)\s*:\s*ok=\d{1,9}\s+changed=\d{1,9}\s+unreachable=(?P<unreach>\d{1,9})\s+failed=(?P<failed>\d{1,9})"
 )
 _ANSIBLE_SYNTAX_LOC_RE = re.compile(
-    r"^The error appears to be in\s+'(?P<file>[^']+)':\s+line\s+(?P<line>\d+),\s+column\s+(?P<col>\d+)"
+    r"^The error appears to be in\s+'(?P<file>[^']+)':\s+line\s+(?P<line>\d{1,9}),\s+column\s+(?P<col>\d{1,9})"
 )
 
 # Helm patterns (strictly O(N))
 _HELM_TEMPLATE_ERR_RE = re.compile(
-    r"^Error:\s+template:\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+):(?P<line>\d+)(?::(?P<col>\d+))?:\s*(?P<msg>.+)$"
+    r"^Error:\s+template:\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+):(?P<line>\d{1,9})(?::(?P<col>\d{1,9}))?:\s*(?P<msg>.+)$"
 )
 _HELM_PARSE_ERR_RE = re.compile(
-    r"^Error:\s+parse error at\s+\((?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:)]+):(?P<line>\d+)\):\s*(?P<msg>.+)$"
+    r"^Error:\s+parse error at\s+\((?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:)]+):(?P<line>\d{1,9})\):\s*(?P<msg>.+)$"
 )
 _HELM_ACTION_FAIL_RE = re.compile(
     r"^Error:\s+(?P<action>UPGRADE|INSTALLATION|ROLLBACK|UNINSTALL)\s+FAILED:\s*(?P<msg>.+)$"
 )
 _HELM_EMBEDDED_TPL_RE = re.compile(
-    r"template:\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+):(?P<line>\d+)(?::(?P<col>\d+))?:"
+    r"template:\s+(?P<file>(?:[A-Za-z]:[\\/]|/)?[^\s:]+):(?P<line>\d{1,9})(?::(?P<col>\d{1,9}))?:"
 )
 
 # kubectl patterns (strictly O(N))
@@ -62,7 +62,7 @@ def _extract_ansible_msg(payload_text: str) -> str:
                     val = data.get(key)
                     if isinstance(val, str) and val.strip():
                         return val.strip().splitlines()[0]
-        except json.JSONDecodeError:
+        except (json.JSONDecodeError, RecursionError, ValueError):
             pass
     return trimmed[:240] if trimmed else "Ansible task failed"
 

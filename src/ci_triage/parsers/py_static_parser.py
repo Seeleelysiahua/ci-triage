@@ -21,7 +21,7 @@ from ci_triage.parsers.base import BaseParser
 #   "src/app.py:42: error: Missing return statement  [return]"
 #   "C:\repo\src\app.py:42:12:42:20: error: ...  [arg-type]" (--show-error-end)
 _MYPY_ERR_RE = re.compile(
-    r"^[ \t]*(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d+)(?::(?P<col>\d+)(?::\d+:\d+)?)?:\s+error:\s+(?P<rest>.+)$"
+    r"^[ \t]*(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d{1,9})(?::(?P<col>\d{1,9})(?::\d{1,9}:\d{1,9})?)?:\s+error:\s+(?P<rest>.+)$"
 )
 _MYPY_NOTE_RE = re.compile(
     r"^[ \t]*(?:(?:[A-Za-z]:)?[^\s:]+\.pyi?:\d+(?::\d+){0,3}:\s+)?note:\s+.*$"
@@ -40,7 +40,7 @@ _MYPY_CARET_RE = re.compile(r"^[ \t]+\^~*[ \t]*$")
 #   "  C:\repo\src\app.py:42:12 - warning: ..." (ignored)
 #   "  /repo/src/app.py:42:12 - information: ..." (ignored)
 _PYRIGHT_DIAG_RE = re.compile(
-    r"^(?P<indent>[ \t]*)(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d+)(?::(?P<col>\d+))?\s+-\s+(?P<sev>error|warning|information|hint):\s+(?P<rest>.+)$"
+    r"^(?P<indent>[ \t]*)(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d{1,9})(?::(?P<col>\d{1,9}))?\s+-\s+(?P<sev>error|warning|information|hint):\s+(?P<rest>.+)$"
 )
 _PYRIGHT_CODE_RE = re.compile(r"^report[A-Za-z0-9]{1,64}$")
 _PYRIGHT_SUMMARY_FAIL_RE = re.compile(
@@ -53,7 +53,7 @@ _PYRIGHT_SUMMARY_OK_RE = re.compile(
 # flake8:
 #   "src/app.py:42:80: E501 line too long (95 > 79 characters)"
 _FLAKE8_RE = re.compile(
-    r"^(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d+):(?P<col>\d+):\s+(?P<code>[EFWC]\d{3})\s+(?P<msg>.+)$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s:]+\.pyi?):(?P<line>\d{1,9}):(?P<col>\d{1,9}):\s+(?P<code>[EFWC]\d{3})\s+(?P<msg>.+)$"
 )
 
 # Ruff disambiguation markers (prevent duplicate flake8 detection on ruff logs)

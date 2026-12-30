@@ -72,7 +72,7 @@ _RULES: tuple[_HintRule, ...] = (
             "oom-killer", "std::bad_alloc", "bad_alloc",
         ),
         pattern=re.compile(
-            r"\b(?:exit(?:ed)?(?:[ \t]+with)?[ \t_]+(?:code|status)[ \t]*[:=]?[ \t]*137"
+            r"\b(?:exit(?:ed)?(?:[ \t]+with)?[ \t_]+(?:code|status)(?:[ \t]*[:=][ \t]*|[ \t]+)137"
             r"|sigkill|enomem|oom[-_ ]?kill(?:er|ed)?)\b"
         ),
     ),
@@ -108,7 +108,7 @@ _RULES: tuple[_HintRule, ...] = (
             "exceeded timeout", "execution timeout", "maximum execution time",
         ),
         pattern=re.compile(
-            r"\b(?:exit(?:ed)?(?:[ \t]+with)?[ \t_]+(?:code|status)[ \t]*[:=]?[ \t]*124"
+            r"\b(?:exit(?:ed)?(?:[ \t]+with)?[ \t_]+(?:code|status)(?:[ \t]*[:=][ \t]*|[ \t]+)124"
             r"|etimedout|timeout[ \t]+(?:of|after)[ \t]+\d+)\b"
         ),
     ),
@@ -137,7 +137,7 @@ _RULES: tuple[_HintRule, ...] = (
         ),
         pattern=re.compile(
             r"\b(?:econnrefused|econnreset|enotfound|eai_again|ehostunreach|enetunreach"
-            r"|(?:http(?:/\d(?:\.\d)?)?[ \t]+|status(?:[ \t]+code)?[ \t]*[:=]?[ \t]*"
+            r"|(?:http(?:/\d(?:\.\d)?)?[ \t]+|status(?:[ \t]+code)?(?:[ \t]*[:=][ \t]*|[ \t]+)"
             r"|error[ \t]+)50[234])\b"
         ),
     ),
@@ -163,7 +163,7 @@ _RULES: tuple[_HintRule, ...] = (
             "not authorized", "unauthorized access", "credentials not found",
         ),
         pattern=re.compile(
-            r"\b(?:(?:http(?:/\d(?:\.\d)?)?[ \t]+|status(?:[ \t]+code)?[ \t]*[:=]?[ \t]*"
+            r"\b(?:(?:http(?:/\d(?:\.\d)?)?[ \t]+|status(?:[ \t]+code)?(?:[ \t]*[:=][ \t]*|[ \t]+)"
             r"|error[ \t]+)40[13]"
             r"|(?:missing|unset)[ \t]+(?:required[ \t]+)?"
             r"(?:env(?:ironment)?[ \t]+var(?:iable)?|secret|api[-_ ]?key|token|credentials?)"
@@ -203,7 +203,7 @@ _RULES: tuple[_HintRule, ...] = (
             "not executable",
         ),
         pattern=re.compile(
-            r"\b(?:eacces|eperm|erofs|exit(?:ed)?(?:[ \t]+with)?[ \t_]+(?:code|status)[ \t]*[:=]?[ \t]*126)\b"
+            r"\b(?:eacces|eperm|erofs|exit(?:ed)?(?:[ \t]+with)?[ \t_]+(?:code|status)(?:[ \t]*[:=][ \t]*|[ \t]+)126)\b"
         ),
     ),
     _HintRule(
