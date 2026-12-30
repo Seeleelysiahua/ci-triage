@@ -26,9 +26,9 @@ _MSVC_ERR_RE = re.compile(
     re.IGNORECASE,
 )
 
-# MSVC linker: `foo.obj : error LNK2019: unresolved external symbol ...`
+# MSVC linker: `foo.obj : error LNK2019: unresolved external symbol ...` (strictly O(N))
 _MSVC_LNK_RE = re.compile(
-    r"^(?P<obj>[^\s:][^:]*?)\s*:\s*(?:fatal\s+)?error\s+(?P<code>LNK\d+)\s*:\s*(?P<msg>.+)$",
+    r"^(?P<obj>[^\s:][^:]*):\s*(?:fatal\s+)?error\s+(?P<code>LNK\d+)\s*:\s*(?P<msg>.+)$",
     re.IGNORECASE,
 )
 
@@ -71,7 +71,7 @@ class CppBuildParser(BaseParser):
                 or ".swift:" in text
             ):
                 has_swift_xcode = True
-            if _MSVC_ERR_RE.match(text) or _MSVC_LNK_RE.match(text):
+            if _MSVC_ERR_RE.match(text) or ("LNK" in text.upper() and _MSVC_LNK_RE.match(text)):
                 return 0.95
             if _CMAKE_ERR_RE.match(text):
                 score = max(score, 0.92)
@@ -201,7 +201,7 @@ class CppBuildParser(BaseParser):
                 continue
 
             # 4. MSVC linker error
-            lnk = _MSVC_LNK_RE.match(text)
+            lnk = _MSVC_LNK_RE.match(text) if "LNK" in text.upper() else None
             if lnk:
                 obj = lnk.group("obj").strip()
                 code = lnk.group("code").upper()
