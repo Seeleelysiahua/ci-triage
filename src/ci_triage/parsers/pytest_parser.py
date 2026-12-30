@@ -214,22 +214,35 @@ class PytestParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        session_match = _SESSION_RE.match
+        short_match = _SHORT_SUMMARY_RE.match
         for ll in log.lines:
             text = ll.text
-            if _SESSION_RE.match(text):
-                score = max(score, 0.7)
-            elif text.startswith("===") and (
-                " FAILURES " in text
-                or " ERRORS " in text
-                or " short test summary info " in text
-            ):
-                return 1.0
-            elif _SHORT_SUMMARY_RE.match(text) and "::" in text:
-                score = max(score, 0.9)
-            elif text.startswith("===") and text.endswith("===") and _parse_summary_footer(text) is not None:
-                score = max(score, 0.75)
-            elif text.startswith("ERROR collecting ") and ".py" in text:
-                score = max(score, 0.9)
+            if not text:
+                continue
+            ch = text[0]
+            if ch == "=":
+                if text.startswith("==="):
+                    if (
+                        " FAILURES " in text
+                        or " ERRORS " in text
+                        or " short test summary info " in text
+                    ):
+                        return 1.0
+                    if score < 0.75:
+                        if text.endswith("===") and _parse_summary_footer(text) is not None:
+                            score = 0.75
+                        elif score < 0.7 and "test session starts" in text and session_match(text):
+                            score = 0.7
+            elif ch == "F":
+                if score < 0.9 and text.startswith("FAILED") and "::" in text and short_match(text):
+                    score = 0.9
+            elif ch == "E":
+                if score < 0.9 and text.startswith("ERROR"):
+                    if ("::" in text and short_match(text)) or (
+                        text.startswith("ERROR collecting ") and ".py" in text
+                    ):
+                        score = 0.9
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

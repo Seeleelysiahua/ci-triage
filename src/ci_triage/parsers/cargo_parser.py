@@ -44,20 +44,38 @@ class CargoParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        rustc_err_match = _RUSTC_ERR_RE.match
+        test_hdr_match = _CARGO_TEST_HDR_RE.match
+        test_fail_match = _CARGO_TEST_FAIL_LINE_RE.match
+        test_result_match = _CARGO_TEST_RESULT_RE.match
+        rustc_loc_match = _RUSTC_LOC_RE.match
+        lead_chars = frozenset("e-t \t\r\n\v\f")
         for ll in log.lines:
             text = ll.text
-            if text.startswith("error[E") and _RUSTC_ERR_RE.match(text):
-                return 1.0
-            if _CARGO_TEST_HDR_RE.match(text):
-                return 1.0
-            if _CARGO_TEST_FAIL_LINE_RE.match(text):
-                score = max(score, 0.9)
-            elif _CARGO_TEST_RESULT_RE.match(text):
-                score = max(score, 0.85)
-            elif _RUSTC_LOC_RE.match(text) and ".rs:" in text:
-                score = max(score, 0.85)
-            elif text.startswith(("   Compiling ", "    Checking ", "    Finished ")):
-                score = max(score, 0.6)
+            if not text:
+                continue
+            ch = text[0]
+            if ch not in lead_chars and ch <= "\x7f":
+                continue
+            if ch == "e":
+                if text.startswith("error[E") and rustc_err_match(text):
+                    return 1.0
+            elif ch == "-":
+                if text.startswith("----") and test_hdr_match(text):
+                    return 1.0
+                if score < 0.85 and text.startswith("-->") and ".rs:" in text and rustc_loc_match(text):
+                    score = 0.85
+            elif ch == "t":
+                if score < 0.9 and text.startswith("test"):
+                    if "FAILED" in text and test_fail_match(text):
+                        score = 0.9
+                    elif score < 0.85 and text.startswith("test result:") and test_result_match(text):
+                        score = 0.85
+            else:
+                if score < 0.85 and "-->" in text and ".rs:" in text and rustc_loc_match(text):
+                    score = 0.85
+                elif score < 0.6 and ch == " " and text.startswith(("   Compiling ", "    Checking ", "    Finished ")):
+                    score = 0.6
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

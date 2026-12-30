@@ -5,7 +5,7 @@ from __future__ import annotations
 import re
 
 from ci_triage.folding import fold_context
-from ci_triage.models import CleanedLog, FailureItem, Location, LogLine
+from ci_triage.models import CleanedLog, FailureItem, Location
 from ci_triage.parsers.base import BaseParser
 
 # MSBuild / Roslyn compiler error with file location:
@@ -187,34 +187,63 @@ class DotnetParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        msbuild_file_match = _MSBUILD_FILE_ERR_RE.match
+        msbuild_proj_match = _MSBUILD_PROJ_ERR_RE.match
+        test_fail_match = _DOTNET_TEST_FAIL_RE.match
+        xunit_fail_match = _XUNIT_FAIL_RE.match
+        summary_match = _DOTNET_TEST_SUMMARY_RE.match
+        test_pass_match = _DOTNET_TEST_PASS_RE.match
+        banner_prefixes = (
+            "MSBuild version ",
+            "Determining projects to restore...",
+            "All projects are up-to-date for restore.",
+            "Test run for ",
+            "VSTest version ",
+            "Microsoft (R) Test Execution Command Line Tool",
+        )
+        lead_chars = frozenset("[FPXMDATVBS \t\r\n\v\f")
         for ll in log.lines:
             text = ll.text
-            if ": error " in text and (
-                _MSBUILD_FILE_ERR_RE.match(text) or _MSBUILD_PROJ_ERR_RE.match(text)
-            ):
+            if not text:
+                continue
+            if ": error " in text and (msbuild_file_match(text) or msbuild_proj_match(text)):
                 return 1.0
-            if "Failed " in text or "X " in text:
-                if _DOTNET_TEST_FAIL_RE.match(text):
+            ch = text[0]
+            if ch not in lead_chars and ch <= "\x7f":
+                continue
+            if ch == "[":
+                if text.startswith("[xUnit.net ") and xunit_fail_match(text):
                     return 1.0
-            if "[xUnit.net " in text and _XUNIT_FAIL_RE.match(text):
-                return 1.0
-            if text.startswith(("Failed!", "Passed!")) and _DOTNET_TEST_SUMMARY_RE.match(text):
-                return 0.95
-            if text.startswith(
-                (
-                    "MSBuild version ",
-                    "Determining projects to restore...",
-                    "All projects are up-to-date for restore.",
-                    "Test run for ",
-                    "VSTest version ",
-                    "Microsoft (R) Test Execution Command Line Tool",
-                )
-            ):
-                score = max(score, 0.8)
-            elif text.strip() == "Build FAILED.":
-                score = max(score, 0.75)
-            elif ("Passed " in text or "Skipped " in text) and _DOTNET_TEST_PASS_RE.match(text):
-                score = max(score, 0.7)
+            elif ch == "F":
+                if "[" in text and text.startswith("Failed ") and test_fail_match(text):
+                    return 1.0
+                if text.startswith("Failed!") and summary_match(text):
+                    return 0.95
+            elif ch == "P":
+                if text.startswith("Passed!") and summary_match(text):
+                    return 0.95
+                if score < 0.7 and "[" in text and text.startswith("Passed ") and test_pass_match(text):
+                    score = 0.7
+            elif ch == "X":
+                if "[" in text and text.startswith("X ") and test_fail_match(text):
+                    return 1.0
+            elif ch == " " or ch == "\t" or ch > "\x7f" or ch in "\r\n\v\f":
+                if "[" in text:
+                    if ("Failed " in text or "X " in text) and test_fail_match(text):
+                        return 1.0
+                    if score < 0.7 and ("Passed " in text or "Skipped " in text) and test_pass_match(text):
+                        score = 0.7
+                elif score < 0.75 and "Build FAILED." in text and text.strip() == "Build FAILED.":
+                    score = 0.75
+            elif ch in "MDATV":
+                if score < 0.8 and text.startswith(banner_prefixes):
+                    score = 0.8
+            elif ch == "B":
+                if score < 0.75 and text.strip() == "Build FAILED.":
+                    score = 0.75
+            elif ch == "S":
+                if score < 0.7 and "[" in text and text.startswith("Skipped ") and test_pass_match(text):
+                    score = 0.7
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

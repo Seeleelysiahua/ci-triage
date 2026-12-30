@@ -138,20 +138,42 @@ class JestParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        bullet_match = _JEST_BULLET_RE.match
+        vitest_fail_match = _VITEST_FAIL_BLOCK_RE.match
+        vitest_section_match = _VITEST_SECTION_RE.match
+        jest_fail_suite_match = _JEST_FAIL_SUITE_RE.match
+        jest_summary_match = _JEST_SUMMARY_RE.match
+        lead_chars = frozenset("●FT⎯─=- \t\r\n\v\f")
         for ll in log.lines:
             text = ll.text
-            if _JEST_BULLET_RE.match(text):
-                return 1.0
-            if _VITEST_FAIL_BLOCK_RE.match(text) or _VITEST_SECTION_RE.match(text):
-                return 1.0
-            if _JEST_FAIL_SUITE_RE.match(text):
-                score = max(score, 0.9)
-            elif _JEST_SUMMARY_RE.match(text):
-                score = max(score, 0.8)
-            elif text.lstrip().startswith("Test Files") and ("failed" in text or "passed" in text):
-                score = max(score, 0.8)
-            elif "expect(received)" in text:
-                score = max(score, 0.85)
+            if not text:
+                continue
+            ch = text[0]
+            if ch in lead_chars or ch > "\x7f":
+                if "●" in text and bullet_match(text):
+                    return 1.0
+                if "FAIL" in text:
+                    if ">" in text and vitest_fail_match(text):
+                        return 1.0
+                    if jest_fail_suite_match(text):
+                        if score < 0.9:
+                            score = 0.9
+                        continue
+                if ch in "⎯─=-" and "Failed " in text and vitest_section_match(text):
+                    return 1.0
+                if score < 0.85 and "Test " in text and (
+                    ("Test Suites:" in text and jest_summary_match(text))
+                    or (
+                        "Test Files" in text
+                        and text.lstrip().startswith("Test Files")
+                        and ("failed" in text or "passed" in text)
+                    )
+                ):
+                    if score < 0.8:
+                        score = 0.8
+                    continue
+            if score < 0.85 and "expect(received)" in text:
+                score = 0.85
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

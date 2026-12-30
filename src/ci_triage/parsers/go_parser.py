@@ -43,6 +43,9 @@ def _is_go_runtime(path: str) -> bool:
     return any(h in path for h in _GO_RUNTIME_HINTS)
 
 
+_GO_LEAD_CHARS = frozenset("F=op")
+
+
 class GoParser(BaseParser):
     """Parser for Go compiler errors, `go test` failures, and runtime panics."""
 
@@ -54,18 +57,33 @@ class GoParser(BaseParser):
         score = 0.0
         for ll in log.lines:
             text = ll.text
-            if _GO_FAIL_RE.match(text):
-                return 1.0
-            if _GO_PKG_FAIL_RE.match(text):
-                return 0.95
-            if _GO_COMPILE_ERR_RE.match(text):
+            if not text:
+                continue
+            if "---" in text:
+                if "FAIL:" in text and _GO_FAIL_RE.match(text):
+                    return 1.0
+                if ("PASS:" in text or "SKIP:" in text) and _GO_PASS_RE.match(text):
+                    score = max(score, 0.75)
+                    continue
+            c = text[0]
+            if c in _GO_LEAD_CHARS:
+                if c == "F":
+                    if text.startswith("FAIL\t") and _GO_PKG_FAIL_RE.match(text):
+                        return 0.95
+                elif c == "=":
+                    if text.startswith("=== RUN") and _GO_RUN_RE.match(text):
+                        score = max(score, 0.75)
+                        continue
+                elif c == "o":
+                    if text.startswith("ok") and "\t" in text and _GO_OK_RE.match(text):
+                        score = max(score, 0.65)
+                        continue
+                elif c == "p":
+                    if text.startswith("panic:") and _GO_PANIC_RE.match(text):
+                        score = max(score, 0.5)
+                        continue
+            if ".go:" in text and _GO_COMPILE_ERR_RE.match(text):
                 score = max(score, 0.9)
-            elif _GO_RUN_RE.match(text) or _GO_PASS_RE.match(text):
-                score = max(score, 0.75)
-            elif _GO_OK_RE.match(text):
-                score = max(score, 0.65)
-            elif _GO_PANIC_RE.match(text):
-                score = max(score, 0.5)
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:

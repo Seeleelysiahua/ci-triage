@@ -76,6 +76,10 @@ def _extract_location_from_window(lines: list[LogLine]) -> Location | None:
     return None
 
 
+_GENERIC_COLON_LEAD_CHARS = frozenset("ABCDEFGHIJKLMNOPQRSTUVWXYZ[fpCm \t\r\n\v\f")
+_GENERIC_NOCOLON_LEAD_CHARS = frozenset("EFC[ \t\r\n\v\f")
+
+
 class GenericParser(BaseParser):
     """Heuristic fallback parser for unknown build/test frameworks."""
 
@@ -84,6 +88,8 @@ class GenericParser(BaseParser):
     is_fallback = True
 
     def detect(self, log: CleanedLog) -> float:
+        colon_lead = _GENERIC_COLON_LEAD_CHARS
+        nocolon_lead = _GENERIC_NOCOLON_LEAD_CHARS
         for ll in log.lines:
             raw = ll.text
             if not raw:
@@ -92,6 +98,20 @@ class GenericParser(BaseParser):
                 text = raw.strip()
                 if text and not _BENIGN_RE.search(text):
                     return 0.8
+                continue
+
+            has_colon = ":" in raw
+            c0 = raw[0]
+            if not has_colon:
+                if c0 not in nocolon_lead and c0.isascii() and "x" not in raw and "X" not in raw:
+                    continue
+            elif (
+                c0 not in colon_lead
+                and c0.isascii()
+                and "x" not in raw
+                and "X" not in raw
+                and raw.count(":") < 3
+            ):
                 continue
 
             low = raw.lower()
@@ -112,15 +132,14 @@ class GenericParser(BaseParser):
                 continue
 
             if (
-                (":" in text and "." in text and _FILE_LOC_ERR_RE.match(text))
-                or (text.startswith("CMake Error at ") and _CMAKE_ERR_RE.match(text))
-                or (text.startswith("make") and "***" in text and _MAKE_ERR_RE.match(text))
+                (has_colon and "." in text and _FILE_LOC_ERR_RE.match(text))
+                or (has_colon and text.startswith("CMake Error at ") and _CMAKE_ERR_RE.match(text))
+                or (has_colon and text.startswith("make") and "***" in text and _MAKE_ERR_RE.match(text))
                 or ("exit" in low and _NONZERO_EXIT_RE.search(text))
                 or (
                     (
                         text.startswith(_GENERIC_ERR_PREFIXES)
-                        or "Error:" in text
-                        or "Exception:" in text
+                        or (has_colon and ("Error:" in text or "Exception:" in text))
                     )
                     and _GENERIC_ERR_RE.match(text)
                 )

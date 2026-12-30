@@ -92,6 +92,9 @@ def _match_dart_analyzer_err(text: str) -> tuple[str, str, int, int, str | None]
     return None
 
 
+_DETECT_LEAD_CHARS = frozenset("=eS0123456789")
+
+
 class ElixirDartParser(BaseParser):
     """Multi-framework parser for Elixir (ExUnit/mix) and Dart/Flutter CI logs."""
 
@@ -101,22 +104,63 @@ class ElixirDartParser(BaseParser):
 
     def detect(self, log: CleanedLog) -> float:
         score = 0.0
+        lead_chars = _DETECT_LEAD_CHARS
+
         for ll in log.lines:
-            text = ll.text.strip()
-            if not text:
+            raw = ll.text
+            if not raw:
                 continue
-            if _match_exunit_fail_hdr(text) is not None or _ELIXIR_COMPILE_HDR_RE.match(text):
-                score = max(score, 0.95)
-            elif _EXUNIT_SUMMARY_FAIL_RE.match(text):
-                score = max(score, 0.90)
-            elif _EXUNIT_SUMMARY_OK_RE.match(text):
-                score = max(score, 0.35)
-            elif _match_dart_test_fail(text) is not None or _match_dart_analyzer_err(text) is not None:
-                score = max(score, 0.95)
-            elif text == "Some tests failed.":
-                score = max(score, 0.70)
-            elif _DART_ALL_PASSED_RE.match(text):
-                score = max(score, 0.35)
+            c0 = raw[0]
+            if c0 in lead_chars:
+                text = raw.rstrip()
+            elif c0.isascii():
+                if c0 not in " \t\r\n\v\f":
+                    continue
+                text = raw.strip()
+                if not text:
+                    continue
+                c0 = text[0]
+                if c0 not in lead_chars and (c0.isascii() or not c0.isdigit()):
+                    continue
+            else:
+                text = raw.strip()
+                if not text:
+                    continue
+                c0 = text[0]
+                if c0 not in lead_chars and (c0.isascii() or not c0.isdigit()):
+                    continue
+
+            if c0 == "=":
+                if (
+                    text.startswith("==")
+                    and "Compilation error in file" in text
+                    and _ELIXIR_COMPILE_HDR_RE.match(text)
+                ):
+                    return 0.95
+            elif c0 == "e":
+                if (
+                    text.startswith("error")
+                    and ".dart:" in text
+                    and _match_dart_analyzer_err(text) is not None
+                ):
+                    return 0.95
+            elif c0 == "S":
+                if text == "Some tests failed.":
+                    if score < 0.70:
+                        score = 0.70
+            else:
+                if text.endswith(")") and _match_exunit_fail_hdr(text) is not None:
+                    return 0.95
+                if text.endswith("[E]") and ".dart:" in text and _match_dart_test_fail(text) is not None:
+                    return 0.95
+                if "failure" in text and "test" in text:
+                    if score < 0.90 and _EXUNIT_SUMMARY_FAIL_RE.match(text):
+                        score = 0.90
+                    elif score < 0.35 and _EXUNIT_SUMMARY_OK_RE.match(text):
+                        score = 0.35
+                elif score < 0.35 and text.endswith("All tests passed!") and _DART_ALL_PASSED_RE.match(text):
+                    score = 0.35
+
         return score
 
     def parse(self, log: CleanedLog, *, max_context: int = 8) -> list[FailureItem]:

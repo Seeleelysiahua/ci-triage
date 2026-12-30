@@ -27,11 +27,11 @@ _ESLINT_FILE_RE = re.compile(
 )
 # ESLint stylish diagnostic line: "  42:15  error  'x' is unused  @typescript-eslint/no-unused-vars"
 _ESLINT_DIAG_RE = re.compile(
-    r"^\s+(?P<line>\d+):(?P<col>\d+)\s+(?P<sev>error|warning)\s+(?P<msg>.+?)\s{2,}(?P<rule>[@a-z0-9_/-]+)\s*$"
+    r"^\s++(?P<line>\d+):(?P<col>\d+)\s++(?P<sev>error|warning)\s++(?P<msg>\S(?:.*\S)?)\s{2,}+(?P<rule>[@a-z0-9_/-]+)\s*+$"
 )
 # ESLint compact format: "src/App.tsx: line 42, col 15, Error - 'x' is unused (no-unused-vars)"
 _ESLINT_COMPACT_RE = re.compile(
-    r"^(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*): line (?P<line>\d+), col (?P<col>\d+), Error - (?P<msg>.+?)(?:\s+\((?P<rule>[^)]+)\))?\s*$"
+    r"^(?P<file>(?:[A-Za-z]:)?[^\s:][^:]*): line (?P<line>\d+), col (?P<col>\d+), Error - \s*+(?P<msg>\S(?:.*?\S)?)(?:\s++\((?P<rule>[^()]+)\))?\s*$"
 )
 _ESLINT_SUMMARY_RE = re.compile(r"^[✖×]\s+\d+\s+problems?\s+\(\d+\s+errors?,\s+\d+\s+warnings?\)")
 
@@ -47,16 +47,29 @@ class LinterParser(BaseParser):
         score = 0.0
         for ll in log.lines:
             text = ll.text
-            if _RUFF_CONCISE_RE.match(text):
+            if not text:
+                continue
+            if ".py" in text:
+                if (".py:" in text or ".pyi:" in text) and _RUFF_CONCISE_RE.match(text):
+                    return 0.95
+                if "-->" in text and _RUFF_LOC_RE.match(text):
+                    return 0.95
+            c = text[0]
+            if (c <= " " or c > "~") and c.isspace():
+                if (
+                    ":" in text
+                    and ("error" in text or "warning" in text)
+                    and _ESLINT_DIAG_RE.match(text)
+                ):
+                    return 0.95
+            elif c == "✖" or c == "×":
+                if _ESLINT_SUMMARY_RE.match(text):
+                    return 0.95
+            elif c == "F":
+                if text.startswith("Found") and _RUFF_FOUND_RE.match(text):
+                    score = max(score, 0.7)
+            if ", Error - " in text and ": line " in text and _ESLINT_COMPACT_RE.match(text):
                 return 0.95
-            if _ESLINT_DIAG_RE.match(text) or _ESLINT_COMPACT_RE.match(text):
-                return 0.95
-            if _ESLINT_SUMMARY_RE.match(text):
-                return 0.95
-            if _RUFF_LOC_RE.match(text):
-                return 0.95
-            if _RUFF_FOUND_RE.match(text):
-                score = max(score, 0.7)
 
         if score == 0.0:
             for _ln, cmd, _grp in log.commands:
