@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.8.0" in proc.stdout
+    assert b"ci-triage 0.9.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -70,6 +70,9 @@ def test_e2e_version_flag() -> None:
         ("infra/helm_k8s_fail.log", "helm", 1),
         ("e2e_web/playwright_fail.log", "playwright", 1),
         ("e2e_web/cypress_fail.log", "cypress", 1),
+        ("junit/multi_suite_fail.xml", "junit", 1),
+        ("lint_ext/shellcheck_hadolint_fail.log", "shellcheck", 1),
+        ("lint_ext/biome_fail.log", "biome", 1),
         ("generic/cmake_make_failure_noisy.log", "cpp", 1),
         ("generic/shell_deploy_failure.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
@@ -171,7 +174,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.8.0"
+    assert run["tool"]["driver"]["version"] == "0.9.0"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]
@@ -423,3 +426,37 @@ def test_e2e_v080_archives_redact_codeowners_and_e2e_aliases(tmp_path: Path) -> 
     p_pw = _run_cli(["analyze", "-", "--framework", "playwright", "--format", "json"], stdin_bytes=cy_bytes)
     assert p_pw.returncode == 0
     assert json.loads(p_pw.stdout.decode("utf-8"))["failures"] == []
+
+
+def test_e2e_v090_chat_history_junit_and_lint_ext(tmp_path: Path) -> None:
+    log_path = str(FIXTURES / "pytest" / "gha_multi_failure_noisy.log")
+
+    # 1. Slack & Discord webhook payload formatters
+    p_sl = _run_cli(["analyze", log_path, "--format", "slack"])
+    assert p_sl.returncode == 1
+    sl_data = json.loads(p_sl.stdout.decode("utf-8"))
+    assert "blocks" in sl_data and len(sl_data["blocks"]) >= 2
+
+    p_dc = _run_cli(["analyze", log_path, "--format", "discord"])
+    assert p_dc.returncode == 1
+    dc_data = json.loads(p_dc.stdout.decode("utf-8"))
+    assert "embeds" in dc_data and len(dc_data["embeds"]) == 1
+
+    # 2. Local SQLite history (`record` + `history`)
+    db_path = tmp_path / "hist.db"
+    p_rec1 = _run_cli(["record", log_path, "--db", str(db_path), "--branch", "main", "--commit", "aaa111"])
+    assert p_rec1.returncode == 1
+    p_rec2 = _run_cli(["record", log_path, "--db", str(db_path), "--branch", "main", "--commit", "bbb222"])
+    assert p_rec2.returncode == 1
+    p_hist = _run_cli(["history", "--db", str(db_path), "--branch", "main", "--format", "json"])
+    assert p_hist.returncode == 0
+    hdata = json.loads(p_hist.stdout.decode("utf-8"))
+    assert hdata["summary"]["total_runs"] == 2
+    assert len(hdata["top_recurring_failures"]) >= 1
+
+    # 3. Strict alias scoping: `--framework hadolint` on mixed shellcheck/hadolint fixture
+    sc_hd = (FIXTURES / "lint_ext" / "shellcheck_hadolint_fail.log").read_bytes()
+    p_hd = _run_cli(["analyze", "-", "--framework", "hadolint", "--format", "json"], stdin_bytes=sc_hd)
+    assert p_hd.returncode == 1
+    hd_data = json.loads(p_hd.stdout.decode("utf-8"))
+    assert hd_data["failures"] and all(f["framework"] == "hadolint" for f in hd_data["failures"])

@@ -12,7 +12,9 @@ from ci_triage.models import FailureItem
 
 DEFAULT_CONFIG_FILENAME = ".ci-triage.toml"
 PYPROJECT_FILENAME = "pyproject.toml"
-VALID_FORMATS = frozenset({"text", "json", "markdown", "sarif", "html", "junit", "gha"})
+VALID_FORMATS = frozenset(
+    {"text", "json", "markdown", "sarif", "html", "junit", "gha", "slack", "discord"}
+)
 
 
 @dataclass(slots=True)

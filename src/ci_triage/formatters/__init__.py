@@ -2,6 +2,12 @@
 
 from __future__ import annotations
 
+from ci_triage.formatters.chat_fmt import (
+    format_analysis_discord,
+    format_analysis_slack,
+    format_batch_slack,
+    format_diff_slack,
+)
 from ci_triage.formatters.gha_annotations import (
     format_analysis_gha,
     format_diff_gha,
@@ -61,6 +67,10 @@ def format_analysis_report(
         return format_analysis_junit(report)
     if fmt == "gha":
         return format_analysis_gha(report)
+    if fmt == "slack":
+        return format_analysis_slack(report)
+    if fmt == "discord":
+        return format_analysis_discord(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
@@ -81,6 +91,8 @@ def format_diff_report(
         return format_diff_html(report)
     if fmt == "gha":
         return format_diff_gha(report)
+    if fmt == "slack":
+        return format_diff_slack(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
@@ -103,6 +115,7 @@ def format_trend_report(
 
 
 __all__ = [
+    "format_analysis_discord",
     "format_analysis_gha",
     "format_analysis_html",
     "format_analysis_json",
@@ -110,14 +123,17 @@ __all__ = [
     "format_analysis_markdown",
     "format_analysis_report",
     "format_analysis_sarif",
+    "format_analysis_slack",
     "format_analysis_text",
     "format_batch_html",
     "format_batch_junit",
+    "format_batch_slack",
     "format_diff_gha",
     "format_diff_html",
     "format_diff_json",
     "format_diff_markdown",
     "format_diff_report",
+    "format_diff_slack",
     "format_diff_text",
     "format_failure_diff_gha",
     "format_failure_diff_html",

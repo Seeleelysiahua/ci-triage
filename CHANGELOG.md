@@ -7,7 +7,21 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-- Holding formal `v1.0.0` release for maintainer final sign-off.
+- Holding formal `v1.0.0` release for maintainer final sign-off (see [`docs/V1_CHECKLIST.md`](docs/V1_CHECKLIST.md)).
+
+## [0.9.0] - 2026-12-30
+
+### Added
+
+- **Slack Block Kit & Discord Embed Payload Formatters (`--format slack`, `--format discord`, `src/ci_triage/formatters/chat_fmt.py`)**: Zero-network, deterministic webhook-ready JSON payloads for `analyze` (Slack & Discord), `diff` (Slack), and `batch` (Slack), wired into `cli.py`, `gha analyze`/`diff`, and `.ci-triage.toml` `VALID_FORMATS`.
+- **Local SQLite Run History & Recurring-Failure Analytics (`src/ci_triage/history.py`, `ci-triage record`, `ci-triage history`)**: Zero-dependency `sqlite3` persistence (`.ci-triage/history.db`) tracking runs, failure occurrences, and recurring fingerprint hotspots across `text`, `json`, and `markdown` outputs.
+- **Native JUnit XML Failure Parser (`junit`, aliases `junit-xml`, `xunit-xml`, priority 92)**: Directly triages `<testsuite>` / `<testcase>` `<failure>` and `<error>` elements (including nested suites) via `ci-triage analyze` and `batch`.
+- **ShellCheck, Hadolint & Biome Parser (`lint-ext`, aliases `shellcheck`, `biome`, `hadolint`, priority 80)**: Extracts ShellCheck (TTY & GCC), Hadolint (Dockerfile lint), and Biome diagnostics with strict sub-framework alias scoping, bringing the built-in registry to **21 parsers**.
+- **Pre-1.0 Documentation Suite (`docs/ARCHITECTURE.md`, `docs/PARSERS.md`, `docs/V1_CHECKLIST.md`)**: Complete architecture overview, 21-parser reference & contributor guide, and maintainer `v1.0.0` sign-off checklist.
+
+### Security & Quality
+
+- Completed `v0.8.0` adversarial security, ReDoS, bomb/traversal, and redaction audit (`tests/test_v080_fuzz_and_security.py`, 41 tests): verified zero P0/P1 issues across `io_utils.py`, `codeowners.py`, `redact.py`, `e2e_web_parser.py`, and `platform_ci_ext.py`.
 
 ## [0.8.0] - 2026-12-30
 

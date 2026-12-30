@@ -654,6 +654,10 @@ def format_batch_report(
         from ci_triage.formatters.junit_fmt import format_batch_junit
 
         return format_batch_junit(report)
+    if fmt == "slack":
+        from ci_triage.formatters.chat_fmt import format_batch_slack
+
+        return format_batch_slack(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 

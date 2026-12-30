@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<testsuites name="monorepo" tests="9" failures="3" errors="1" skipped="1" time="12.481">
+  <testsuite name="backend" tests="5" failures="2" errors="1" skipped="1" time="7.201">
+    <testsuite name="backend.billing" tests="3" failures="1" errors="1" skipped="0" time="4.100">
+      <testcase classname="tests.test_billing.TestInvoice" name="test_total_with_tax" time="0.031">
+        <failure message="assert 107.0 == 108.0" type="AssertionError">Traceback (most recent call last):
+  File "/app/tests/test_billing.py", line 18, in test_total_with_tax
+    assert invoice.total() == 108.0
+  File "/app/src/billing/invoice.py", line 77, in total
+    return round(self._subtotal * (1 + self.rate), 2)
+AssertionError: assert 107.0 == 108.0</failure>
+      </testcase>
+      <testcase classname="tests.test_billing.TestInvoice" name="test_currency_roundtrip" time="0.012"/>
+      <testcase classname="tests.test_billing.TestGateway" name="test_charge_timeout" time="3.900">
+        <error message="Connection to payments.internal timed out" type="TimeoutError">Traceback (most recent call last):
+  File "/app/tests/test_billing.py", line 52, in test_charge_timeout
+    gateway.charge(card, 500)
+  File "/app/src/billing/gateway.py", line 140, in charge
+    raise TimeoutError("Connection to payments.internal timed out")
+TimeoutError: Connection to payments.internal timed out</error>
+      </testcase>
+    </testsuite>
+    <testcase classname="tests.test_auth" name="test_login_ok" time="0.020"/>
+    <testcase classname="tests.test_auth" name="test_login_ldap" time="0.000">
+      <skipped message="LDAP server not available"/>
+    </testcase>
+    <testcase classname="tests.test_auth" name="test_token_expiry" time="0.045">
+      <failure type="KeyError">Traceback (most recent call last):
+  File "/app/tests/test_auth.py", line 33, in test_token_expiry
+    claims = decode(token)["exp"]
+KeyError: 'exp'</failure>
+    </testcase>
+  </testsuite>
+  <testsuite name="frontend" tests="4" failures="1" errors="0" skipped="0" time="5.280">
+    <testcase classname="Cart component" name="renders empty state" time="0.120"/>
+    <testcase classname="Cart component" name="updates quantity" time="0.210"/>
+    <testcase classname="Cart component" name="applies discount code" time="0.330">
+      <failure message="expect(received).toBe(expected)" type="Error">Error: expect(received).toBe(expected) // Object.is equality
+
+Expected: 90
+Received: 100
+    at Object.toBe (/repo/node_modules/expect/build/matchers.js:120:20)
+    at Object.&lt;anonymous&gt; (/repo/web/src/Cart.test.tsx:57:31)
+    at processTicksAndRejections (node:internal/process/task_queues:95:5)</failure>
+    </testcase>
+    <testcase classname="Cart component" name="persists to storage" time="0.050"/>
+  </testsuite>
+</testsuites>

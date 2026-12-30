@@ -24,6 +24,12 @@ from ci_triage.formatters import (
 )
 from ci_triage.gha import GhCliError, fetch_gha_run_log, list_gha_run_ids
 from ci_triage.hints import summarize_hints
+from ci_triage.history import (
+    DEFAULT_HISTORY_DB,
+    format_history_report,
+    query_history,
+    record_run,
+)
 from ci_triage.introspect import (
     format_parsers_json,
     format_parsers_text,
@@ -101,7 +107,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     analyze_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "sarif", "html", "junit", "gha"),
+        choices=("text", "json", "markdown", "sarif", "html", "junit", "gha", "slack", "discord"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -175,7 +181,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     diff_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html", "gha"),
+        choices=("text", "json", "markdown", "html", "gha", "slack"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -296,7 +302,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gha_analyze_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "sarif", "html", "junit", "gha"),
+        choices=("text", "json", "markdown", "sarif", "html", "junit", "gha", "slack", "discord"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -340,7 +346,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gha_diff_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html", "gha"),
+        choices=("text", "json", "markdown", "html", "gha", "slack"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -445,7 +451,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     batch_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html", "junit"),
+        choices=("text", "json", "markdown", "html", "junit", "slack"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -512,6 +518,30 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Target shell.",
     )
 
+    # Subcommand 11: record (persist run to local SQLite history)
+    rec_p = subparsers.add_parser(
+        "record",
+        help="Analyze a log and persist run summary & failure fingerprints to local SQLite history.",
+    )
+    rec_p.add_argument("file", nargs="?", default=None, help="Path to log file or '-' for stdin.")
+    rec_p.add_argument("--db", default=str(DEFAULT_HISTORY_DB), help="SQLite history DB path.")
+    rec_p.add_argument("--branch", default=None, help="Git branch name to tag this run with.")
+    rec_p.add_argument("--commit", default=None, help="Git commit SHA to tag this run with.")
+    rec_p.add_argument("--framework", default="auto")
+    rec_p.add_argument("--config", default=None)
+
+    # Subcommand 12: history (query local SQLite run & recurring failure history)
+    hist_p = subparsers.add_parser(
+        "history",
+        help="Query local SQLite CI run history, pass rate, and top recurring failure fingerprints.",
+    )
+    hist_p.add_argument("--db", default=str(DEFAULT_HISTORY_DB), help="SQLite history DB path.")
+    hist_p.add_argument("--limit", type=int, default=20, help="Maximum recent runs to display.")
+    hist_p.add_argument("--branch", default=None, help="Filter history by git branch.")
+    hist_p.add_argument("--format", choices=("text", "json", "markdown"), default="text")
+    hist_p.add_argument("--color", action="store_true")
+    hist_p.add_argument("--no-color", action="store_true")
+
     return parser
 
 
@@ -541,7 +571,9 @@ def _run_analyze(args: argparse.Namespace) -> int:
         cfg.context if cfg.context is not None else 8
     )
     fmt = _resolve_format(
-        args.format, cfg, ("text", "json", "markdown", "sarif", "html", "junit", "gha")
+        args.format,
+        cfg,
+        ("text", "json", "markdown", "sarif", "html", "junit", "gha", "slack", "discord"),
     )
 
     if max_failures < 0:
@@ -623,7 +655,7 @@ def _run_diff(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha", "slack"))
 
     try:
         base_bytes, base_src = _read_input(args.baseline)
@@ -705,7 +737,9 @@ def _run_gha(args: argparse.Namespace) -> int:
             cfg.context if cfg.context is not None else 8
         )
         fmt = _resolve_format(
-            args.format, cfg, ("text", "json", "markdown", "sarif", "html", "junit", "gha")
+            args.format,
+            cfg,
+            ("text", "json", "markdown", "sarif", "html", "junit", "gha", "slack", "discord"),
         )
 
         if max_failures < 0 or context < 0:
@@ -757,7 +791,9 @@ def _run_gha(args: argparse.Namespace) -> int:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
-        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
+        fmt = _resolve_format(
+            args.format, cfg, ("text", "json", "markdown", "html", "gha", "slack")
+        )
         report = diff_texts(
             base_bytes,
             curr_bytes,
@@ -911,7 +947,7 @@ def _run_batch(args: argparse.Namespace) -> int:
         print("ci-triage: error: --max-failures and --context must be >= 0", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "junit"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "junit", "slack"))
     try:
         report = analyze_batch(
             args.targets,
@@ -971,6 +1007,50 @@ def _run_completion(args: argparse.Namespace) -> int:
     return EXIT_OK
 
 
+def _run_record(args: argparse.Namespace) -> int:
+    try:
+        cfg = load_config(args.config)
+        raw_bytes, source = _read_input(args.file)
+        report = analyze_text(
+            raw_bytes,
+            source=source,
+            framework=args.framework,
+            ignore_patterns=cfg.ignore_patterns,
+            custom_rules=cfg.custom_rules,
+        )
+        run_id = record_run(
+            report,
+            db_path=Path(args.db),
+            branch=args.branch,
+            commit_sha=args.commit,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    print(
+        f"Recorded run #{run_id} ({report.status}, {report.summary.unique_failures} unique failures) -> {args.db}"
+    )
+    return EXIT_FAILURES_FOUND if report.status == "failed" else EXIT_OK
+
+
+def _run_history(args: argparse.Namespace) -> int:
+    if args.limit < 0:
+        print("ci-triage: error: --limit must be >= 0", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    try:
+        data = query_history(
+            db_path=Path(args.db),
+            limit=args.limit,
+            branch=args.branch,
+        )
+    except (OSError, ValueError) as exc:
+        print(f"ci-triage: error: {exc}", file=sys.stderr)
+        return EXIT_CLI_ERROR
+    use_color = _should_use_color(args.no_color, args.color)
+    print(format_history_report(data, fmt=args.format, color=use_color))
+    return EXIT_OK
+
+
 def main(argv: Sequence[str] | None = None) -> int:
     """CLI entrypoint returning POSIX exit code."""
     parser = _build_parser()
@@ -1004,6 +1084,10 @@ def main(argv: Sequence[str] | None = None) -> int:
         return _run_init(args)
     if args.subcommand == "completion":
         return _run_completion(args)
+    if args.subcommand == "record":
+        return _run_record(args)
+    if args.subcommand == "history":
+        return _run_history(args)
 
     parser.print_help(sys.stderr)
     return EXIT_CLI_ERROR
