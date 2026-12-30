@@ -28,7 +28,7 @@ inputs:
     required: false
     default: ""
   format:
-    description: "Output report format ('markdown', 'text', 'json', 'sarif', 'html', 'junit', or 'gha')."
+    description: "Output report format: markdown | text | json | sarif | html | junit | gha | slack | discord ('slack' is supported by analyze, diff, and batch; 'discord' by analyze)."
     required: false
     default: "markdown"
   framework:
@@ -87,6 +87,26 @@ inputs:
     description: "Python version to install and run ci-triage with (>=3.11)."
     required: false
     default: "3.12"
+  hints:
+    description: "Append deterministic remediation hints ('--hints') in 'analyze' mode ('true' or 'false')."
+    required: false
+    default: "false"
+  redact:
+    description: "Redact secrets, tokens, and credentials ('--redact') from extracted failures in 'analyze' mode ('true' or 'false')."
+    required: false
+    default: "false"
+  codeowners:
+    description: "Route failures to CODEOWNERS teams in 'analyze' mode: 'auto' for auto-discovery, or a path to a CODEOWNERS file. Empty disables routing."
+    required: false
+    default: ""
+  chat-format:
+    description: "Also write a chat webhook JSON payload file in 'analyze', 'diff', or 'batch' mode: 'slack' or 'discord' ('discord' is analyze only). No network calls are made; pass the file to your own webhook step."
+    required: false
+    default: ""
+  chat-output:
+    description: "Output path for the chat payload file when 'chat-format' is set (defaults to $RUNNER_TEMP/ci-triage-chat.json)."
+    required: false
+    default: ""
 
 outputs:
   status:
@@ -98,6 +118,9 @@ outputs:
   junit-file:
     description: "Path to the exported JUnit XML file (when 'junit-output' is set or format is 'junit')."
     value: ${{ steps.triage.outputs.junit-file }}
+  chat-payload-file:
+    description: "Path to the generated Slack/Discord JSON payload file (when 'chat-format' is set or format is 'slack'/'discord')."
+    value: ${{ steps.triage.outputs.chat-payload-file }}
 
 runs:
   using: "composite"
@@ -132,6 +155,11 @@ runs:
         INPUT_JUNIT_OUTPUT: ${{ inputs.junit-output }}
         INPUT_POST_SUMMARY: ${{ inputs.post-summary }}
         INPUT_POST_PR_COMMENT: ${{ inputs.post-pr-comment }}
+        INPUT_HINTS: ${{ inputs.hints }}
+        INPUT_REDACT: ${{ inputs.redact }}
+        INPUT_CODEOWNERS: ${{ inputs.codeowners }}
+        INPUT_CHAT_FORMAT: ${{ inputs.chat-format }}
+        INPUT_CHAT_OUTPUT: ${{ inputs.chat-output }}
       run: |
         set -euo pipefail
 
@@ -143,13 +171,24 @@ runs:
           junit)    EXT="xml" ;;
           gha)      EXT="txt" ;;
           text)     EXT="txt" ;;
+          slack)    EXT="json" ;;
+          discord)  EXT="json" ;;
           *)
-            echo "::error::Unsupported format '${INPUT_FORMAT}'. Expected markdown, text, json, sarif, html, junit, or gha."
+            echo "::error::Unsupported format '${INPUT_FORMAT}'. Expected markdown, text, json, sarif, html, junit, gha, slack, or discord."
+            exit 2
+            ;;
+        esac
+
+        case "${INPUT_CHAT_FORMAT:-}" in
+          ""|slack|discord) ;;
+          *)
+            echo "::error::Unsupported chat-format '${INPUT_CHAT_FORMAT}'. Expected slack or discord."
             exit 2
             ;;
         esac
 
         TEMP_DIR="${RUNNER_TEMP:-/tmp}"
+        CHAT_FILE=""
         REPORT_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-report.${EXT}"
         MARKDOWN_FILE=""
         JUNIT_FILE=""
@@ -241,6 +280,35 @@ runs:
           fi
         }
 
+        emit_chat_payload() {
+          if [[ -n "${INPUT_CHAT_FORMAT:-}" ]]; then
+            if [[ "${INPUT_CHAT_FORMAT}" == "discord" && "${INPUT_MODE}" != "analyze" ]]; then
+              echo "::warning::chat-format 'discord' is only supported in 'analyze' mode; skipping chat payload for mode '${INPUT_MODE}'."
+              return 0
+            fi
+            local target="${INPUT_CHAT_OUTPUT:-}"
+            if [[ -z "${target}" ]]; then
+              target="${TEMP_DIR}/ci-triage-chat.json"
+            fi
+            mkdir -p "$(dirname -- "${target}")"
+            if [[ "${INPUT_FORMAT}" == "${INPUT_CHAT_FORMAT}" ]]; then
+              cp "${REPORT_FILE}" "${target}"
+            else
+              local sub_rc=0
+              set +e
+              ci-triage "$@" --format "${INPUT_CHAT_FORMAT}" > "${target}"
+              sub_rc=$?
+              set -e
+              if [[ "${sub_rc}" -ge 2 ]]; then
+                exit "${sub_rc}"
+              fi
+            fi
+            CHAT_FILE="${target}"
+          elif [[ "${INPUT_FORMAT}" == "slack" || "${INPUT_FORMAT}" == "discord" ]]; then
+            CHAT_FILE="${REPORT_FILE}"
+          fi
+        }
+
         if [[ "${INPUT_MODE}" == "analyze" ]]; then
           if [[ -z "${INPUT_LOG_FILE}" ]]; then
             echo "::error::'log-file' input is required when mode is 'analyze'."
@@ -248,6 +316,19 @@ runs:
           fi
 
           common_args=(analyze "${INPUT_LOG_FILE}")
+          if [[ "${INPUT_HINTS:-false}" == "true" ]]; then
+            common_args+=(--hints)
+          fi
+          if [[ "${INPUT_REDACT:-false}" == "true" ]]; then
+            common_args+=(--redact)
+          fi
+          if [[ -n "${INPUT_CODEOWNERS:-}" ]]; then
+            if [[ "${INPUT_CODEOWNERS}" == "auto" ]]; then
+              common_args+=(--codeowners)
+            else
+              common_args+=(--codeowners "${INPUT_CODEOWNERS}")
+            fi
+          fi
           if [[ -n "${INPUT_FRAMEWORK}" && "${INPUT_FRAMEWORK}" != "auto" ]]; then
             common_args+=(--framework "${INPUT_FRAMEWORK}")
           fi
@@ -274,6 +355,7 @@ runs:
           render_markdown_summary "${common_args[@]}"
           emit_gha_annotations "${common_args[@]}"
           export_junit "${common_args[@]}"
+          emit_chat_payload "${common_args[@]}"
 
         elif [[ "${INPUT_MODE}" == "diff" ]]; then
           if [[ -z "${INPUT_BASELINE_FILE}" || -z "${INPUT_CURRENT_FILE}" ]]; then
@@ -307,6 +389,7 @@ runs:
 
           render_markdown_summary "${common_args[@]}"
           emit_gha_annotations "${common_args[@]}"
+          emit_chat_payload "${common_args[@]}"
 
         elif [[ "${INPUT_MODE}" == "diff-failures" ]]; then
           if [[ -z "${INPUT_BASELINE_FILE}" || -z "${INPUT_CURRENT_FILE}" ]]; then
@@ -402,6 +485,7 @@ runs:
 
           render_markdown_summary "${common_args[@]}"
           export_junit "${common_args[@]}"
+          emit_chat_payload "${common_args[@]}"
 
         else
           echo "::error::Unsupported mode '${INPUT_MODE}'. Expected 'analyze', 'diff', 'diff-failures', 'flaky', or 'batch'."
@@ -419,6 +503,7 @@ runs:
             echo "report-file=${REPORT_FILE}"
             echo "markdown-file=${MARKDOWN_FILE}"
             echo "junit-file=${JUNIT_FILE}"
+            echo "chat-payload-file=${CHAT_FILE}"
           } >> "${GITHUB_OUTPUT}"
         fi
 
