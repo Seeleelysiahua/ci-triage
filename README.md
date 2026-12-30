@@ -14,7 +14,7 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
 ## Key Features
 
 - **Zero Runtime Dependencies**: Pure Python 3.11+ standard library only. Instant startup, deterministic output, zero external network/LLM calls.
-- **High-Speed Multi-CI Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` redraws, extracts step spans & timestamps from **GitHub Actions**, **GitLab CI** (`section_start`/`section_end`), **Buildkite** (`---`/`+++`/`_bk;t=`), **Azure Pipelines** (`##[section]`), **Jenkins Pipeline** (`[Pipeline] { (...)`), and **TeamCity** (`##teamcity[blockOpened/...]`), and filters download/spinner spam (~46 ms for 10,000+ noisy lines). Transparently reads `.gz`, `.bz2`, `.xz`, and `.zip` CI artifact archives with streaming bomb guards.
+- **High-Speed Multi-CI Noise Engine**: Strips ANSI/OSC/CSI escapes, resolves `\r` redraws, extracts step spans & timestamps from **GitHub Actions**, **GitLab CI** (`section_start`/`section_end`), **Buildkite** (`---`/`+++`/`_bk;t=`), **Azure Pipelines** (`##[section]`), **Jenkins Pipeline** (`[Pipeline] { (...)`), and **TeamCity** (`##teamcity[blockOpened/...]`), and filters download/spinner spam (~29 ms for 10,000 noisy lines). Transparently reads `.gz`, `.bz2`, `.xz`, and `.zip` CI artifact archives with streaming bomb guards.
 - **Multi-Framework Root-Cause Extraction** (`ci-triage analyze`):
   - `pytest` (test failures, collection errors, deep recursive stack folding, parametrized root-cause deduplication)
   - `tsc` (standard `file(line,col)`, `--pretty` snippets, elaboration trees, global `tsconfig` errors)
@@ -48,7 +48,7 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - Detects flaky tests flipping between pass and fail across chronological logs or JUnit XML runs with flip rates and compact history strips (`✓✗✓✗`).
 - **Live GitHub Actions Integration** (`ci-triage gha`) & **Reusable Composite Action** (`action.yml`):
   - `ci-triage gha analyze <RUN_ID>`, `ci-triage gha diff <BASE_ID> <CURR_ID>`, and `ci-triage gha flaky --workflow ci.yml` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
-  - Drop `uses: Seeleelysiahua/ci-triage@v0.9.0` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), emit native **GHA Annotations** (`emit-annotations: true`), export **JUnit XML** (`junit-output`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
+  - Drop `uses: Seeleelysiahua/ci-triage@v0.9.1` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), emit native **GHA Annotations** (`emit-annotations: true`), append remediation hints (`hints: true`), redact secrets (`redact: true`), route via `codeowners`, generate Slack/Discord payloads (`chat-format`), export **JUnit XML** (`junit-output`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
 - **Local SQLite Run History & Recurring-Failure Analytics** (`ci-triage record`, `ci-triage history`):
   - Zero-dependency `sqlite3` persistence (`.ci-triage/history.db`) tracks pass/fail runs and surfaces recurring failure fingerprints across branches and commits.
 - **Developer Experience, Privacy & Routing**: Run `ci-triage analyze --hints` for deterministic 12-category root-cause hints, `--redact` to scrub leaked secrets/tokens/keys, `--codeowners [PATH]` to route failures to owning teams, `ci-triage parsers` to inspect all **21 built-in parsers**, `ci-triage init` for repo-aware `.ci-triage.toml` scaffolding, and `ci-triage completion bash|zsh|fish` for zero-dependency shell completions.
@@ -249,11 +249,15 @@ Use the built-in Composite GitHub Action (`action.yml`) directly in your workflo
 - name: Triage CI failures and post Job Summary
   if: always()
   id: triage
-  uses: Seeleelysiahua/ci-triage@v0.3.0
+  uses: Seeleelysiahua/ci-triage@v0.9.1
   with:
     mode: analyze
     log-file: test.log
-    format: sarif          # markdown | text | json | sarif | html
+    format: sarif          # markdown | text | json | sarif | html | junit | gha | slack | discord
+    hints: "true"          # append deterministic remediation hints
+    redact: "true"         # scrub secrets, tokens, and credentials from output
+    codeowners: "auto"     # auto-discover CODEOWNERS (or pass explicit path)
+    chat-format: slack     # optional: also write Slack/Discord JSON to chat-payload-file
     post-summary: "true"   # appends Markdown summary to $GITHUB_STEP_SUMMARY
     fail-on-error: "false"
 
@@ -303,20 +307,23 @@ error_type = "AcmeLintError"
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| `FILE` | `stdin` | Path to log file, or omit / pass `-` to read from `stdin`. |
-| `--format {text,json,markdown,sarif,html}` | `text` | Output format (`markdown` = collapsible `<details>`, `sarif` = SARIF 2.1.0, `html` = self-contained HTML5). |
-| `--framework {auto,pytest,tsc,jest,vitest,go,cargo,ruff,eslint,docker,dotnet,gradle,maven,terraform,swift,custom,generic}` | `auto` | Force a specific parser (or alias like `msbuild`, `tf`, `tofu`, `xcodebuild`) or auto-detect. |
+| `FILE` | `stdin` | Path to log file (plain or `.gz`/`.bz2`/`.xz`/`.zip`), or omit / pass `-` to read from `stdin`. |
+| `--format {text,json,markdown,sarif,html,junit,gha,slack,discord}` | `text` | Output format (`markdown` = collapsible `<details>`, `sarif` = SARIF 2.1.0, `html` = self-contained HTML5, `junit` = JUnit XML, `gha` = GHA annotations, `slack`/`discord` = webhook JSON). |
+| `--framework NAME` | `auto` | Force one of the 21 built-in parsers (`pytest`, `tsc`, `junit`, `jest`, `go`, `cargo`, `linter`, `py-static`, `docker`, `lint-ext`, `dotnet`, `jvm`, `terraform`, `swift`, `e2e-web`, `cpp`, `php-ruby`, `bazel`, `elixir-dart`, `infra`, `generic`), `custom`, or an alias (e.g. `vitest`, `ruff`, `eslint`, `mypy`, `pyright`, `flake8`, `shellcheck`, `biome`, `hadolint`, `msbuild`, `gradle`, `maven`, `tf`, `tofu`, `xcodebuild`, `playwright`, `cypress`, `gcc`, `clang`, `msvc`, `cmake`, `phpunit`, `rspec`, `bazelisk`, `exunit`, `dart`, `flutter`, `ansible`, `helm`, `kubectl`, `junit-xml`). Run `ci-triage parsers` for the full list. |
 | `--max-failures N` | `20` | Max unique failures to display (`0` = unlimited). |
 | `--context N` | `8` | Max folded context lines per failure. |
 | `--config PATH` | auto | Path to `.ci-triage.toml` or `pyproject.toml`. |
 | `--no-dedupe` | `false` | Disable grouping identical root causes across multiple test targets. |
+| `--hints` | `false` | Append deterministic 12-category remediation hints in `text`/`markdown` output. |
+| `--redact` | `false` | Scrub leaked secrets, tokens, and credentials from extracted failure output. |
+| `--codeowners [PATH]` | `None` | Route failures to CODEOWNERS teams (omit `PATH` for auto-discovery, or pass an explicit file path). |
 | `--color` / `--no-color` | auto | Force or disable ANSI colors (respects `NO_COLOR`, `FORCE_COLOR`, and TTY). |
 
 ### `ci-triage diff <BASELINE_LOG> <CURRENT_LOG>`
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| `--format {text,json,markdown,html}` | `text` | Output format (`html` includes visual duration regression bars). |
+| `--format {text,json,markdown,html,gha,slack}` | `text` | Output format (`html` includes visual duration regression bars; `gha` emits annotations; `slack` emits Block Kit JSON). |
 | `--top N` | `10` | Show Top N worst regressions (`0` = unlimited). |
 | `--threshold SPEC` | `None` | Filter regressions by percentage and/or delta (e.g. `20%`, `2s`, `500ms`, `20%,2s`). |
 | `--config PATH` | auto | Path to `.ci-triage.toml` or `pyproject.toml`. |
@@ -324,24 +331,59 @@ error_type = "AcmeLintError"
 | `--fail-on-regression` | `false` | Exit with code `1` when regressions match `--threshold`. |
 | `--color` / `--no-color` | auto | Force or disable ANSI colors. |
 
+### Additional Subcommands
+
+| Command | Usage | Key Options |
+| :--- | :--- | :--- |
+| `diff-failures` | `ci-triage diff-failures <BASE> <CURR>` | Classify PR failures into **New**, **Pre-existing**, and **Fixed** via SHA-256 fingerprints. `--format {text,json,markdown,html,gha}`, `--framework`, `--context`, `--config`, `--fail-on-new`. |
+| `flaky` | `ci-triage flaky <LOG_1> <LOG_2> [...]` | Detect tests flipping pass/fail across 2+ logs or JUnit XML files. `--format {text,json,markdown,html,gha}`, `--top`, `--min-flips`, `--include-always-failing`, `--fail-on-flaky`, `--config`. |
+| `batch` | `ci-triage batch <TARGETS...>` | Cluster identical failures across matrix log files, directories, or globs. `--format {text,json,markdown,html,junit,slack}`, `--framework`, `--max-failures`, `--context`, `--config`. |
+| `record` | `ci-triage record [FILE]` | Analyze a log (or stdin) and persist run summary & fingerprints to local SQLite history. `--db` (default `.ci-triage/history.db`), `--branch`, `--commit`, `--framework`, `--config`. |
+| `history` | `ci-triage history` | Query local SQLite CI run history, pass rate, and recurring failure hotspots. `--db`, `--limit` (default `20`), `--branch`, `--format {text,json,markdown,html}`. |
+| `parsers` | `ci-triage parsers` | List all 21 built-in parsers, priorities, aliases, and loaded `[[custom_rules]]`. `--format {text,json}`, `--config`. |
+| `init` | `ci-triage init` | Inspect the repo and scaffold a starter `.ci-triage.toml`. `--path` (default `.ci-triage.toml`), `--force`. |
+| `completion` | `ci-triage completion {bash,zsh,fish}` | Print zero-dependency shell completion script for Bash, Zsh, or Fish. |
+
+Quick snippets:
+
+```bash
+# Failure fingerprinting delta (fail CI only on newly introduced failures)
+ci-triage diff-failures main.log pr.log --fail-on-new --format markdown
+
+# Multi-run flaky test detection across chronological logs or JUnit XMLs
+ci-triage flaky run1.xml run2.xml run3.xml run4.xml --min-flips 1 --fail-on-flaky
+
+# Matrix batch failure clustering across a directory of CI logs
+ci-triage batch logs/ --format html > matrix-report.html
+
+# Local SQLite run history & recurring-failure analytics
+ci-triage record build.log --branch main --commit "$(git rev-parse --short HEAD)"
+ci-triage history --branch main --limit 20 --format html > history.html
+
+# Parser discovery, starter config scaffolding, and shell completions
+ci-triage parsers --format json
+ci-triage init --path .ci-triage.toml
+ci-triage completion zsh > ~/.zsh/completions/_ci-triage
+```
+
 ### Exit Codes
 
-- `0`: `analyze` found **no failures**; `diff` completed cleanly (or found no regressions exceeding threshold under `--fail-on-regression`).
-- `1`: `analyze` detected **one or more failures**; `diff --fail-on-regression` detected regressions matching threshold.
-- `2`: CLI usage error, invalid `--threshold` / `--framework`, or missing/unreadable file.
+- `0`: `analyze` / `batch` found **no failures**; `diff` / `trend` / `diff-failures` / `flaky` completed cleanly (or found no matching regressions / new failures / flakes under `--fail-on-*`).
+- `1`: `analyze` or `batch` detected **one or more failures**; `diff`/`trend --fail-on-regression`, `diff-failures --fail-on-new`, or `flaky --fail-on-flaky` triggered its failure gate.
+- `2`: CLI usage error, invalid `--threshold` / `--framework`, missing/unreadable file, or unavailable/unauthenticated `gh` CLI.
 
 ---
 
 ## Performance Benchmarks
 
-Measured on Apple Silicon / Python 3.12 with realistic GitHub Actions noise (ISO timestamps, ANSI escapes, download progress bars, `\r` redraws):
+Measured on Apple Silicon / Python 3.12 via `python scripts/benchmark.py --quick` across all 21 registered parsers with realistic GitHub Actions noise (ISO timestamps, ANSI escapes, download progress bars, `\r` redraws):
 
-| Workload | Lines | Elapsed | Budget |
-| :--- | :---: | :---: | :---: |
-| `analyze` (`pytest` noisy GHA log) | 3,792 | ~14 ms | < 500 ms |
-| `analyze` (`tsc --pretty` noisy GHA log) | 3,239 | ~6 ms | < 500 ms |
-| `analyze` (10k-line noisy stress log) | 10,411 | **~37 ms** | < 500 ms |
-| `diff` (paired 2 × 10k-line logs) | 20,822 | **~76 ms** | < 500 ms |
+| Workload | Lines | Median | Throughput | Budget |
+| :--- | :---: | :---: | :---: | :---: |
+| `analyze` (`pytest` noisy GHA log) | 3,792 | **11.9 ms** | 318k lines/s | < 300 ms |
+| `analyze` (10k-line noisy failing log) | 10,000 | **28.6 ms** | 350k lines/s | < 500 ms |
+| `diff` (paired 2 × 10k-line GHA logs) | 20,000 | **44.7 ms** | 447k lines/s | < 1,000 ms |
+| `batch` (4 matrix logs) | 13,526 | **39.3 ms** | 344k lines/s | < 2,000 ms |
 
 ---
 

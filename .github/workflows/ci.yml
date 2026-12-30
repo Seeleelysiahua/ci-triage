@@ -47,10 +47,14 @@ jobs:
       - name: Run full pytest suite (including 10k-line performance benchmark)
         run: pytest -v
 
-      - name: CLI smoke checks (file, stdin pipe, diff, exit codes)
+      - name: CLI smoke checks (file, stdin pipe, parsers, hints/redact, diff, exit codes)
         run: |
           ci-triage --version
           ci-triage analyze tests/fixtures/generic/passing_ci.log
+          ci-triage parsers --format json > /tmp/parsers.json
+          python -c 'import json; d = json.load(open("/tmp/parsers.json")); assert len(d["parsers"]) == 21'
+          ci-triage analyze tests/fixtures/pytest/gha_multi_failure_noisy.log --hints --redact --no-color > /tmp/triage-hints.txt || test $? -eq 1
+          python -c 'from pathlib import Path; txt = Path("/tmp/triage-hints.txt").read_text(encoding="utf-8"); assert "Remediation Hints:" in txt'
           cat tests/fixtures/pytest/gha_multi_failure_noisy.log | ci-triage analyze --format json > /tmp/triage.json || test $? -eq 1
           python -c 'import json; d = json.load(open("/tmp/triage.json")); assert d["summary"]["unique_failures"] == 3'
           ci-triage diff tests/fixtures/diff/gha_ci_baseline.log tests/fixtures/diff/gha_ci_current.log --threshold 20%,2s --format markdown >> "$GITHUB_STEP_SUMMARY"
@@ -151,4 +155,43 @@ jobs:
           assert "### CI Duration Diff" in content
           assert "Run integration tests" in content
           print(f"Verified diff action report: {report} ({len(content)} chars)")
+          PY
+
+      - name: Dogfood analyze (hints + redact + Slack chat payload)
+        id: analyze-chat
+        uses: ./
+        with:
+          mode: analyze
+          log-file: tests/fixtures/pytest/gha_multi_failure_noisy.log
+          format: markdown
+          hints: "true"
+          redact: "true"
+          chat-format: slack
+          post-summary: "false"
+          fail-on-error: "false"
+
+      - name: Validate hints, redact, and Slack chat-payload-file outputs
+        env:
+          ACTION_STATUS: ${{ steps.analyze-chat.outputs.status }}
+          REPORT_FILE: ${{ steps.analyze-chat.outputs.report-file }}
+          CHAT_PAYLOAD_FILE: ${{ steps.analyze-chat.outputs.chat-payload-file }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          assert os.environ["ACTION_STATUS"] == "failed", os.environ["ACTION_STATUS"]
+          report = Path(os.environ["REPORT_FILE"])
+          assert report.is_file(), f"Missing report file: {report}"
+          content = report.read_text(encoding="utf-8")
+          assert "#### Remediation Hints" in content
+          assert "test_tax_rounding" in content
+
+          chat_file = Path(os.environ["CHAT_PAYLOAD_FILE"])
+          assert chat_file.is_file(), f"Missing chat payload file: {chat_file}"
+          payload = json.loads(chat_file.read_text(encoding="utf-8"))
+          assert isinstance(payload.get("blocks"), list) and len(payload["blocks"]) > 0
+          assert isinstance(payload.get("text"), str) and payload["text"]
+          print(f"Verified hints/redact report & Slack payload: {chat_file} ({len(payload['blocks'])} blocks)")
           PY
