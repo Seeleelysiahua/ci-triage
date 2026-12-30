@@ -8,7 +8,7 @@ branding:
 
 inputs:
   mode:
-    description: "Execution mode: 'analyze' to extract failure root causes or 'diff' to compare step/test durations."
+    description: "Execution mode: 'analyze', 'diff', 'diff-failures', 'flaky', or 'batch'."
     required: false
     default: "analyze"
   log-file:
@@ -16,27 +16,47 @@ inputs:
     required: false
     default: ""
   baseline-file:
-    description: "Path to the baseline log or JUnit XML file (required when mode is 'diff')."
+    description: "Path to the baseline log or JUnit XML file (required when mode is 'diff' or 'diff-failures')."
     required: false
     default: ""
   current-file:
-    description: "Path to the current log or JUnit XML file (required when mode is 'diff')."
+    description: "Path to the current log or JUnit XML file (required when mode is 'diff' or 'diff-failures')."
+    required: false
+    default: ""
+  targets:
+    description: "Space- or newline-separated paths/globs for 'batch' or 'flaky' mode."
     required: false
     default: ""
   format:
-    description: "Output report format ('markdown', 'text', 'json', 'sarif', or 'html')."
+    description: "Output report format ('markdown', 'text', 'json', 'sarif', 'html', 'junit', or 'gha')."
     required: false
     default: "markdown"
+  framework:
+    description: "Optional parser override (e.g. 'pytest', 'tsc', 'dotnet', 'bazel') or 'auto' for 'analyze', 'diff-failures', and 'batch' modes."
+    required: false
+    default: "auto"
   threshold:
     description: "Regression threshold for 'diff' mode (e.g. '20%', '2s', or '20%,2s')."
     required: false
     default: ""
+  top:
+    description: "Maximum regressions or flaky tests to display in 'diff' or 'flaky' mode (0 for unlimited)."
+    required: false
+    default: ""
   max-failures:
-    description: "Maximum unique failures to display in 'analyze' mode (0 for unlimited)."
+    description: "Maximum unique failures/clusters to display in 'analyze' or 'batch' mode (0 for unlimited)."
     required: false
     default: ""
   config:
     description: "Optional path to a .ci-triage.toml or pyproject.toml configuration file."
+    required: false
+    default: ""
+  emit-annotations:
+    description: "Emit native GitHub Actions inline annotations via '--format gha' in 'analyze', 'diff', 'diff-failures', or 'flaky' mode ('true' or 'false')."
+    required: false
+    default: "false"
+  junit-output:
+    description: "Optional file path to also export a JUnit XML report ('--format junit') in 'analyze' or 'batch' mode."
     required: false
     default: ""
   post-summary:
@@ -60,7 +80,7 @@ inputs:
     required: false
     default: "false"
   fail-on-error:
-    description: "Fail the workflow step when failures or threshold regressions are detected ('true' or 'false')."
+    description: "Fail the workflow step when failures, regressions, or flaky tests are detected ('true' or 'false')."
     required: false
     default: "false"
   python-version:
@@ -70,11 +90,14 @@ inputs:
 
 outputs:
   status:
-    description: "Triage result status: 'passed', 'failed', or 'regressed'."
+    description: "Triage result status: 'passed', 'failed', 'regressed', or 'flaky'."
     value: ${{ steps.triage.outputs.status }}
   report-file:
     description: "Path to the generated report file."
     value: ${{ steps.triage.outputs.report-file }}
+  junit-file:
+    description: "Path to the exported JUnit XML file (when 'junit-output' is set or format is 'junit')."
+    value: ${{ steps.triage.outputs.junit-file }}
 
 runs:
   using: "composite"
@@ -98,10 +121,15 @@ runs:
         INPUT_LOG_FILE: ${{ inputs.log-file }}
         INPUT_BASELINE_FILE: ${{ inputs.baseline-file }}
         INPUT_CURRENT_FILE: ${{ inputs.current-file }}
+        INPUT_TARGETS: ${{ inputs.targets }}
         INPUT_FORMAT: ${{ inputs.format }}
+        INPUT_FRAMEWORK: ${{ inputs.framework }}
         INPUT_THRESHOLD: ${{ inputs.threshold }}
+        INPUT_TOP: ${{ inputs.top }}
         INPUT_MAX_FAILURES: ${{ inputs.max-failures }}
         INPUT_CONFIG: ${{ inputs.config }}
+        INPUT_EMIT_ANNOTATIONS: ${{ inputs.emit-annotations }}
+        INPUT_JUNIT_OUTPUT: ${{ inputs.junit-output }}
         INPUT_POST_SUMMARY: ${{ inputs.post-summary }}
         INPUT_POST_PR_COMMENT: ${{ inputs.post-pr-comment }}
       run: |
@@ -112,9 +140,11 @@ runs:
           json)     EXT="json" ;;
           sarif)    EXT="sarif" ;;
           html)     EXT="html" ;;
+          junit)    EXT="xml" ;;
+          gha)      EXT="txt" ;;
           text)     EXT="txt" ;;
           *)
-            echo "::error::Unsupported format '${INPUT_FORMAT}'. Expected markdown, text, json, sarif, or html."
+            echo "::error::Unsupported format '${INPUT_FORMAT}'. Expected markdown, text, json, sarif, html, junit, or gha."
             exit 2
             ;;
         esac
@@ -122,11 +152,94 @@ runs:
         TEMP_DIR="${RUNNER_TEMP:-/tmp}"
         REPORT_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-report.${EXT}"
         MARKDOWN_FILE=""
+        JUNIT_FILE=""
         STATUS="passed"
         NEED_MARKDOWN="false"
         if [[ "${INPUT_POST_SUMMARY}" == "true" || "${INPUT_POST_PR_COMMENT}" == "true" ]]; then
           NEED_MARKDOWN="true"
         fi
+
+        parse_targets() {
+          local raw="$1"
+          local expand_globs="$2"
+          TARGETS_ARR=()
+          local line token m
+          local -a line_tokens=()
+          local -a matched=()
+          while IFS= read -r line || [[ -n "${line}" ]]; do
+            line="${line#"${line%%[![:space:]]*}"}"
+            line="${line%"${line##*[![:space:]]}"}"
+            [[ -z "${line}" ]] && continue
+            set -f
+            line_tokens=(${line})
+            set +f
+            for token in "${line_tokens[@]}"; do
+              if [[ "${expand_globs}" == "true" ]]; then
+                matched=()
+                while IFS= read -r m; do
+                  [[ -n "${m}" ]] && matched+=("${m}")
+                done < <({ compgen -G "${token}" || true; } | LC_ALL=C sort)
+                if [[ "${#matched[@]}" -gt 0 ]]; then
+                  TARGETS_ARR+=("${matched[@]}")
+                else
+                  TARGETS_ARR+=("${token}")
+                fi
+              else
+                TARGETS_ARR+=("${token}")
+              fi
+            done
+          done <<< "${raw}"
+        }
+
+        render_markdown_summary() {
+          if [[ "${NEED_MARKDOWN}" != "true" ]]; then
+            return 0
+          fi
+          if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
+            MARKDOWN_FILE="${REPORT_FILE}"
+          else
+            MARKDOWN_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-summary.md"
+            set +e
+            ci-triage "$@" --format markdown > "${MARKDOWN_FILE}"
+            set -e
+          fi
+        }
+
+        emit_gha_annotations() {
+          if [[ "${INPUT_FORMAT}" == "gha" ]]; then
+            cat "${REPORT_FILE}"
+          elif [[ "${INPUT_EMIT_ANNOTATIONS}" == "true" ]]; then
+            local sub_rc=0
+            set +e
+            ci-triage "$@" --format gha
+            sub_rc=$?
+            set -e
+            if [[ "${sub_rc}" -ge 2 ]]; then
+              exit "${sub_rc}"
+            fi
+          fi
+        }
+
+        export_junit() {
+          if [[ -n "${INPUT_JUNIT_OUTPUT}" ]]; then
+            mkdir -p "$(dirname -- "${INPUT_JUNIT_OUTPUT}")"
+            if [[ "${INPUT_FORMAT}" == "junit" ]]; then
+              cp "${REPORT_FILE}" "${INPUT_JUNIT_OUTPUT}"
+            else
+              local sub_rc=0
+              set +e
+              ci-triage "$@" --format junit > "${INPUT_JUNIT_OUTPUT}"
+              sub_rc=$?
+              set -e
+              if [[ "${sub_rc}" -ge 2 ]]; then
+                exit "${sub_rc}"
+              fi
+            fi
+            JUNIT_FILE="${INPUT_JUNIT_OUTPUT}"
+          elif [[ "${INPUT_FORMAT}" == "junit" ]]; then
+            JUNIT_FILE="${REPORT_FILE}"
+          fi
+        }
 
         if [[ "${INPUT_MODE}" == "analyze" ]]; then
           if [[ -z "${INPUT_LOG_FILE}" ]]; then
@@ -134,16 +247,19 @@ runs:
             exit 2
           fi
 
-          args=(analyze "${INPUT_LOG_FILE}" --format "${INPUT_FORMAT}")
+          common_args=(analyze "${INPUT_LOG_FILE}")
+          if [[ -n "${INPUT_FRAMEWORK}" && "${INPUT_FRAMEWORK}" != "auto" ]]; then
+            common_args+=(--framework "${INPUT_FRAMEWORK}")
+          fi
           if [[ -n "${INPUT_MAX_FAILURES}" ]]; then
-            args+=(--max-failures "${INPUT_MAX_FAILURES}")
+            common_args+=(--max-failures "${INPUT_MAX_FAILURES}")
           fi
           if [[ -n "${INPUT_CONFIG}" ]]; then
-            args+=(--config "${INPUT_CONFIG}")
+            common_args+=(--config "${INPUT_CONFIG}")
           fi
 
           set +e
-          ci-triage "${args[@]}" > "${REPORT_FILE}"
+          ci-triage "${common_args[@]}" --format "${INPUT_FORMAT}" > "${REPORT_FILE}"
           rc=$?
           set -e
 
@@ -155,23 +271,9 @@ runs:
             exit "${rc}"
           fi
 
-          if [[ "${NEED_MARKDOWN}" == "true" ]]; then
-            if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
-              MARKDOWN_FILE="${REPORT_FILE}"
-            else
-              MARKDOWN_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-summary.md"
-              summary_args=(analyze "${INPUT_LOG_FILE}" --format markdown)
-              if [[ -n "${INPUT_MAX_FAILURES}" ]]; then
-                summary_args+=(--max-failures "${INPUT_MAX_FAILURES}")
-              fi
-              if [[ -n "${INPUT_CONFIG}" ]]; then
-                summary_args+=(--config "${INPUT_CONFIG}")
-              fi
-              set +e
-              ci-triage "${summary_args[@]}" > "${MARKDOWN_FILE}"
-              set -e
-            fi
-          fi
+          render_markdown_summary "${common_args[@]}"
+          emit_gha_annotations "${common_args[@]}"
+          export_junit "${common_args[@]}"
 
         elif [[ "${INPUT_MODE}" == "diff" ]]; then
           if [[ -z "${INPUT_BASELINE_FILE}" || -z "${INPUT_CURRENT_FILE}" ]]; then
@@ -179,16 +281,19 @@ runs:
             exit 2
           fi
 
-          args=(diff "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}" --format "${INPUT_FORMAT}" --fail-on-regression)
+          common_args=(diff "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}")
           if [[ -n "${INPUT_THRESHOLD}" ]]; then
-            args+=(--threshold "${INPUT_THRESHOLD}")
+            common_args+=(--threshold "${INPUT_THRESHOLD}")
+          fi
+          if [[ -n "${INPUT_TOP}" ]]; then
+            common_args+=(--top "${INPUT_TOP}")
           fi
           if [[ -n "${INPUT_CONFIG}" ]]; then
-            args+=(--config "${INPUT_CONFIG}")
+            common_args+=(--config "${INPUT_CONFIG}")
           fi
 
           set +e
-          ci-triage "${args[@]}" > "${REPORT_FILE}"
+          ci-triage "${common_args[@]}" --format "${INPUT_FORMAT}" --fail-on-regression > "${REPORT_FILE}"
           rc=$?
           set -e
 
@@ -200,26 +305,106 @@ runs:
             exit "${rc}"
           fi
 
-          if [[ "${NEED_MARKDOWN}" == "true" ]]; then
-            if [[ "${INPUT_FORMAT}" == "markdown" ]]; then
-              MARKDOWN_FILE="${REPORT_FILE}"
-            else
-              MARKDOWN_FILE="${TEMP_DIR}/ci-triage-${INPUT_MODE}-summary.md"
-              summary_args=(diff "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}" --format markdown)
-              if [[ -n "${INPUT_THRESHOLD}" ]]; then
-                summary_args+=(--threshold "${INPUT_THRESHOLD}")
-              fi
-              if [[ -n "${INPUT_CONFIG}" ]]; then
-                summary_args+=(--config "${INPUT_CONFIG}")
-              fi
-              set +e
-              ci-triage "${summary_args[@]}" > "${MARKDOWN_FILE}"
-              set -e
-            fi
+          render_markdown_summary "${common_args[@]}"
+          emit_gha_annotations "${common_args[@]}"
+
+        elif [[ "${INPUT_MODE}" == "diff-failures" ]]; then
+          if [[ -z "${INPUT_BASELINE_FILE}" || -z "${INPUT_CURRENT_FILE}" ]]; then
+            echo "::error::'baseline-file' and 'current-file' inputs are required when mode is 'diff-failures'."
+            exit 2
           fi
 
+          common_args=(diff-failures "${INPUT_BASELINE_FILE}" "${INPUT_CURRENT_FILE}")
+          if [[ -n "${INPUT_FRAMEWORK}" && "${INPUT_FRAMEWORK}" != "auto" ]]; then
+            common_args+=(--framework "${INPUT_FRAMEWORK}")
+          fi
+          if [[ -n "${INPUT_CONFIG}" ]]; then
+            common_args+=(--config "${INPUT_CONFIG}")
+          fi
+
+          set +e
+          ci-triage "${common_args[@]}" --format "${INPUT_FORMAT}" --fail-on-new > "${REPORT_FILE}"
+          rc=$?
+          set -e
+
+          if [[ "${rc}" -eq 0 ]]; then
+            STATUS="passed"
+          elif [[ "${rc}" -eq 1 ]]; then
+            STATUS="failed"
+          else
+            exit "${rc}"
+          fi
+
+          render_markdown_summary "${common_args[@]}"
+          emit_gha_annotations "${common_args[@]}"
+
+        elif [[ "${INPUT_MODE}" == "flaky" ]]; then
+          parse_targets "${INPUT_TARGETS}" "true"
+          if [[ "${#TARGETS_ARR[@]}" -lt 2 ]]; then
+            echo "::error::'targets' input with at least 2 log or JUnit XML files is required when mode is 'flaky'."
+            exit 2
+          fi
+
+          common_args=(flaky "${TARGETS_ARR[@]}")
+          if [[ -n "${INPUT_TOP}" ]]; then
+            common_args+=(--top "${INPUT_TOP}")
+          fi
+          if [[ -n "${INPUT_CONFIG}" ]]; then
+            common_args+=(--config "${INPUT_CONFIG}")
+          fi
+
+          set +e
+          ci-triage "${common_args[@]}" --format "${INPUT_FORMAT}" --fail-on-flaky > "${REPORT_FILE}"
+          rc=$?
+          set -e
+
+          if [[ "${rc}" -eq 0 ]]; then
+            STATUS="passed"
+          elif [[ "${rc}" -eq 1 ]]; then
+            STATUS="flaky"
+          else
+            exit "${rc}"
+          fi
+
+          render_markdown_summary "${common_args[@]}"
+          emit_gha_annotations "${common_args[@]}"
+
+        elif [[ "${INPUT_MODE}" == "batch" ]]; then
+          parse_targets "${INPUT_TARGETS}" "false"
+          if [[ "${#TARGETS_ARR[@]}" -lt 1 ]]; then
+            echo "::error::'targets' input is required when mode is 'batch'."
+            exit 2
+          fi
+
+          common_args=(batch "${TARGETS_ARR[@]}")
+          if [[ -n "${INPUT_FRAMEWORK}" && "${INPUT_FRAMEWORK}" != "auto" ]]; then
+            common_args+=(--framework "${INPUT_FRAMEWORK}")
+          fi
+          if [[ -n "${INPUT_MAX_FAILURES}" ]]; then
+            common_args+=(--max-failures "${INPUT_MAX_FAILURES}")
+          fi
+          if [[ -n "${INPUT_CONFIG}" ]]; then
+            common_args+=(--config "${INPUT_CONFIG}")
+          fi
+
+          set +e
+          ci-triage "${common_args[@]}" --format "${INPUT_FORMAT}" > "${REPORT_FILE}"
+          rc=$?
+          set -e
+
+          if [[ "${rc}" -eq 0 ]]; then
+            STATUS="passed"
+          elif [[ "${rc}" -eq 1 ]]; then
+            STATUS="failed"
+          else
+            exit "${rc}"
+          fi
+
+          render_markdown_summary "${common_args[@]}"
+          export_junit "${common_args[@]}"
+
         else
-          echo "::error::Unsupported mode '${INPUT_MODE}'. Expected 'analyze' or 'diff'."
+          echo "::error::Unsupported mode '${INPUT_MODE}'. Expected 'analyze', 'diff', 'diff-failures', 'flaky', or 'batch'."
           exit 2
         fi
 
@@ -233,6 +418,7 @@ runs:
             echo "status=${STATUS}"
             echo "report-file=${REPORT_FILE}"
             echo "markdown-file=${MARKDOWN_FILE}"
+            echo "junit-file=${JUNIT_FILE}"
           } >> "${GITHUB_OUTPUT}"
         fi
 

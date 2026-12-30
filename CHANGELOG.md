@@ -9,6 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Holding formal `v1.0.0` release for maintainer final sign-off.
 
+## [0.6.0] - 2026-12-30
+
+### Added
+
+- **GitHub Actions Native Workflow Annotations (`--format gha`)**: Emit spec-compliant `::error`, `::warning`, and `::notice` commands across `analyze`, `diff`, `diff-failures`, `flaky`, and `gha *` for zero-token inline PR diff annotations.
+- **JUnit XML Export (`--format junit`) & `batch` JSON Schema**: Export `analyze` and `batch` reports as XML 1.0–sanitized JUnit XML (`schemas/batch.v1.json` added alongside `schemas/*.v1.json`) for native ingestion in Jenkins, GitLab CI, Azure DevOps, CircleCI, and Buildkite.
+- **100% Interactive HTML5 Parity**: Added XSS-safe HTML5 reports (`--format html`) for `trend` (with inline pure-SVG sparklines) and `batch` (matrix job grid + searchable failure cluster cards).
+- **New Systems & Backend/Mobile Parsers**:
+  - **C/C++ / CMake / CTest** (`cpp`, aliases `gcc`, `clang`, `msvc`, `cmake`, `ctest`, `ninja`) for GCC/Clang/MSVC compiler & linker diagnostics, CMake errors, and CTest summaries.
+  - **Elixir & Dart/Flutter** (`elixir-dart`, aliases `elixir`, `exunit`, `mix`, `dart`, `flutter`) with strict sub-framework alias scoping for ExUnit, `mix` compile errors, `dart analyze`, and `flutter test`.
+- **Composite GitHub Action v0.6 (`action.yml`)**: Added `emit-annotations`, `junit-output` (`junit-file` output), `targets`, and full support for `batch`, `diff-failures`, and `flaky` modes with zero shell-interpolation security tests.
+- **Reproducible Benchmark CLI (`scripts/benchmark.py`)**: Zero-dependency benchmark suite across 17 real and synthetic workloads (10k/50k logs, diff, diff-failures, flaky, matrix batch) outputting Markdown/JSON/text tables.
+
+### Quality & Performance
+
+- Added all-14-parser uniform ReDoS torture, dirty-input fuzzing, and 15-ecosystem passing-log false-positive audit (`tests/test_v050_fuzz_and_bench.py`) and shared `ParserRegistry` reuse in `analyze_batch`.
+
 ## [0.5.0] - 2026-12-30
 
 ### Added
@@ -87,7 +104,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Built-in root-cause parsers for `pytest`, `tsc`, `jest`/`vitest`, `cargo`/`rustc`, `docker` BuildKit, and `generic` fallback, with periodic stack folding and root-cause deduplication.
 - `ci-triage analyze` and `ci-triage diff` subcommands supporting `text`, `json` (`schema_version: "1.0"`), and `markdown` outputs, deterministic exit codes (`0`/`1`/`2`), and 10,000-line latency benchmarks (< 500 ms).
 
-[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.5.0...HEAD
+[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.4.0...v0.5.0
 [0.4.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.3.1...v0.4.0
 [0.3.1]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.3.0...v0.3.1

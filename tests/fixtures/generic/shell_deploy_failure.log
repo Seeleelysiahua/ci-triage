@@ -1,0 +1,6 @@
+2026-04-18T09:20:00.1000000Z ##[group]Deploy release bundle
+2026-04-18T09:20:00.2000000Z ##[command]./scripts/deploy.sh --env staging
+2026-04-18T09:20:01.0000000Z Uploading artifact bundle.tar.gz to staging-edge-01...
+2026-04-18T09:20:02.4000000Z ERROR: scripts/deploy.sh:88: remote checksum mismatch for release manifest
+2026-04-18T09:20:02.5000000Z ##[error]Process completed with exit code 42.
+2026-04-18T09:20:02.6000000Z ##[endgroup]

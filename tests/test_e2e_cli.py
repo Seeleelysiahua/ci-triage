@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.5.0" in proc.stdout
+    assert b"ci-triage 0.6.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -60,7 +60,12 @@ def test_e2e_version_flag() -> None:
         ("bazel/bazel_test_fail.log", "bazel", 1),
         ("php_ruby/phpunit_fail.log", "phpunit", 1),
         ("php_ruby/rspec_fail.log", "rspec", 1),
-        ("generic/cmake_make_failure_noisy.log", "generic", 1),
+        ("cpp/gcc_cmake_fail.log", "cpp", 1),
+        ("cpp/msvc_ctest_fail.log", "cpp", 1),
+        ("elixir_dart/exunit_fail.log", "elixir", 1),
+        ("elixir_dart/flutter_fail.log", "dart", 1),
+        ("generic/cmake_make_failure_noisy.log", "cpp", 1),
+        ("generic/shell_deploy_failure.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
     ],
 )
@@ -160,7 +165,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.5.0"
+    assert run["tool"]["driver"]["version"] == "0.6.0"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]
@@ -279,3 +284,46 @@ def test_e2e_v050_batch_html_and_php_ruby_aliases(tmp_path: Path) -> None:
     assert p_scoped.returncode == 0
     scoped_data = json.loads(p_scoped.stdout.decode("utf-8"))
     assert scoped_data["failures"] == []
+
+
+def test_e2e_v060_gha_junit_html_and_elixir_dart_aliases(tmp_path: Path) -> None:
+    log_path = str(FIXTURES / "pytest" / "gha_multi_failure_noisy.log")
+
+    # 1. analyze --format gha & --format junit
+    p_gha = _run_cli(["analyze", log_path, "--format", "gha"])
+    assert p_gha.returncode == 1
+    assert b"::error " in p_gha.stdout
+
+    p_junit = _run_cli(["analyze", log_path, "--format", "junit"])
+    assert p_junit.returncode == 1
+    assert b"<testsuites" in p_junit.stdout and b"<failure " in p_junit.stdout
+
+    # 2. batch --format html & --format junit
+    log_dir = tmp_path / "m"
+    log_dir.mkdir()
+    (log_dir / "a.log").write_bytes((FIXTURES / "cpp" / "gcc_cmake_fail.log").read_bytes())
+    p_bhtml = _run_cli(["batch", str(log_dir), "--format", "html"])
+    assert p_bhtml.returncode == 1
+    assert p_bhtml.stdout.decode("utf-8").lstrip().startswith("<!DOCTYPE html>")
+
+    p_bjunit = _run_cli(["batch", str(log_dir), "--format", "junit"])
+    assert p_bjunit.returncode == 1
+    assert b"<testsuites" in p_bjunit.stdout
+
+    # 3. trend --format html
+    base = str(FIXTURES / "diff" / "gha_ci_baseline.log")
+    curr = str(FIXTURES / "diff" / "gha_ci_current.log")
+    p_thtml = _run_cli(["trend", base, curr, "--format", "html"])
+    assert p_thtml.returncode == 0
+    assert b"<svg" in p_thtml.stdout
+
+    # 4. diff --format gha
+    p_dgha = _run_cli(["diff", base, curr, "--threshold", "20%,2s", "--format", "gha"])
+    assert p_dgha.returncode == 0
+    assert b"::warning " in p_dgha.stdout
+
+    # 5. Strict alias scoping: `--framework elixir` ignores Flutter log
+    flutter_bytes = (FIXTURES / "elixir_dart" / "flutter_fail.log").read_bytes()
+    p_ex = _run_cli(["analyze", "-", "--framework", "elixir", "--format", "json"], stdin_bytes=flutter_bytes)
+    assert p_ex.returncode == 0
+    assert json.loads(p_ex.stdout.decode("utf-8"))["failures"] == []

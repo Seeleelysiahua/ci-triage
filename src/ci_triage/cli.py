@@ -90,7 +90,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     analyze_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "sarif", "html"),
+        choices=("text", "json", "markdown", "sarif", "html", "junit", "gha"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -147,7 +147,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     diff_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html"),
+        choices=("text", "json", "markdown", "html", "gha"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -201,7 +201,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     trend_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "markdown", "html"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -268,7 +268,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gha_analyze_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "sarif", "html"),
+        choices=("text", "json", "markdown", "sarif", "html", "junit", "gha"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -312,7 +312,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     gha_diff_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html"),
+        choices=("text", "json", "markdown", "html", "gha"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -347,7 +347,7 @@ def _build_parser() -> argparse.ArgumentParser:
     gha_flaky_p.add_argument("-R", "--repo", default=None)
     gha_flaky_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html"),
+        choices=("text", "json", "markdown", "html", "gha"),
         default=None,
     )
     gha_flaky_p.add_argument("--top", type=int, default=20)
@@ -367,7 +367,7 @@ def _build_parser() -> argparse.ArgumentParser:
     df_p.add_argument("current", help="Path to the current log file.")
     df_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html"),
+        choices=("text", "json", "markdown", "html", "gha"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -394,7 +394,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     flaky_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown", "html"),
+        choices=("text", "json", "markdown", "html", "gha"),
         default=None,
     )
     flaky_p.add_argument("--top", type=int, default=20)
@@ -417,7 +417,7 @@ def _build_parser() -> argparse.ArgumentParser:
     )
     batch_p.add_argument(
         "--format",
-        choices=("text", "json", "markdown"),
+        choices=("text", "json", "markdown", "html", "junit"),
         default=None,
         help="Output format (default: text or config default).",
     )
@@ -470,7 +470,9 @@ def _run_analyze(args: argparse.Namespace) -> int:
     context = args.context if args.context is not None else (
         cfg.context if cfg.context is not None else 8
     )
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "sarif", "html"))
+    fmt = _resolve_format(
+        args.format, cfg, ("text", "json", "markdown", "sarif", "html", "junit", "gha")
+    )
 
     if max_failures < 0:
         print("ci-triage: error: --max-failures must be >= 0", file=sys.stderr)
@@ -520,7 +522,7 @@ def _run_diff(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
 
     try:
         base_bytes, base_src = _read_input(args.baseline)
@@ -562,7 +564,7 @@ def _run_trend(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
 
     inputs: list[tuple[str, bytes]] = []
     try:
@@ -601,7 +603,9 @@ def _run_gha(args: argparse.Namespace) -> int:
         context = args.context if args.context is not None else (
             cfg.context if cfg.context is not None else 8
         )
-        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "sarif", "html"))
+        fmt = _resolve_format(
+            args.format, cfg, ("text", "json", "markdown", "sarif", "html", "junit", "gha")
+        )
 
         if max_failures < 0 or context < 0:
             print("ci-triage: error: --max-failures and --context must be >= 0", file=sys.stderr)
@@ -652,7 +656,7 @@ def _run_gha(args: argparse.Namespace) -> int:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
-        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
+        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
         report = diff_texts(
             base_bytes,
             curr_bytes,
@@ -698,7 +702,7 @@ def _run_gha(args: argparse.Namespace) -> int:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
-        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
+        fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
         report = detect_flaky_texts(
             inputs,
             top=args.top,
@@ -732,7 +736,7 @@ def _run_diff_failures(args: argparse.Namespace) -> int:
         print("ci-triage: error: --context must be >= 0", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
     try:
         base_bytes, base_src = _read_input(args.baseline)
         curr_bytes, curr_src = _read_input(args.current)
@@ -775,7 +779,7 @@ def _run_flaky(args: argparse.Namespace) -> int:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "gha"))
     report = detect_flaky_texts(
         inputs,
         top=args.top,
@@ -806,7 +810,7 @@ def _run_batch(args: argparse.Namespace) -> int:
         print("ci-triage: error: --max-failures and --context must be >= 0", file=sys.stderr)
         return EXIT_CLI_ERROR
 
-    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown"))
+    fmt = _resolve_format(args.format, cfg, ("text", "json", "markdown", "html", "junit"))
     try:
         report = analyze_batch(
             args.targets,

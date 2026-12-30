@@ -18,11 +18,14 @@ _EXPLICIT_EXIT_FAIL_RE = re.compile(
     r"(?:Process completed with exit code|Command failed with exit code|exited with (?:code|status)|returned non-zero exit status)\s+[1-9]\d*",
     re.IGNORECASE,
 )
-_MULTI_FRAMEWORK_PARSERS = frozenset({"linter", "jvm", "jest", "php-ruby"})
+_MULTI_FRAMEWORK_PARSERS = frozenset({"linter", "jvm", "jest", "php-ruby", "elixir-dart"})
 _SUBFRAMEWORK_ALIASES: dict[str, str] = {
     "mvn": "maven",
     "php": "phpunit",
     "ruby": "rspec",
+    "exunit": "elixir",
+    "mix": "elixir",
+    "flutter": "dart",
 }
 
 

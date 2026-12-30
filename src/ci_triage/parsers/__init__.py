@@ -5,8 +5,10 @@ from __future__ import annotations
 from ci_triage.parsers.base import BaseParser
 from ci_triage.parsers.bazel_parser import BazelParser
 from ci_triage.parsers.cargo_parser import CargoParser
+from ci_triage.parsers.cpp_parser import CppBuildParser
 from ci_triage.parsers.docker_parser import DockerParser
 from ci_triage.parsers.dotnet_parser import DotnetParser
+from ci_triage.parsers.elixir_dart_parser import ElixirDartParser
 from ci_triage.parsers.generic_parser import GenericParser
 from ci_triage.parsers.go_parser import GoParser
 from ci_triage.parsers.jest_parser import JestParser
@@ -36,6 +38,8 @@ def create_default_registry() -> ParserRegistry:
     registry.register(SwiftParser())
     registry.register(PhpRubyParser())
     registry.register(BazelParser())
+    registry.register(CppBuildParser())
+    registry.register(ElixirDartParser())
     registry.register(GenericParser())
     return registry
 
@@ -44,8 +48,10 @@ __all__ = [
     "BaseParser",
     "BazelParser",
     "CargoParser",
+    "CppBuildParser",
     "DockerParser",
     "DotnetParser",
+    "ElixirDartParser",
     "GenericParser",
     "GoParser",
     "JestParser",

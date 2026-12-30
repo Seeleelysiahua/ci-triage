@@ -542,6 +542,10 @@ def format_failure_diff_report(
         from ci_triage.formatters.html_reports_v4 import format_failure_diff_html
 
         return format_failure_diff_html(report)
+    if fmt == "gha":
+        from ci_triage.formatters.gha_annotations import format_failure_diff_gha
+
+        return format_failure_diff_gha(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 

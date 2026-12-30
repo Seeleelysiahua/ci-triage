@@ -207,4 +207,12 @@ ci-triage/
 - [x] Add interactive XSS-safe HTML5 reports (`--format html`) for `diff-failures`, `flaky`, and `gha flaky` (`src/ci_triage/formatters/html_reports_v4.py`)
 - [x] Add open-source community health files (`CHANGELOG.md`, `CONTRIBUTING.md`, `SECURITY.md`, GitHub Issue Forms, PR template) and opt-in PyPI OIDC Trusted Publishing in `release.yml`
 - [x] Complete adversarial fuzzing & ReDoS audit (`tests/test_v040_fuzz_and_perf.py`): patched 5 P0 ReDoS patterns in `cleaner.py`/`flaky.py` + 3 P1 fixes in `cleaner.py`/`pr_comment.py`, verified 50k-line scaling & AST zero-dependency enforcement across all `src/ci_triage/**/*.py`
+
+### v0.6.0 Pre-1.0 Mega-Swarm Milestone: GHA Annotations, JUnit Export, 100% HTML5 Parity, C++/CMake & Elixir/Dart Parsers, Action v0.6 & Benchmarks
+- [x] Add GitHub Actions workflow command annotations formatter (`--format gha`, `src/ci_triage/formatters/gha_annotations.py`) across `analyze`, `diff`, `diff-failures`, `flaky`, and `gha *`
+- [x] Add XML 1.0–sanitized JUnit XML export (`--format junit`, `src/ci_triage/formatters/junit_fmt.py`) for `analyze` & `batch` plus Draft 2020-12 `schemas/batch.v1.json`
+- [x] Complete 100% `--format html` parity with XSS-safe HTML5 reports for `trend` (inline pure-SVG sparklines) and `batch` (`src/ci_triage/formatters/html_reports_v6.py`)
+- [x] Add native `CppBuildParser` (GCC/Clang/MSVC/Linker/CMake/CTest) and `ElixirDartParser` (ExUnit/`mix`/Dart/Flutter) with 3,200+ line realistic fixtures & strict alias scoping
+- [x] Upgrade `action.yml` with `emit-annotations`, `junit-output`, `targets`, and `batch`/`diff-failures`/`flaky` modes with bash syntax & injection tests (`tests/test_action_v6.py`)
+- [x] Add reproducible zero-dependency benchmark runner (`scripts/benchmark.py`) and all-parser ReDoS torture + passing-log false-positive audit (`tests/test_v050_fuzz_and_bench.py`)
 - [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off)
