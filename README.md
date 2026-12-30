@@ -28,7 +28,9 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - `terraform` / `opentofu` (box-drawn `╷`/`│ Error:`/`╵` and classic `.tf`/`.hcl` diagnostics)
   - `swift` / `xcodebuild` (`swift build`/`swiftc` compiler errors, XCTest & Swift Testing failures)
   - `bazel` (`bazel`/`bazelisk` Starlark/BUILD/compiler errors and failed test targets with `--test_output=errors`)
+  - `cpp` (`gcc`, `clang`, `msvc`, `cmake`, `ctest`, `ninja` — compiler & linker diagnostics, CMake errors, CTest summaries)
   - `phpunit` / `rspec` (`php-ruby` multi-framework parser for PHPUnit failures/errors and RSpec example failures)
+  - `elixir` / `dart` (`elixir-dart` multi-framework parser for ExUnit/`mix` and Dart/Flutter tests & analyzer)
   - `custom` rules (`[[custom_rules]]` in `.ci-triage.toml` for proprietary/internal build tools)
   - `generic` fallback (CMake, GCC/Clang, Make, shell exit codes — with zero false positives on passing logs)
 - **Zero-Dependency Configuration & Custom Rules** (`.ci-triage.toml` / `[tool.ci-triage]`):
@@ -42,8 +44,8 @@ Stop scrolling through thousands of lines of ANSI color codes, GitHub Actions ti
   - Detects flaky tests flipping between pass and fail across chronological logs or JUnit XML runs with flip rates and compact history strips (`✓✗✓✗`).
 - **Live GitHub Actions Integration** (`ci-triage gha`) & **Reusable Composite Action** (`action.yml`):
   - `ci-triage gha analyze <RUN_ID>`, `ci-triage gha diff <BASE_ID> <CURR_ID>`, and `ci-triage gha flaky --workflow ci.yml` delegate seamlessly to your authenticated `gh` CLI without adding any Python network dependencies.
-  - Drop `uses: Seeleelysiahua/ci-triage@v0.5.0` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
-- **CI-Native Output Formats & Formal JSON Schemas (`schemas/*.v1.json`)**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`, backed by Draft 2020-12 JSON Schemas), collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`, **SARIF 2.1.0** (`--format sarif` for GitHub Code Scanning), and self-contained interactive **HTML5** (`--format html` for `analyze`, `diff`, `diff-failures`, and `flaky`).
+  - Drop `uses: Seeleelysiahua/ci-triage@v0.6.0` directly into any workflow to post collapsible job summaries, upsert **Sticky PR Comments** (`post-pr-comment: true`), emit native **GHA Annotations** (`emit-annotations: true`), export **JUnit XML** (`junit-output`), or upload **SARIF** to GitHub Code Scanning (`upload-sarif: true`).
+- **CI-Native Output Formats & Formal JSON Schemas (`schemas/*.v1.json`)**: Concise terminal `text` (with `--color` / `--no-color` / `NO_COLOR`), deterministic `json` (`schema_version: "1.0"`, backed by Draft 2020-12 JSON Schemas), collapsible GitHub PR / `$GITHUB_STEP_SUMMARY` `markdown`, **GitHub Actions Annotations** (`--format gha`), **JUnit XML** (`--format junit`), **SARIF 2.1.0** (`--format sarif`), and self-contained interactive **HTML5** (`--format html` across all 6 report commands).
 
 ---
 
