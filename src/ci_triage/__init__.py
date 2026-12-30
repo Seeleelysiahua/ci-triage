@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 from ci_triage.analyzer import analyze_log, analyze_text
 from ci_triage.batch import (
@@ -42,7 +42,19 @@ from ci_triage.flaky import (
     detect_flaky_texts,
     extract_test_outcomes,
 )
+from ci_triage.formatters.chat_fmt import (
+    format_analysis_discord,
+    format_analysis_slack,
+    format_batch_slack,
+    format_diff_slack,
+)
 from ci_triage.hints import FailureHint, classify_failure, summarize_hints
+from ci_triage.history import (
+    DEFAULT_HISTORY_DB,
+    format_history_report,
+    query_history,
+    record_run,
+)
 from ci_triage.introspect import (
     detect_repo_ecosystems,
     list_parsers_data,
@@ -100,6 +112,7 @@ __all__ = [
     "TrendEntry",
     "TrendReport",
     "TriageConfig",
+    "DEFAULT_HISTORY_DB",
     "REDACTED_PLACEHOLDER",
     "analyze_batch",
     "analyze_log",
@@ -118,6 +131,11 @@ __all__ = [
     "extract_test_outcomes",
     "extract_zip_logs",
     "failure_fingerprint",
+    "format_analysis_discord",
+    "format_analysis_slack",
+    "format_batch_slack",
+    "format_diff_slack",
+    "format_history_report",
     "format_owners_summary",
     "generate_completion",
     "is_zip_path",
@@ -125,7 +143,9 @@ __all__ = [
     "load_config",
     "make_sticky_marker",
     "parse_threshold",
+    "query_history",
     "read_log_bytes",
+    "record_run",
     "redact_report",
     "redact_text",
     "render_starter_config",

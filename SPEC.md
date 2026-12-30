@@ -32,12 +32,15 @@ ci-triage analyze [FILE] [OPTIONS]
 - `FILE` *(optional)*: Path to a log file. If omitted or `-`, reads from standard input (`stdin`).
 
 **Options**:
-- `--format {text,json,markdown,sarif,html}` (default: `text`, or `format` from `.ci-triage.toml`): Output format.
+- `--format {text,json,markdown,sarif,html,junit,gha,slack,discord}` (default: `text`, or `format` from `.ci-triage.toml`): Output format.
   - `text`: Concise, single-screen human-readable terminal report with optional ANSI colors.
   - `json`: Deterministic JSON document with stable schema (`schema_version: "1.0"`).
   - `markdown`: GitHub PR comment-ready Markdown with collapsible `<details>` sections.
   - `sarif`: SARIF 2.1.0 JSON (`https://json.schemastore.org/sarif-2.1.0.json`) for GitHub Code Scanning (`github/codeql-action/upload-sarif`) and IDE diagnostics.
   - `html`: Zero-dependency, self-contained HTML5 report with responsive dark/light theme, client-side search/filter, collapsible folded contexts, and strict HTML escaping.
+  - `junit`: XML 1.0–sanitized JUnit XML report for Jenkins, GitLab CI, Azure DevOps, and Buildkite.
+  - `gha`: GitHub Actions native workflow command annotations (`::error`, `::warning`, `::notice`).
+  - `slack` / `discord` (`v0.9.0`): Zero-network Slack Block Kit and Discord Embed webhook JSON payloads.
 - `--framework {auto,pytest,jest,vitest,tsc,cargo,docker,go,ruff,eslint,dotnet,gradle,maven,terraform,swift,custom,generic}` (default: `auto`): Force a specific parser (or alias such as `msbuild`, `csharp`, `xunit`, `nunit`, `tf`, `tofu`, `opentofu`, `xcodebuild`, `xctest`) or auto-detect.
 - `--max-failures N` (default: `20`): Maximum number of unique failure root causes to display (`0` for unlimited).
 - `--context N` (default: `8`): Maximum number of folded context lines to retain per failure.
@@ -150,6 +153,15 @@ ci-triage flaky <LOG_1> <LOG_2> [LOG_3 ...] [--format text|json|markdown] [--top
 
 - Exits with code `1` when `--fail-on-flaky` is set and one or more flaky tests are detected.
 
+### 2.7 Subcommands: `ci-triage record` & `ci-triage history` (`v0.9.0`)
+
+Persists deterministic run summaries and failure fingerprints to a local stdlib `sqlite3` database (default: `.ci-triage/history.db`) and surfaces recurring failure hotspots across runs.
+
+```text
+ci-triage record [FILE] [--db PATH] [--label TEXT] [--branch TEXT] [--commit SHA] [--framework auto|...] [--format text|json]
+ci-triage history [--db PATH] [--branch TEXT] [--limit N] [--top N] [--format text|json|markdown]
+```
+
 ---
 
 ## 3. Exit Codes
@@ -191,12 +203,14 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 | :--- | :---: | :--- | :--- |
 | `pytest` | 100 | `test session starts`, `=== FAILURES ===`, `=== ERRORS ===`, `short test summary info`, `FAILED path::test` | Test node ID / collection file, `file:line`, exception type, assertion/error message, folded traceback |
 | `tsc` | 95 | `error TS\d{4}:`, `Found \d+ errors? in \d+ files?` | File & `line:col`, `TSxxxx` code, primary message, elaboration/snippet context |
+| `junit` (`junit-xml`, `xunit-xml`) | 92 | Whole-document JUnit XML `<testsuite>`/`<testcase>` with `<failure>` or `<error>` children | Suite & test target, `file:line`, failure/error type, message & folded stack |
 | `custom` (`[[custom_rules]]`) | 92 | User-configured regex rules in `.ci-triage.toml` | Named regex groups (`file`, `line`, `col`, `msg`, `code`), custom `error_type`, indented detail context |
 | `jest` / `vitest` | 90 | `FAIL ...`, `● Test Suite › test`, `expect(received)`, `❯ ...`, Vitest `FAIL` summary | Suite & test name, `file:line:col`, matcher/error message, expected/received diff & folded stack |
 | `go` | 88 | `--- FAIL: Test...`, `FAIL\tmodule/pkg`, `\.go:\d+:\d+:` | Test/package name, `file:line(:col)`, assertion/compile/panic message, folded goroutine stack |
 | `cargo` | 85 | `error[E\d{4}]:`, `--> path:line:col`, `test ... FAILED`, `failures:` | Crate/test name, `file:line:col`, Rust error code / panic message, compiler span / panic context |
 | `ruff` / `eslint` | 82 | Ruff rule codes (`F\d{3}`, `E\d{3}`, `I\d{3}`, `B\d{3}`), ESLint stylish `line:col error ... rule`, `✖ N problems` | File & `line:col`, rule ID, lint error message, snippet context (warnings ignored) |
 | `docker` | 80 | `#\d+ ERROR:`, `------\n > [stage ...]`, `process "/bin/sh -c ..." did not complete successfully` | BuildKit stage & command, Dockerfile line (if present), exit code, command stderr tail |
+| `lint-ext` (`shellcheck`, `biome`, `hadolint`) | 80 | ShellCheck `In x.sh line N:` / GCC `[SC\d{4}]`, Hadolint `Dockerfile:N DL\d{4} error:`, Biome `file:L:C lint/... ━━━` | File & `line:col`, rule code, diagnostic error message & snippet context (strict alias scoping) |
 | `dotnet` (`msbuild`, `csharp`, `xunit`, `nunit`) | 79 | `file(line,col): error CS/MSB/NU...`, `Failed Namespace.Class.Test [dur]`, `[xUnit.net ...] [FAIL]` | Project/test target, `file:line:col`, compiler error code or assertion message, stack trace context |
 | `gradle` / `maven` | 78 | `Execution failed for task`, `* What went wrong:`, `> ... FAILED`, `[ERROR] COMPILATION ERROR`, `Failed to execute goal` | Task/test/file target, `file:line(:col)`, Java/Kotlin compile or JUnit/Surefire failure context |
 | `terraform` (`tf`, `tofu`, `opentofu`) | 76 | Box-drawn `╷`/`│ Error:`/`╵` diagnostics, `on *.tf line N`, classic `Error: ... on *.tf line N` | Resource/block target, `.tf`/`.hcl` `file:line`, diagnostic summary & source snippet |

@@ -229,4 +229,11 @@ ci-triage/
 - [x] Add `E2EWebParser` (`playwright`/`cypress`) with 3,200+ line realistic fixtures & strict sub-framework alias scoping
 - [x] Add Jenkins Pipeline & TeamCity service-message marker/timestamp support (`src/ci_triage/platform_ci_ext.py`, wired into `cleaner.py`)
 - [x] Complete `v0.7.0` adversarial ReDoS & security audit (`tests/test_v070_fuzz_and_security.py`): fixed O(N²) ReDoS in `hints.py`, bounded `\d{1,9}` int-DoS in `py_static_parser.py` & `infra_parser.py`, and caught `RecursionError` in `infra_parser._extract_ansible_msg`
-- [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off)
+
+### v0.9.0 Pre-1.0 Release-Candidate Swarm Milestone: Chat Webhooks, SQLite History, JUnit/Lint-Ext Parsers, Docs Suite & Security Audit
+- [x] Add zero-network Slack Block Kit & Discord Embed webhook payload formatters (`--format slack|discord`, `src/ci_triage/formatters/chat_fmt.py`) across `analyze`, `diff`, `batch`, and `gha`
+- [x] Add local stdlib `sqlite3` run history & recurring-failure analytics (`src/ci_triage/history.py`, `ci-triage record` & `ci-triage history`)
+- [x] Add native JUnit XML failure parser (`junit`, aliases `junit-xml`/`xunit-xml`) and extended linter parser (`lint-ext`, aliases `shellcheck`/`biome`/`hadolint`) bringing built-in coverage to 21 parsers
+- [x] Add pre-1.0 documentation suite (`docs/ARCHITECTURE.md`, `docs/PARSERS.md`, `docs/V1_CHECKLIST.md`)
+- [x] Complete `v0.8.0` adversarial fuzzing & security audit (`tests/test_v080_fuzz_and_security.py`, 41 tests, zero P0/P1 findings)
+- [ ] Formal `v1.0.0` release (intentionally held pending maintainer final sign-off — see `docs/V1_CHECKLIST.md`)

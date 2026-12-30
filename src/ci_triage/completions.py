@@ -5,10 +5,11 @@ from __future__ import annotations
 from ci_triage.parsers import create_default_registry
 
 SUPPORTED_SHELLS: tuple[str, ...] = ("bash", "zsh", "fish")
-ALL_FORMATS: tuple[str, ...] = ("text", "json", "markdown", "sarif", "html", "junit", "gha")
+ALL_FORMATS: tuple[str, ...] = ("text", "json", "markdown", "sarif", "html", "junit", "gha", "slack", "discord")
 KIND_CHOICES: tuple[str, ...] = ("auto", "step", "test", "all")
 
 _STD_FMTS = ("text", "json", "markdown", "html", "gha")
+_DIFF_FMTS = ("text", "json", "markdown", "html", "gha", "slack")
 _COMMON = ("--config", "--color", "--no-color", "--help")
 
 TOP_COMMANDS: tuple[tuple[str, str], ...] = (
@@ -18,6 +19,8 @@ TOP_COMMANDS: tuple[tuple[str, str], ...] = (
     ("diff-failures", "Compare failure fingerprints between baseline and current logs"),
     ("flaky", "Detect flaky tests flipping between pass and fail across runs"),
     ("batch", "Analyze multiple logs and cluster identical failures"),
+    ("record", "Analyze a log and persist run summary into local SQLite history"),
+    ("history", "Query local SQLite run history and recurring failure fingerprints"),
     ("gha", "Fetch and triage live GitHub Actions runs via gh CLI"),
     ("parsers", "List available built-in framework parsers and aliases"),
     ("init", "Generate a starter .ci-triage.toml configuration file"),
@@ -32,24 +35,28 @@ GHA_SUBCOMMANDS: tuple[tuple[str, str], ...] = (
 
 SUBCOMMAND_FORMATS: dict[str, tuple[str, ...]] = {
     "analyze": ALL_FORMATS,
-    "diff": _STD_FMTS,
+    "diff": _DIFF_FMTS,
     "trend": ("text", "json", "markdown", "html"),
     "diff-failures": _STD_FMTS,
     "flaky": _STD_FMTS,
-    "batch": ("text", "json", "markdown", "html", "junit"),
+    "batch": ("text", "json", "markdown", "html", "junit", "slack"),
+    "record": ("text", "json"),
+    "history": ("text", "json", "markdown"),
     "gha-analyze": ALL_FORMATS,
-    "gha-diff": _STD_FMTS,
+    "gha-diff": _DIFF_FMTS,
     "gha-flaky": _STD_FMTS,
     "parsers": ("text", "json"),
 }
 
 SUBCOMMAND_FLAGS: dict[str, tuple[str, ...]] = {
-    "analyze": ("--format", "--framework", "--max-failures", "--context", "--no-dedupe", *_COMMON),
+    "analyze": ("--format", "--framework", "--max-failures", "--context", "--no-dedupe", "--hints", "--redact", "--codeowners", *_COMMON),
     "diff": ("--format", "--top", "--threshold", "--kind", "--fail-on-regression", *_COMMON),
     "trend": ("--format", "--top", "--threshold", "--kind", "--fail-on-regression", *_COMMON),
     "diff-failures": ("--format", "--framework", "--context", "--fail-on-new", *_COMMON),
     "flaky": ("--format", "--top", "--min-flips", "--include-always-failing", "--fail-on-flaky", *_COMMON),
     "batch": ("--format", "--framework", "--max-failures", "--context", *_COMMON),
+    "record": ("--db", "--label", "--branch", "--commit", "--framework", "--context", "--format", "--config", "--help"),
+    "history": ("--db", "--branch", "--limit", "--top", "--format", "--color", "--no-color", "--help"),
     "gha-analyze": ("-R", "--repo", "--full-log", "--format", "--framework", "--max-failures", "--context", "--no-dedupe", *_COMMON),
     "gha-diff": ("-R", "--repo", "--format", "--top", "--threshold", "--kind", "--fail-on-regression", *_COMMON),
     "gha-flaky": ("--workflow", "--branch", "--limit", "-R", "--repo", "--format", "--top", "--min-flips", "--include-always-failing", "--fail-on-flaky", *_COMMON),
@@ -62,6 +69,9 @@ FLAG_DESCRIPTIONS: dict[str, str] = {
     "--format": "Output format", "--framework": "Force a framework parser or auto",
     "--max-failures": "Maximum unique failures to display", "--context": "Folded context lines per failure",
     "--config": "Path to .ci-triage.toml or pyproject.toml", "--no-dedupe": "Disable root-cause grouping",
+    "--hints": "Attach deterministic remediation hints", "--redact": "Redact secrets and tokens from output",
+    "--codeowners": "Route failures using CODEOWNERS file", "--db": "Path to SQLite history database",
+    "--label": "Optional label for recorded run", "--commit": "Git commit SHA for recorded run",
     "--top": "Maximum items to display", "--threshold": "Regression filter e.g. 20%, 2s",
     "--kind": "Filter timing granularity", "--fail-on-regression": "Exit 1 on matching regressions",
     "--fail-on-new": "Exit 1 when new failures appear", "--fail-on-flaky": "Exit 1 when flaky tests appear",
@@ -75,6 +85,7 @@ FLAG_DESCRIPTIONS: dict[str, str] = {
 _VALUE_FLAGS: frozenset[str] = frozenset({
     "--format", "--framework", "--max-failures", "--context", "--config", "--top",
     "--threshold", "--kind", "--min-flips", "-R", "--repo", "--workflow", "--branch", "--limit",
+    "--db", "--label", "--commit",
 })
 
 
@@ -173,13 +184,13 @@ def _generate_zsh(frameworks: list[str]) -> str:
 
     def _args(key: str, indent: str) -> str:
         specs = [_zsh_opt(f, key, fw_str) for f in SUBCOMMAND_FLAGS[key]]
-        if key not in ("parsers", "init", "completion") and not key.startswith("gha-"):
+        if key not in ("parsers", "init", "completion", "history") and not key.startswith("gha-"):
             specs.append("'*:file:_files'")
         return f"{indent}_arguments \\\n{indent}    " + f" \\\n{indent}    ".join(specs)
 
     sub_cases = "\n".join(
         f"            {c})\n{_args(c, '                ')} ;;"
-        for c in ("analyze", "diff", "trend", "diff-failures", "flaky", "batch", "parsers", "init")
+        for c in ("analyze", "diff", "trend", "diff-failures", "flaky", "batch", "record", "history", "parsers", "init")
     )
     gha_cases = "\n".join(
         f"                        {s})\n{_args(f'gha-{s}', '                            ')} ;;"
@@ -260,7 +271,7 @@ def _generate_fish(frameworks: list[str]) -> str:
                 extra = ""
             opt_part = f" {extra}" if extra else ""
             lines.append(f"complete -c ci-triage -n {cond}{short} -l {lname}{opt_part} -d '{desc}'")
-        if key in ("analyze", "diff", "trend", "diff-failures", "flaky", "batch"):
+        if key in ("analyze", "diff", "trend", "diff-failures", "flaky", "batch", "record"):
             lines.append(f"complete -c ci-triage -n {cond} -F")
     return "\n".join(lines) + "\n"
 
