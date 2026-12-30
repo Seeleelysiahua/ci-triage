@@ -2,15 +2,29 @@
 
 from __future__ import annotations
 
+from ci_triage.formatters.gha_annotations import (
+    format_analysis_gha,
+    format_diff_gha,
+    format_failure_diff_gha,
+    format_flaky_gha,
+)
 from ci_triage.formatters.html_fmt import format_analysis_html, format_diff_html
 from ci_triage.formatters.html_reports_v4 import (
     format_failure_diff_html,
     format_flaky_html,
 )
+from ci_triage.formatters.html_reports_v6 import (
+    format_batch_html,
+    format_trend_html,
+)
 from ci_triage.formatters.json_fmt import (
     format_analysis_json,
     format_diff_json,
     format_trend_json,
+)
+from ci_triage.formatters.junit_fmt import (
+    format_analysis_junit,
+    format_batch_junit,
 )
 from ci_triage.formatters.markdown import (
     format_analysis_markdown,
@@ -43,6 +57,10 @@ def format_analysis_report(
         return format_analysis_sarif(report)
     if fmt == "html":
         return format_analysis_html(report)
+    if fmt == "junit":
+        return format_analysis_junit(report)
+    if fmt == "gha":
+        return format_analysis_gha(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
@@ -61,6 +79,8 @@ def format_diff_report(
         return format_diff_markdown(report)
     if fmt == "html":
         return format_diff_html(report)
+    if fmt == "gha":
+        return format_diff_gha(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
@@ -77,23 +97,33 @@ def format_trend_report(
         return format_trend_json(report)
     if fmt == "markdown":
         return format_trend_markdown(report)
+    if fmt == "html":
+        return format_trend_html(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
 __all__ = [
+    "format_analysis_gha",
     "format_analysis_html",
     "format_analysis_json",
+    "format_analysis_junit",
     "format_analysis_markdown",
     "format_analysis_report",
     "format_analysis_sarif",
     "format_analysis_text",
+    "format_batch_html",
+    "format_batch_junit",
+    "format_diff_gha",
     "format_diff_html",
     "format_diff_json",
     "format_diff_markdown",
     "format_diff_report",
     "format_diff_text",
+    "format_failure_diff_gha",
     "format_failure_diff_html",
+    "format_flaky_gha",
     "format_flaky_html",
+    "format_trend_html",
     "format_trend_json",
     "format_trend_markdown",
     "format_trend_report",

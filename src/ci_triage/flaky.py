@@ -613,6 +613,10 @@ def format_flaky_report(
         from ci_triage.formatters.html_reports_v4 import format_flaky_html
 
         return format_flaky_html(report)
+    if fmt == "gha":
+        from ci_triage.formatters.gha_annotations import format_flaky_gha
+
+        return format_flaky_gha(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 

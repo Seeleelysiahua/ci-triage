@@ -266,6 +266,9 @@ def analyze_batch(
     t0 = time.perf_counter()
     discovered = discover_log_files(paths)
 
+    from ci_triage.parsers import create_default_registry
+
+    shared_registry = create_default_registry()
     log_results: list[BatchLogResult] = []
     clusters_by_fp: dict[str, BatchCluster] = {}
 
@@ -278,6 +281,7 @@ def analyze_batch(
             framework=framework,
             max_failures=0,
             max_context=max_context,
+            registry=shared_registry,
             ignore_patterns=ignore_patterns,
             custom_rules=custom_rules,
         )
@@ -637,6 +641,14 @@ def format_batch_report(
         return format_batch_json(report)
     if fmt == "markdown":
         return format_batch_markdown(report)
+    if fmt == "html":
+        from ci_triage.formatters.html_reports_v6 import format_batch_html
+
+        return format_batch_html(report)
+    if fmt == "junit":
+        from ci_triage.formatters.junit_fmt import format_batch_junit
+
+        return format_batch_junit(report)
     raise ValueError(f"Unsupported format: {fmt!r}")
 
 
