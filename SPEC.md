@@ -201,6 +201,8 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 | `gradle` / `maven` | 78 | `Execution failed for task`, `* What went wrong:`, `> ... FAILED`, `[ERROR] COMPILATION ERROR`, `Failed to execute goal` | Task/test/file target, `file:line(:col)`, Java/Kotlin compile or JUnit/Surefire failure context |
 | `terraform` (`tf`, `tofu`, `opentofu`) | 76 | Box-drawn `╷`/`│ Error:`/`╵` diagnostics, `on *.tf line N`, classic `Error: ... on *.tf line N` | Resource/block target, `.tf`/`.hcl` `file:line`, diagnostic summary & source snippet |
 | `swift` (`xcodebuild`, `xctest`) | 75 | `file.swift:line:col: error:`, XCTest `file.swift:line: error: -[Suite test] : ...`, Swift Testing `✘ Test ... recorded an issue` | Test case or source target, `file:line(:col)`, compiler/XCTest assertion error & snippet context |
+| `php-ruby` (`phpunit`, `rspec`, `php`, `ruby`) | 47 | `PHPUnit X.Y`, `There were N failures/errors:`, `FAILURES!`, RSpec `Failures:`, `Failure/Error:`, `Failed examples:` | PHPUnit class/method or RSpec example, `.php`/`.rb` `file:line` (skipping vendor/gem frames), exception/assertion & folded stack |
+| `bazel` (`bazelisk`, `bzl`) | 46 | `ERROR: file:line:col: ...`, `Target //pkg:target failed to build`, `FAIL: //pkg:target`, `Executed N out of M tests: K fail` | Bazel label `//pkg:target`, underlying compiler/Starlark/test `file:line(:col)`, `--test_output=errors` folded context |
 | `generic` | 10 | Fallback when no specialized parser matches (or finds 0 items despite error signals): `##[error]`, `exit code`, `ERROR:`, `FATAL:`, `Exception`, `make: ***` | Triggering step/command, best-effort `file:line`, error line, deduplicated surrounding context |
 
 **Multi-Framework CI Logs**: When a CI log contains failures from multiple steps/frameworks (e.g., `tsc` fails and `pytest` runs in another step), the analyzer selects the highest-confidence specialized parser(s) that yield failures; if no specialized parser finds failures yet global failure signals exist (e.g., `##[error]Process completed with exit code 1`), it invokes the `generic` fallback. If no failure signals exist anywhere, `status` is `"passed"` and exit code is `0`.
@@ -328,11 +330,17 @@ Each parser implements a `BaseParser` contract with `name`, `priority`, `detect(
 - Populates `runs[0].tool.driver` (`name: "ci-triage"`, `version`, deduplicated `rules`) and `runs[0].results` (`ruleId`, `ruleIndex`, `level: "error"`, `message.text`, `locations[].physicalLocation` with normalized URI + `startLine`/`startColumn`, deterministic `partialFingerprints.primaryLocationLineHash`, and `properties` carrying `step`, `command`, `occurrences`, and folded `context`).
 - Directly uploadable via `github/codeql-action/upload-sarif`.
 
-### 6.6 `html` Output Format (`v0.3.0`, `analyze`, `diff`, `gha analyze`, `gha diff`)
+### 6.6 `html` Output Format (`v0.3.0`–`v0.5.0`, `analyze`, `diff`, `diff-failures`, `flaky`, `gha *`)
 
 - Single-file, zero-dependency HTML5 document with embedded responsive CSS (`prefers-color-scheme: dark|light`) and vanilla JS search/category filter + expand/collapse controls.
 - For `diff`, renders visual regression and improvement duration bars alongside summary cards and added/removed lists.
+- For `diff-failures` and `flaky` (`v0.5.0`), renders KPI summary cards, fingerprint badges, interactive filter chips, pass/flip-rate visual bars, and color-coded history strips.
 - Strictly escapes all log-derived text and attributes with `html.escape(..., quote=True)` to prevent XSS.
+
+### 6.7 Formal JSON Schema Contracts (`v0.5.0`, `schemas/*.v1.json`) & `ci-triage batch`
+
+- Machine-readable JSON Schema Draft 2020-12 contracts are published under `schemas/` for `analyze`, `diff`, `trend`, `diff-failures`, and `flaky` (`schema_version: "1.0"`).
+- `ci-triage batch <TARGETS...> [--format text|json|markdown] [--framework auto|...] [--max-failures N] [--context N] [--config PATH]` recursively discovers logs from explicit paths, directories (`*.log`/`*.txt`), and globs, collapsing identical failures across matrix jobs into ranked clusters via deterministic SHA-256 `failure_fingerprint`. Exits `1` if any log failed, `0` if all logs passed, `2` on usage/path error.
 
 ---
 
