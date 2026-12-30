@@ -8,6 +8,7 @@ from ci_triage.parsers.cargo_parser import CargoParser
 from ci_triage.parsers.cpp_parser import CppBuildParser
 from ci_triage.parsers.docker_parser import DockerParser
 from ci_triage.parsers.dotnet_parser import DotnetParser
+from ci_triage.parsers.e2e_web_parser import E2EWebParser
 from ci_triage.parsers.elixir_dart_parser import ElixirDartParser
 from ci_triage.parsers.generic_parser import GenericParser
 from ci_triage.parsers.go_parser import GoParser
@@ -40,6 +41,7 @@ def create_default_registry() -> ParserRegistry:
     registry.register(TerraformParser())
     registry.register(SwiftParser())
     registry.register(PhpRubyParser())
+    registry.register(E2EWebParser())
     registry.register(BazelParser())
     registry.register(CppBuildParser())
     registry.register(ElixirDartParser())
@@ -55,6 +57,7 @@ __all__ = [
     "CppBuildParser",
     "DockerParser",
     "DotnetParser",
+    "E2EWebParser",
     "ElixirDartParser",
     "GenericParser",
     "GoParser",

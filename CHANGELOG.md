@@ -9,6 +9,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Holding formal `v1.0.0` release for maintainer final sign-off.
 
+## [0.8.0] - 2026-12-30
+
+### Added
+
+- **Transparent Compressed & ZIP Archive Ingestion (`src/ci_triage/io_utils.py`)**: `analyze`, `diff`, `trend`, `diff-failures`, `flaky`, and `batch` transparently read `.gz`, `.bz2`, and `.xz` logs (magic-byte detected), and `batch` extracts `.zip` CI artifact bundles with streaming decompression-bomb limits and path-traversal protection.
+- **Deterministic `CODEOWNERS` Routing (`src/ci_triage/codeowners.py`, `analyze --codeowners`)**: Routes failures to owning teams using GitHub `CODEOWNERS` last-match-wins semantics with non-backtracking linear globs.
+- **Secret & PII Log Redaction (`src/ci_triage/redact.py`, `analyze --redact`)**: Redacts GitHub/AWS/Slack/PyPI/npm/Stripe/OpenAI tokens, HTTP `Authorization` headers, embedded URL credentials, PEM private keys, and sensitive `KEY=VALUE` assignments while keeping tracebacks and hashes intact.
+- **Playwright & Cypress E2E Parser (`e2e-web`, aliases `playwright`, `cypress`)**: Extracts Playwright and Cypress test failures with strict sub-framework alias scoping and 3,200+ line realistic fixtures.
+- **Extended Multi-CI Platforms (`src/ci_triage/platform_ci_ext.py`)**: Added native Jenkins Pipeline (`[Pipeline] { (...)`, `[ISO_TS]`/`HH:MM:SS`) and TeamCity (`##teamcity[blockOpened/blockClosed/testSuite*]`) marker & timestamp parsing in `cleaner.py`.
+
+### Security & Quality
+
+- Fixed 3 P0/P1 issues uncovered by `tests/test_v070_fuzz_and_security.py`: O(N²) ReDoS in `hints.py` (5 rules), unbounded `\d+` 4300-digit integer DoS in `py_static_parser.py` & `infra_parser.py`, and uncaught `RecursionError` in `infra_parser._extract_ansible_msg`.
+
 ## [0.7.0] - 2026-12-30
 
 ### Added
@@ -121,7 +135,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Built-in root-cause parsers for `pytest`, `tsc`, `jest`/`vitest`, `cargo`/`rustc`, `docker` BuildKit, and `generic` fallback, with periodic stack folding and root-cause deduplication.
 - `ci-triage analyze` and `ci-triage diff` subcommands supporting `text`, `json` (`schema_version: "1.0"`), and `markdown` outputs, deterministic exit codes (`0`/`1`/`2`), and 10,000-line latency benchmarks (< 500 ms).
 
-[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.7.0...HEAD
+[Unreleased]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.8.0...HEAD
+[0.8.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.7.0...v0.8.0
 [0.7.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.6.0...v0.7.0
 [0.6.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.5.0...v0.6.0
 [0.5.0]: https://github.com/Seeleelysiahua/ci-triage/compare/v0.4.0...v0.5.0

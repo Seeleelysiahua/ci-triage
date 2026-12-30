@@ -36,7 +36,7 @@ def _run_cli(
 def test_e2e_version_flag() -> None:
     proc = _run_cli(["--version"])
     assert proc.returncode == 0
-    assert b"ci-triage 0.7.0" in proc.stdout
+    assert b"ci-triage 0.8.0" in proc.stdout
 
 
 @pytest.mark.parametrize(
@@ -68,6 +68,8 @@ def test_e2e_version_flag() -> None:
         ("py_static/pyright_fail.log", "pyright", 1),
         ("infra/ansible_fail.log", "ansible", 1),
         ("infra/helm_k8s_fail.log", "helm", 1),
+        ("e2e_web/playwright_fail.log", "playwright", 1),
+        ("e2e_web/cypress_fail.log", "cypress", 1),
         ("generic/cmake_make_failure_noisy.log", "cpp", 1),
         ("generic/shell_deploy_failure.log", "generic", 1),
         ("generic/passing_ci.log", "pytest", 0),
@@ -169,7 +171,7 @@ def test_e2e_analyze_sarif_and_html_formats() -> None:
     assert len(sarif["runs"]) == 1
     run = sarif["runs"][0]
     assert run["tool"]["driver"]["name"] == "ci-triage"
-    assert run["tool"]["driver"]["version"] == "0.7.0"
+    assert run["tool"]["driver"]["version"] == "0.8.0"
     assert len(run["tool"]["driver"]["rules"]) >= 1
     assert len(run["results"]) >= 1
     first = run["results"][0]
@@ -370,3 +372,54 @@ def test_e2e_v070_parsers_init_completion_and_hints(tmp_path: Path) -> None:
     assert p_k8s.returncode == 1
     k8s_data = json.loads(p_k8s.stdout.decode("utf-8"))
     assert all(f["framework"] == "kubectl" for f in k8s_data["failures"])
+
+
+def test_e2e_v080_archives_redact_codeowners_and_e2e_aliases(tmp_path: Path) -> None:
+    import gzip
+    import zipfile
+
+    # 1. Gzip-compressed log via `ci-triage analyze`
+    pytest_bytes = (FIXTURES / "pytest" / "gha_multi_failure_noisy.log").read_bytes()
+    gz_path = tmp_path / "pytest.log.gz"
+    gz_path.write_bytes(gzip.compress(pytest_bytes))
+    p_gz = _run_cli(["analyze", str(gz_path), "--format", "json"])
+    assert p_gz.returncode == 1
+    gz_data = json.loads(p_gz.stdout.decode("utf-8"))
+    assert "pytest" in gz_data["frameworks"]
+
+    # 2. Zip bundle via `ci-triage batch`
+    zip_path = tmp_path / "logs.zip"
+    with zipfile.ZipFile(zip_path, "w") as zf:
+        zf.writestr("job1/pytest.log", pytest_bytes)
+        zf.writestr("job2/pass.log", (FIXTURES / "generic" / "passing_ci.log").read_bytes())
+    p_zip = _run_cli(["batch", str(zip_path), "--format", "json"])
+    assert p_zip.returncode == 1
+    zip_data = json.loads(p_zip.stdout.decode("utf-8"))
+    assert zip_data["summary"]["total_logs"] == 2
+    assert zip_data["summary"]["failed_logs"] == 1
+
+    # 3. `--redact` strips leaked GitHub token
+    secret = "ghp" + "_1234567890abcdef1234567890abcdef1234"
+    secret_log = (
+        "=== FAILURES ===\n"
+        "____ test_api ____\n"
+        "src/api.py:12: in call\n"
+        f"E   RuntimeError: auth failed with token {secret}\n"
+    ).encode("utf-8")
+    p_red = _run_cli(["analyze", "-", "--redact"], stdin_bytes=secret_log)
+    assert p_red.returncode == 1
+    assert secret.encode("utf-8") not in p_red.stdout
+    assert b"[REDACTED]" in p_red.stdout
+
+    # 4. `--codeowners <path>` appends team ownership summary
+    co_file = tmp_path / "CODEOWNERS"
+    co_file.write_text("src/api.py @platform-team\n", encoding="utf-8")
+    p_co = _run_cli(["analyze", "-", "--codeowners", str(co_file)], stdin_bytes=secret_log)
+    assert p_co.returncode == 1
+    assert b"@platform-team" in p_co.stdout
+
+    # 5. Strict alias scoping: `--framework playwright` returns 0 failures on Cypress-only log
+    cy_bytes = (FIXTURES / "e2e_web" / "cypress_fail.log").read_bytes()
+    p_pw = _run_cli(["analyze", "-", "--framework", "playwright", "--format", "json"], stdin_bytes=cy_bytes)
+    assert p_pw.returncode == 0
+    assert json.loads(p_pw.stdout.decode("utf-8"))["failures"] == []

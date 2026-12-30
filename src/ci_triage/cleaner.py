@@ -13,6 +13,10 @@ from datetime import datetime, timezone
 
 from ci_triage.models import CleanedLog, LogGroup, LogLine
 from ci_triage.platform_ci import clean_platform_line_prefix, parse_platform_marker
+from ci_triage.platform_ci_ext import (
+    clean_jenkins_timestamp,
+    parse_extended_platform_marker,
+)
 
 # Pre-compiled ANSI escape matcher (OSC, CSI 7-bit/8-bit, and 2-byte ESC)
 _ANSI_RE = re.compile(
@@ -286,9 +290,13 @@ def clean_log(
                 if ts is not None:
                     active_gh_step.end_time = ts
 
-        # 4b. Handle Buildkite (`---`/`+++`/`~~~`) and Azure Pipelines (`##[section]`) markers
-        if line.startswith(("##[section]", "--- ", "+++ ", "~~~ ")):
-            pm = parse_platform_marker(line)
+        # 4b. Handle Buildkite (`---`/`+++`/`~~~`), Azure (`##[section]`), Jenkins (`[Pipeline]`), TeamCity (`##teamcity[`)
+        if line.startswith(("##[section]", "--- ", "+++ ", "~~~ ", "[Pipeline]", "##teamcity[")):
+            pm = (
+                parse_extended_platform_marker(line)
+                if line.startswith(("[Pipeline]", "##teamcity["))
+                else parse_platform_marker(line)
+            )
             if pm is not None:
                 if pm.timestamp is not None:
                     has_timestamps = True
@@ -328,6 +336,13 @@ def clean_log(
                     groups.append(grp)
                 noise_removed += 1
                 continue
+        elif ts is None and len(line) >= 10 and line[2] == ":" and line[5] == ":":
+            line, j_ts = clean_jenkins_timestamp(line)
+            if j_ts is not None:
+                has_timestamps = True
+                if parse_timestamps:
+                    ts = j_ts
+                    last_ts = j_ts
 
         # 5. Handle GitHub Actions workflow markers
         annotation: str | None = None
