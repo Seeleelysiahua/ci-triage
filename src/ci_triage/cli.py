@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import argparse
 import os
+import sqlite3
 import sys
 from pathlib import Path
 from typing import Sequence
@@ -114,7 +115,7 @@ def _build_parser() -> argparse.ArgumentParser:
     analyze_p.add_argument(
         "--framework",
         default="auto",
-        help="Force a specific parser (e.g. pytest, tsc, dotnet, terraform, swift) or 'auto'.",
+        help="Force a specific parser or alias (see 'ci-triage parsers') or 'auto' (default: auto).",
     )
     analyze_p.add_argument(
         "--max-failures",
@@ -309,7 +310,7 @@ def _build_parser() -> argparse.ArgumentParser:
     gha_analyze_p.add_argument(
         "--framework",
         default="auto",
-        help="Force a specific parser or 'auto' (default: auto).",
+        help="Force a specific parser or alias (see 'ci-triage parsers') or 'auto' (default: auto).",
     )
     gha_analyze_p.add_argument(
         "--max-failures",
@@ -383,9 +384,20 @@ def _build_parser() -> argparse.ArgumentParser:
         "--format",
         choices=("text", "json", "markdown", "html", "gha"),
         default=None,
+        help="Output format (default: text or config default).",
     )
-    gha_flaky_p.add_argument("--top", type=int, default=20)
-    gha_flaky_p.add_argument("--min-flips", type=int, default=1)
+    gha_flaky_p.add_argument(
+        "--top",
+        type=int,
+        default=20,
+        help="Maximum flaky tests to show; 0 for unlimited (default: 20).",
+    )
+    gha_flaky_p.add_argument(
+        "--min-flips",
+        type=int,
+        default=1,
+        help="Minimum pass/fail transitions to classify as flaky (default: 1).",
+    )
     gha_flaky_p.add_argument("--include-always-failing", action="store_true")
     gha_flaky_p.add_argument("--fail-on-flaky", action="store_true")
     gha_flaky_p.add_argument("--config", default=None)
@@ -405,8 +417,17 @@ def _build_parser() -> argparse.ArgumentParser:
         default=None,
         help="Output format (default: text or config default).",
     )
-    df_p.add_argument("--framework", default="auto")
-    df_p.add_argument("--context", type=int, default=None)
+    df_p.add_argument(
+        "--framework",
+        default="auto",
+        help="Force a specific parser or alias (see 'ci-triage parsers') or 'auto' (default: auto).",
+    )
+    df_p.add_argument(
+        "--context",
+        type=int,
+        default=None,
+        help="Maximum folded context lines per failure (default: 8).",
+    )
     df_p.add_argument("--config", default=None)
     df_p.add_argument(
         "--fail-on-new",
@@ -430,9 +451,20 @@ def _build_parser() -> argparse.ArgumentParser:
         "--format",
         choices=("text", "json", "markdown", "html", "gha"),
         default=None,
+        help="Output format (default: text or config default).",
     )
-    flaky_p.add_argument("--top", type=int, default=20)
-    flaky_p.add_argument("--min-flips", type=int, default=1)
+    flaky_p.add_argument(
+        "--top",
+        type=int,
+        default=20,
+        help="Maximum flaky tests to show; 0 for unlimited (default: 20).",
+    )
+    flaky_p.add_argument(
+        "--min-flips",
+        type=int,
+        default=1,
+        help="Minimum pass/fail transitions to classify as flaky (default: 1).",
+    )
     flaky_p.add_argument("--include-always-failing", action="store_true")
     flaky_p.add_argument("--fail-on-flaky", action="store_true")
     flaky_p.add_argument("--config", default=None)
@@ -447,7 +479,7 @@ def _build_parser() -> argparse.ArgumentParser:
     batch_p.add_argument(
         "targets",
         nargs="+",
-        help="One or more log file paths, directories (*.log/*.txt), or glob patterns.",
+        help="One or more log file paths, directories (*.log/*.txt), .gz/.zip archives, or glob patterns.",
     )
     batch_p.add_argument(
         "--format",
@@ -458,7 +490,7 @@ def _build_parser() -> argparse.ArgumentParser:
     batch_p.add_argument(
         "--framework",
         default="auto",
-        help="Force a specific parser or 'auto' (default: auto).",
+        help="Force a specific parser or alias (see 'ci-triage parsers') or 'auto' (default: auto).",
     )
     batch_p.add_argument(
         "--max-failures",
@@ -527,8 +559,16 @@ def _build_parser() -> argparse.ArgumentParser:
     rec_p.add_argument("--db", default=str(DEFAULT_HISTORY_DB), help="SQLite history DB path.")
     rec_p.add_argument("--branch", default=None, help="Git branch name to tag this run with.")
     rec_p.add_argument("--commit", default=None, help="Git commit SHA to tag this run with.")
-    rec_p.add_argument("--framework", default="auto")
-    rec_p.add_argument("--config", default=None)
+    rec_p.add_argument(
+        "--framework",
+        default="auto",
+        help="Force a specific parser or alias (see 'ci-triage parsers') or 'auto' (default: auto).",
+    )
+    rec_p.add_argument(
+        "--config",
+        default=None,
+        help="Path to .ci-triage.toml or pyproject.toml configuration file.",
+    )
 
     # Subcommand 12: history (query local SQLite run & recurring failure history)
     hist_p = subparsers.add_parser(
@@ -536,9 +576,19 @@ def _build_parser() -> argparse.ArgumentParser:
         help="Query local SQLite CI run history, pass rate, and top recurring failure fingerprints.",
     )
     hist_p.add_argument("--db", default=str(DEFAULT_HISTORY_DB), help="SQLite history DB path.")
-    hist_p.add_argument("--limit", type=int, default=20, help="Maximum recent runs to display.")
+    hist_p.add_argument(
+        "--limit",
+        type=int,
+        default=20,
+        help="Maximum recent runs to display (default: 20).",
+    )
     hist_p.add_argument("--branch", default=None, help="Filter history by git branch.")
-    hist_p.add_argument("--format", choices=("text", "json", "markdown", "html"), default="text")
+    hist_p.add_argument(
+        "--format",
+        choices=("text", "json", "markdown", "html"),
+        default="text",
+        help="Output format (default: text).",
+    )
     hist_p.add_argument("--color", action="store_true")
     hist_p.add_argument("--no-color", action="store_true")
 
@@ -627,14 +677,15 @@ def _run_analyze(args: argparse.Namespace) -> int:
                     )
                 rendered = rendered + "\n" + "\n".join(hint_lines)
     if args.codeowners is not None and report.failures and fmt in ("text", "markdown"):
-        if args.codeowners == "auto":
-            co = CodeOwners.discover()
-        else:
-            try:
-                co = CodeOwners.from_file(Path(args.codeowners))
-            except (OSError, ValueError) as exc:
-                print(f"ci-triage: error: {exc}", file=sys.stderr)
-                return EXIT_CLI_ERROR
+        try:
+            co = (
+                CodeOwners.discover()
+                if args.codeowners == "auto"
+                else CodeOwners.from_file(Path(args.codeowners))
+            )
+        except (OSError, ValueError) as exc:
+            print(f"ci-triage: error: {exc}", file=sys.stderr)
+            return EXIT_CLI_ERROR
         if co is not None:
             rendered = rendered + "\n\n" + format_owners_summary(report.failures, co, fmt=fmt)
     print(rendered)
@@ -761,7 +812,7 @@ def _run_gha(args: argparse.Namespace) -> int:
                 ignore_patterns=cfg.ignore_patterns,
                 custom_rules=cfg.custom_rules,
             )
-        except (GhCliError, ValueError) as exc:
+        except (GhCliError, OSError, ValueError) as exc:
             print(f"ci-triage: error: {exc}", file=sys.stderr)
             return EXIT_CLI_ERROR
 
@@ -989,7 +1040,7 @@ def _run_init(args: argparse.Namespace) -> int:
             root=target.parent if target.parent != Path("") else Path.cwd(),
             force=args.force,
         )
-    except (OSError, FileExistsError, ValueError) as exc:
+    except (OSError, ValueError) as exc:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
     eco_str = ", ".join(ecosystems) if ecosystems else "generic"
@@ -1024,7 +1075,7 @@ def _run_record(args: argparse.Namespace) -> int:
             branch=args.branch,
             commit_sha=args.commit,
         )
-    except (OSError, ValueError) as exc:
+    except (sqlite3.DatabaseError, OSError, ValueError) as exc:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
     print(
@@ -1043,7 +1094,7 @@ def _run_history(args: argparse.Namespace) -> int:
             limit=args.limit,
             branch=args.branch,
         )
-    except (OSError, ValueError) as exc:
+    except (sqlite3.DatabaseError, OSError, ValueError) as exc:
         print(f"ci-triage: error: {exc}", file=sys.stderr)
         return EXIT_CLI_ERROR
     use_color = _should_use_color(args.no_color, args.color)
