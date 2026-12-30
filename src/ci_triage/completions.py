@@ -41,7 +41,7 @@ SUBCOMMAND_FORMATS: dict[str, tuple[str, ...]] = {
     "flaky": _STD_FMTS,
     "batch": ("text", "json", "markdown", "html", "junit", "slack"),
     "record": ("text", "json"),
-    "history": ("text", "json", "markdown"),
+    "history": ("text", "json", "markdown", "html"),
     "gha-analyze": ALL_FORMATS,
     "gha-diff": _DIFF_FMTS,
     "gha-flaky": _STD_FMTS,
